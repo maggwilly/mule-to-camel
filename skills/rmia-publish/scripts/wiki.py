@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Write the wiki page of a finished project: what it does, how to set it up, what to know, how to follow it.
 
-wiki.py build <project>|--all [--root <folder>]     writes work/<project>/wiki/Home.md; contacts nobody
+wiki.py build <project>|--all [--root <folder>]     writes work/<project>/wiki/Migration.md; contacts nobody
 wiki.py push  <project>|--all [--root <folder>]     builds it, then writes it in the wiki of the project on RMIA Platform
 
 push refuses to replace a page that somebody edited since the last time, or that this tool did not write.
 Codes: 0 written or already up to date, 1 refused, 3 rmia missing, not signed in, or without the wiki commands: the page stays in work/.
 
 The page is made from REPORT.md, the contract, application.properties and state.json. What only the lead knows goes in
-work/<project>/wiki/notes.md, which is copied under "Remarks of the migration". Never edit Home.md: it is written again.
+work/<project>/wiki/notes.md, which is copied under "Remarks of the migration". Never edit Migration.md: it is written again.
 """
 import hashlib, json, re, sys
 from pathlib import Path
@@ -69,21 +69,21 @@ def build(follow, name):
     t = page(follow, name)
     if french(t): fail(f'{name}: the page is not in English')
     if re.search(r'PRIVATE KEY-----', t): fail(f'{name}: the page holds a private key')
-    f = follow.root / 'work' / name / 'wiki/Home.md'; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(t, encoding='utf-8', newline='\n'); return f
+    f = follow.root / 'work' / name / 'wiki/Migration.md'; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(t, encoding='utf-8', newline='\n'); return f
 
 
 def push(follow, name):
     f = build(follow, name); p = follow.s['projects'][name]; pub = p.get('published') or {}
     if not pub.get('at'): print(f'{name}: page not sent, the project is not on the platform yet: publish.py push'); return 1
     if rmia('project', 'wiki', 'write', '--help', soft=True).stdout.find('--if-revision') < 0: raise Away('this rmia has no command for the wiki, version 0.22.1 or later is needed')
-    to = (pub['project'], 'Home'); bu = ('--business-unit', pub['unit'], '-o', 'json'); sha = lambda t: hashlib.sha256(t.replace('\r\n', '\n').strip().encode()).hexdigest(); text = f.read_text(encoding='utf-8')
-    pages = json.loads(rmia('project', 'wiki', 'list', pub['project'], *bu).stdout or '[]'); there = json.loads(rmia('project', 'wiki', 'read', *to, *bu).stdout) if '"Home"' in json.dumps(pages) else None; old = p.get('wiki') or {}
+    to = (pub['project'], 'Migration'); bu = ('--business-unit', pub['unit'], '-o', 'json'); sha = lambda t: hashlib.sha256(t.replace('\r\n', '\n').strip().encode()).hexdigest(); text = f.read_text(encoding='utf-8')
+    pages = json.loads(rmia('project', 'wiki', 'list', pub['project'], *bu).stdout or '[]'); there = json.loads(rmia('project', 'wiki', 'read', *to, *bu).stdout) if '"Migration"' in json.dumps(pages) else None; old = p.get('wiki') or {}
     if there and sha(there['content']) == sha(text): print(f'{name}: page already up to date')
     else:
-        if there and sha(there['content']) != old.get('content'): print(f'{name}: page not sent\n- the page Home of {pub["project"]} was written or edited by somebody else: carry their changes into work/{name}/wiki/notes.md, then ask before replacing it'); return 1
+        if there and sha(there['content']) != old.get('content'): print(f'{name}: page not sent\n- the page Migration of {pub["project"]} was written or edited by somebody else: carry their changes into work/{name}/wiki/notes.md, then ask before replacing it'); return 1
         rmia('project', 'wiki', 'write', *to, '--file', f, '-m', 'Page of the migration', *(['--if-revision', there['revision']] if there else []), *bu)
         if sha(json.loads(rmia('project', 'wiki', 'read', *to, *bu).stdout)['content']) != sha(text): print(f'{name}: page sent, but the platform gives back another content'); return 1
-        print(f'{name}: page Home written in the wiki of {pub["project"]}, read back identical')
+        print(f'{name}: page Migration written in the wiki of {pub["project"]}, read back identical')
     p['wiki'] = {'content': sha(text), 'at': now()}; follow.save(); return 0
 
 
@@ -97,7 +97,7 @@ def main():
     for n in [n for n in sorted(follow.s['projects']) if follow.status(n)[0] == 'finished'] if a[1] == '--all' else a[1:]:
         if a[0] == 'build': print(build(follow, n).relative_to(follow.root).as_posix()); continue
         try: worst = max(worst, push(follow, n))
-        except Away as e: print(f'{n}: page not sent, {e}. It is in work/{n}/wiki/Home.md'); sys.exit(3)
+        except Away as e: print(f'{n}: page not sent, {e}. It is in work/{n}/wiki/Migration.md'); sys.exit(3)
     sys.exit(worst)
 
 

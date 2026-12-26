@@ -33,9 +33,11 @@ It is checked by the registry, published, then read back. The first version take
 ## The wiki page
 
 ```bash
-python "${CLAUDE_SKILL_DIR}/scripts/wiki.py" build <project>     # work/<project>/wiki/Home.md
+python "${CLAUDE_SKILL_DIR}/scripts/wiki.py" build <project>     # work/<project>/wiki/Migration.md
 python "${CLAUDE_SKILL_DIR}/scripts/wiki.py" push <project>      # the same, then sent to the wiki of the project
 ```
+
+It is a page of its own, titled `Migration`. The platform writes a deployment guide in `Home` when it creates a project, and that one is left as it is. `rmia` 0.22.1 or later is needed.
 
 The page is for the people who will run the project without having seen the migration. The script takes what the files know: operations, what to know before production, settings and how to give them on the platform, environments, commands to follow it, differences with Mule, what was not checked.
 

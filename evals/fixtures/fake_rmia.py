@@ -37,8 +37,8 @@ if a[0] == 'schema':
 if a[:2] == ['project', 'wiki']:
     f = base / 'wiki.md'; c = a[2]
     if '--help' in a: print('' if on('old-cli') else '--if-revision'); sys.exit()
-    if c == 'list': J({'pages': [{'title': 'Home'}] if f.exists() else []})
-    if c == 'read': J({'title': 'Home', 'revision': 'r1', 'content': f.read_text(encoding='utf-8')})
+    if c == 'list': J({'pages': [{'title': 'Migration'}] if f.exists() else []})
+    if c == 'read': J({'title': 'Migration', 'revision': 'r1', 'content': f.read_text(encoding='utf-8')})
     if c == 'write': shutil.copyfile(opt('--file'), f); sys.exit()
 cmd, p = a[1], base / 'projects'; p.mkdir(exist_ok=True)
 if cmd == 'list': print(json.dumps({'items': [{'name': d.name} for d in p.iterdir()]}))
