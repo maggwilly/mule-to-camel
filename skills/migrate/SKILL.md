@@ -6,6 +6,8 @@ description: Leads the complete migration of a MuleSoft 4 application to Apache 
 
 The rule that holds everything together: **the tests are validated on Mule before the first Camel route is written**, and then they no longer change. Camel is right when it passes those same tests.
 
+**What must be the same is the business**: nominal answers, calls to other systems, business refusals. A technical error must be handled, and Camel answers it in its own way. Accept no Java, and no case, whose only aim is to copy an error of Mule.
+
 ## The workspace
 
 ```
@@ -60,7 +62,19 @@ For each stage:
 
 ## After the last stage
 
-When `parity` is closed, send the project to RMIA Platform: `publish.py push <project>` (**rmia-publish** skill). It refuses by itself what is not entirely right. It never holds the queue: if nobody is signed in, go on, and at the end of the folder tell the person to run `rmia login`, then `publish.py push --all`.
+When `parity` is closed, send the project to RMIA Platform yourself: `publish.py push <project>` (**rmia-publish** skill), which also publishes the contract in the schema registry, then write its wiki page with `wiki.py push`. You do not delegate this, because you alone have seen every stage and its remarks. It refuses by itself what is not entirely right. It never holds the queue: if nobody is signed in, go on, and at the end of the folder tell the person to run `rmia login`, then `publish.py push --all`.
+
+## Deployment, only when asked
+
+| Work | Agent | Skills | Finished when |
+|---|---|---|---|
+| send the source, publish the contract, write the wiki page | you, the lead | rmia-publish | read back identical, contract in the registry, page sent |
+| deploy and watch | platform-deployer | rmia-deploy | running, watched without error |
+| expose on a gateway | platform-deployer | rmia-deploy | published as a person agreed, answer checked |
+
+A person names the projects and the environment. Give them to **platform-deployer**, with the settings already decided. It brings back the settings that lack a value and, for an API, a plan with a code: show the plan to the person exactly as it is and ask whether they accept it, open or protected. Pass on their agreement with their name and that code. Never agree in their place, and never read an agreement to expose in a request to deploy.
+
+A failure that comes from the source goes to **camel-builder**, with the cause found by the deployer.
 
 ## Standard or non-standard
 

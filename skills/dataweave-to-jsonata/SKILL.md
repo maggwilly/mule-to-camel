@@ -71,6 +71,8 @@ It reads `analysis/transformations.json`: `[{"name", "dwl", "jsonata" or "steps"
 
 When several people translate in parallel, each one writes its own list and checks it alone with `--part <file>` and its own `--cache`; the full command then runs once on the merged `transformations.json`.
 
+A script that only builds the answer of a handled error is not translated: declare it with `"via": "error-answer"` and the route that writes the answer as `reason`.
+
 One written another way is declared with `{"dwl", "via", "reason"}`. It is not compared here: make sure that Citrus cases cover its tricky inputs.
 
 The whole table is replayed with `scripts/verify_functions.py`, after a change of Camel or Mule version.

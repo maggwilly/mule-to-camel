@@ -21,4 +21,7 @@ python "${CLAUDE_SKILL_DIR}/scripts/error_map.py" work/<app>
 
 ## To complete
 
-A handler with `when` is marked `uncertain`: read the expression and decide. For each chain, note the status, code and body returned, with the script that computes them. These values will be **measured** on Mule, not assumed.
+A handler with `when` is marked `uncertain`: read the expression and decide. Then sort the errors, because the two kinds are migrated differently:
+
+- **business refusals**, raised on purpose or read in the answer of a called system, on which the caller acts: note the status and the code, to be **measured** on Mule;
+- **technical errors**: note what they stop, what was already done (a charge, a reservation) and whether the call is repeated. Their status and body are not reproduced, Camel answers in its own way.

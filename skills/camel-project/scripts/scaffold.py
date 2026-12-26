@@ -13,7 +13,7 @@ import host, pom as gen
 from m2c import PLUGIN, french, load_json, load_yaml, save_json, trace_rows, fail, gate, slug
 
 HERE = Path(__file__).resolve().parents[1]
-SHARED = {'MuleError', 'ErrorInfo', 'ContractRouter', 'M2cFunctions'}   # same code in every project
+SHARED = {'M2cFunctions'}   # same code in every project that calls $dw functions
 MAX_BEANS, MAX_LINES = 3, 60   # above, a person approves: the design is probably wrong
 # What a component already does has no place in a bean.
 HAS_COMPONENT = {r'java\.net\.(http|URL|HttpURLConnection)|okhttp|org\.apache\.hc|jakarta\.ws\.rs\.client': 'http', r'java\.sql|javax\.sql|jakarta\.persistence': 'sql', r'jakarta\.jms|javax\.jms': 'jms',
@@ -35,8 +35,7 @@ def check_java(work, text, cat):
     src = work / 'camel/src/main/java'; f = work / 'camel/JAVA.yaml'; why = (load_yaml(f) or {}) if f.exists() else {}; bad = []
     files = {p.stem: p for p in src.rglob('*.java')}; own = {n: p for n, p in files.items() if n not in SHARED}
     for n in SHARED & set(files):
-        want = functions_class() if n == 'M2cFunctions' else (HERE / f'templates/{n}.java').read_text(encoding='utf-8')
-        if files[n].read_text(encoding='utf-8') != want: bad.append(f'{n}.java differs from its template: change the template (capitalize skill), then delete the file and run init again')
+        if files[n].read_text(encoding='utf-8') != functions_class(): bad.append(f'{n}.java differs from its template: change the template (capitalize skill), then delete the file and run init again')
     dw = uses_dw(work / 'camel/src/main/resources')
     if dw and 'M2cFunctions' not in files: bad.append('a .jsonata calls $dw…: run scaffold.py init again to add M2cFunctions')
     if not dw and 'M2cFunctions' in files: bad.append('M2cFunctions.java is not used by any .jsonata: delete it')
@@ -67,10 +66,10 @@ def start(work, inv, dep):
     blank = HERE / 'templates/blank'; name = slug(inv['app']); read = lambda p: (blank / p).read_text(encoding='utf-8')
     contract = (work / 'contract/openapi.yaml').exists()
     meta = json.loads(read('.camel.json')); meta.update(name=name, title=inv['app'])
-    java = {n: (HERE / f'templates/{n}.java').read_text(encoding='utf-8') for n in ('MuleError', 'ErrorInfo', *(['ContractRouter'] if contract else []))}
-    if uses_dw(work / 'camel/src/main/resources'): java['M2cFunctions'] = functions_class()   # only when a transformation needs it
+    java = {'M2cFunctions': functions_class()} if uses_dw(work / 'camel/src/main/resources') else {}   # only when a transformation needs it
     return {'.camel.json': json.dumps(meta, ensure_ascii=False, indent=2) + '\n', '.gitignore': read('.gitignore'),
             'src/main/resources/application.properties': read('src/main/resources/application.properties').rstrip() + '\n' + (HERE / 'templates/migration.properties').read_text(encoding='utf-8').replace('__APP__', name),
+            **({'src/main/resources/routes/api.camel.yaml': (HERE / 'templates/api.camel.yaml').read_text(encoding='utf-8')} if contract else {}),
             **{f'src/main/java/m2c/{n}.java': t for n, t in java.items()}}
 
 
@@ -120,6 +119,8 @@ def check_routes(app, cat):
             e = (v if isinstance(v, str) else v.get('expression') if isinstance(v, dict) else None) if k == 'simple' else None
             bare = re.sub(r"\$\{[^}]*}|'[^']*'", '', e) if isinstance(e, str) else ''
             if '(' in bare and '&&' in bare and '||' in bare: bad.append(f'{f}: simple does not accept && and || mixed with parentheses, use two nested choices: {e[:60]}')
+            u = (v if isinstance(v, str) else v.get('uri') if isinstance(v, dict) else None) if k == 'toD' else None
+            if isinstance(u, str) and u.startswith('{{') and '${' not in u: bad.append(f'{f}: toD {u[:40]}: use to, with toD the options of the http component are lost')
             if k != 'rest': steps(v, f)   # the id of a REST operation may be the one of its route
     for f in routes: steps(load_yaml(f), f.name)
     bad += [f'step id {k} is used {len(v)} times ({", ".join(sorted(set(v)))}): startup fails' for k, v in seen.items() if len(v) > 1]
@@ -135,11 +136,21 @@ def check_routes(app, cat):
     return bad + [f'{n}: not in the Camel Quarkus catalogue' for n in gen.components(app, cat)[1]], names, text, len(routes)
 
 
+def contract_first(res, work):
+    """Camel serves the contract itself: rest openApi finds the operation and validates the request. No route nor class does it by hand."""
+    docs = [n for f in sorted((res / 'routes').glob('*.camel.yaml')) for n in load_yaml(f) or [] if isinstance(n, dict)]; bad = []
+    if not any('openApi' in (n.get('rest') or {}) for n in docs): bad.append('no rest openApi: the contract is served by Camel, see templates/api.camel.yaml')
+    if not any((n.get('restConfiguration') or {}).get('clientRequestValidation') in (True, 'true') for n in docs): bad.append('restConfiguration: clientRequestValidation must be true')
+    if (res / 'openapi.yaml').read_bytes() != (work / 'contract/openapi.yaml').read_bytes(): bad.append('openapi.yaml is not the contract of the migration')
+    return bad
+
+
 def check(work):
     inv = load_json(work / 'analysis/inventory.json'); app = work / 'camel'; res = app / 'src/main/resources'; cat = load_json(PLUGIN / 'catalog/camel-quarkus.json')['entries']
     bad, cited, text, n = check_routes(app, cat); props = res / 'application.properties'
     if {'http', 'https'} & set(cited) and not re.search(r'automaticRetriesDisabled\s*=\s*true', props.read_text(encoding='utf-8')): bad.append('http: camel.component.http.automaticRetriesDisabled=true is missing (double call on 503)')
     xml, pom_bad = gen.generate(app, platform(work), cat); bad += [b for b in pom_bad if b not in bad]
+    if (work / 'contract/openapi.yaml').exists(): bad += contract_first(res, work)
     if (app / 'pom.xml').read_text(encoding='utf-8') != xml: bad.append('pom.xml is not the generated one: run scaffold.py pom (libraries go into .camel.json)')
     java_bad, beans = check_java(work, text, cat); bad += java_bad
     trace = app / 'TRACE.md'; tr = trace_rows(trace.read_text(encoding='utf-8')) if trace.exists() else {}

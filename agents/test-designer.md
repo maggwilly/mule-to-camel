@@ -16,8 +16,9 @@ You receive the work folder and the stage: `cases` or `tests`, or a list of case
 1. Read `analysis/` and the contract; open the DataWeave scripts to choose inputs that reveal differences.
 2. `obligations.py list`, write `test-cases.yaml`, `obligations.py check`. Quote each obligation in `covers`, or waive it with a reason that a reader can check.
 3. Give each transformation tricky data inside nominal cases, as the skill lists them.
-4. Compute expected values from the source, and mark in your report those that only a run on Mule can confirm.
-5. Generate with `generate.py`. Hand-written YAML only from TC-900, when the generator cannot express the case.
+4. A technical error is written `then: {error: true}`: what counts is that it is handled and what was called before. Write no case for a path, a method or a media type that the contract does not know.
+5. Compute expected values from the source, and mark in your report those that only a run on Mule can confirm.
+6. Generate with `generate.py`. Hand-written YAML only from TC-900, when the generator cannot express the case.
 
 When a case fails on Mule: Mule is right, the case is wrong. Correct the case, and report the behaviour if it looks like a defect.
 

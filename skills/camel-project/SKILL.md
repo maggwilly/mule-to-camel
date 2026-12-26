@@ -1,6 +1,6 @@
 ---
 name: camel-project
-description: Writes the Apache Camel Quarkus project (fast-jar, YAML routes) equivalent to an analysed Mule application, with a faithful contract, errors, retries and logs, and as little Java as possible. Use to translate Mule flows into Camel routes or to create the target project of a migration.
+description: Writes the Apache Camel Quarkus project (fast-jar, YAML routes) equivalent to an analysed Mule application, with the contract served by Camel, its errors, retries and logs, and as little Java as possible. Use to translate Mule flows into Camel routes or to create the target project of a migration.
 ---
 # Camel Quarkus project
 
@@ -11,7 +11,7 @@ python "${CLAUDE_SKILL_DIR}/scripts/scaffold.py" check work/<app>
 python "${CLAUDE_SKILL_DIR}/scripts/scaffold.py" build work/<app>
 ```
 
-Every new project starts from `templates/blank`: `init` copies it, names it, adds the contract, the settings of `templates/migration.properties` and the shared classes. Do not edit those classes in a project: a gap is fixed in `templates/` (**capitalize** skill).
+Every new project starts from `templates/blank`: `init` copies it, names it, adds the contract, the REST service that serves it and the settings of `templates/migration.properties`.
 
 Then run the **camel-examples** skill (`find.py for work/<app>`) and write from the parts it names, rather than from memory or from the web.
 
@@ -23,18 +23,13 @@ Never edit `pom.xml`. `scripts/pom.py` writes it as the examples' own `pom.js` d
 - What the routes cannot show goes into `dependencies` of `camel/.camel.json`: `camel:<extension>` or `mvn:<group>:<artifact>[:<version>]`. Typical case: the JDBC driver (`mvn:io.quarkus:quarkus-jdbc-postgresql`).
 - No version for what the Quarkus platform manages. `check` refuses a POM that differs from the generated one.
 
-| Shared class | Role |
-|---|---|
-| `ContractRouter` (`bean:contract`) | does what the APIkit router did: finds the operation, validates the request, raises `APIKIT:*` |
-| `ErrorInfo` (`bean:errorInfo`) | gives the Mule error type of a Camel exception |
-| `MuleError` | carries an error type (`ORDERS:REJECTED`) |
-| `M2cFunctions` (`#dw`) | JSONata functions aligned with DataWeave; present only if a `.jsonata` calls `$dw…` (run `init` again to add it) |
+The HTTP entry is `routes/api.camel.yaml`: Camel serves the contract (`rest` with `openApi`) and validates the requests. No class does it, and none translates errors. The only shared class is `M2cFunctions` (`#dw`), JSONata functions aligned with DataWeave, added when a `.jsonata` calls `$dw…` (run `init` again to add it).
 
 ## Writing
 
 1. One route per flow or sub-flow, one file each, in `src/main/resources/routes/route-<id>.camel.yaml`. A file that does not end in `.camel.yaml` is not loaded. Route of an operation: `direct:<operationId>`.
 2. Follow `references/patterns.md`: each Mule construct has its Camel form there.
-3. Translate the error handlers **in the order** of `errors.json`.
+3. Errors: handle every one of them with Camel's own means, `onException` on the exceptions Camel raises. The caller gets a clear error, whose status and body may differ from Mule's. Do not rebuild Mule's error types. Business refusals keep the status and the code of the contract.
 4. Transformations: **dataweave-to-jsonata** skill, in `src/main/resources/mapping/` (JSONata) and `xslt/`. No transformation inside the route YAML.
 5. Keep `camel/TRACE.md`, in English: a table `| Mule flow | Camel route | Remarks |` with each Mule flow name in backquotes, then its Camel route or the reason why there is none. `check` requires it.
 6. Properties: same names as in Mule. Secrets through environment variables only.

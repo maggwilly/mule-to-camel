@@ -1,4 +1,4 @@
-# Java beans: the last resort
+# Java beans, the last resort
 
 A bean is accepted when no component, EIP, data format or expression language of the catalogue does the job. The aim is **zero project class**; three small ones is already a lot. The projects of the **camel-examples** skill have none.
 
@@ -18,7 +18,8 @@ A bean does not mean a Java class: `beans.camel.yaml` can declare a class that a
 | retry, duplicate, throttle, delay, cache | `redeliveryPolicy`, `idempotentConsumer`, `throttle`, `delay`, `caffeine-cache` |
 | validate a message | contract, `json-validator`, `validator`, `bean-validator` |
 | encrypt, sign, compress | `crypto`, `pgp`, `xmlSecurity`, `gzipDeflater`, `zipFile` |
-| raise a typed error | `muleErrorType` property and `throwException` (`patterns.md`) |
+| route and validate requests by the contract | `rest` with `openApi` and `clientRequestValidation` |
+| turn exceptions into answers | `onException` (`patterns.md`) |
 
 ## When a bean is legitimate
 
@@ -56,7 +57,7 @@ public class FileCheckDigit {
     method: {ref: fileCheckDigit, method: "compute(${variable.fileNumber})"}
 ```
 
-## Justify it: `camel/JAVA.yaml`
+## Justification in `camel/JAVA.yaml`
 
 ```yaml
 FileCheckDigit:

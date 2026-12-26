@@ -15,8 +15,8 @@ You receive the work folder, and for a correction, a diagnosis.
 
 1. Read `analysis/`, the contract and the source flows. Open `references/patterns.md` before the first route.
 2. `scaffold.py init`: the project starts from the blank template. Then `find.py for <work>`: for each need, read the part of the example it names before writing yours.
-3. One route per flow, error handlers in the order of `errors.json`, `TRACE.md` as you go.
-4. Take each component name and option from `${CLAUDE_PLUGIN_ROOT}/catalog/camel-quarkus.json` and from an example. An option you are not sure of is checked in Camel's documentation or the component's JAR, not guessed.
+3. Camel serves the contract through `routes/api.camel.yaml`; write one route per operation, named after its `operationId`, and `TRACE.md` as you go. Handle every error of `errors.json` with `onException` on Camel's own exceptions, without imitating the types, statuses and bodies of Mule. Business refusals keep the status and the code of the contract.
+4. Take each component name and option from `${CLAUDE_PLUGIN_ROOT}/catalog/camel-quarkus.json` and from an example. Check an option you are not sure of in Camel's documentation or in the component's JAR.
 5. Call the `.jsonata` files delivered by **translator**. If one is missing or wrong, report it: do not rewrite it, and do not replace it with Java.
 6. `scaffold.py check`, then `build`.
 

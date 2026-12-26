@@ -67,7 +67,15 @@ Put the Mule projects in `input/`, then ask Claude Code:
 
 Projects are migrated one after the other. Each goes through twelve stages, and a standard project needs no approval on the way. When something is out of the ordinary, a batch job or an original that can charge a customer twice for instance, the project is classified as non-standard and waits for you while the others go on. `output/REPORT.md` sums up the folder, and `python skills/migrate/scripts/state.py show` tells where each project stands.
 
-A finished project is then sent to RMIA Platform as a private project of the same name, only if every test is green and nothing has changed since the delivery. Only the source is sent, nothing is deployed. If nobody was signed in, `python skills/rmia-publish/scripts/publish.py push --all` sends later the projects that were waiting.
+A finished project is then sent to RMIA Platform as a private project of the same name, only if every test is green and nothing has changed since the delivery. Its OpenAPI contract is published in the schema registry. Only the source is sent, nothing is deployed. If nobody was signed in, `python skills/rmia-publish/scripts/publish.py push --all` sends later the projects that were waiting.
+
+To go further, name the projects and the environment:
+
+> Deploy orders in dev and watch its logs
+
+> Expose orders on the gateway of dev
+
+The first request sets up the integration, deploys it and reads its logs. For the second you are shown the address, who could reach it, its protection and its operations, and nothing is published until you accept. `output/REPORT.md` lists what is deployed and the settings that still have no real value.
 
 ## Contents
 
@@ -75,7 +83,7 @@ A finished project is then sent to RMIA Platform as a private project of the sam
 |---|---|
 | `skills/` | one skill per know-how, with its scripts |
 | `skills/camel-examples/` | working Camel projects, searched before writing a route |
-| `agents/` | six agents with separate rights |
+| `agents/` | seven agents with separate rights |
 | `bench/` | Citrus launcher, Maven settings for Mule builds |
 | `catalog/`, `knowledge/` | Camel Quarkus catalogue, Mule to Camel equivalents, difficulties already met |
 | `lib/`, `evals/` | shared code, self-check |

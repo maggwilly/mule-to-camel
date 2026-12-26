@@ -1,7 +1,7 @@
 """Generate pom.xml and .camel.json of a Camel Quarkus project, the way the examples do (their pom.js).
 
 A POM is never written by hand: it is  observability + components + libraries + yaml-dsl + image,  without a version except
-for a library that the platform does not manage. The frame (Java 21, fast-jar, Jib, reproducible build) is templates/blank/pom.xml.
+for a library that the platform does not manage. The frame (classes for Java 17, the JDK the builder of RMIA Platform has; fast-jar, Jib, reproducible build) is templates/blank/pom.xml.
   components   read from the routes: schemes, formats, languages, EIPs that need an extension
   .camel.json  "dependencies": what the routes cannot show, as "camel:<extension>" or "mvn:<group>:<artifact>[:<version>]"
 """
@@ -17,7 +17,7 @@ LANGUAGES = {'jsonpath', 'xpath', 'groovy', 'jq', 'xquery', 'jslt', 'mvel', 'ogn
 EIPS = {'circuitBreaker': 'microprofile-fault-tolerance', 'bean': 'bean'}
 JSON = {'Jackson': 'jackson', 'Gson': 'gson', 'Jsonb': 'jsonb', 'Johnzon': 'johnzon', 'Fastjson': 'fastjson'}
 # What the shared classes compile against.
-JAVA = {'ErrorInfo': ['http', 'jackson', 'bean'], 'ContractRouter': ['openapi-validator', 'platform-http', 'bean'], 'M2cFunctions': ['jsonata']}
+JAVA = {'M2cFunctions': ['jsonata']}
 
 
 def catalogue(): return load_json(PLUGIN / 'catalog/camel-quarkus.json')['entries']
@@ -43,6 +43,7 @@ def uses(app):
             if k == 'scriptLanguage' and v in LANGUAGES: names.append(v)
             if k in EIPS and isinstance(v, dict): names.append(EIPS[k])
             if k == 'rest': names.extend(['rest', 'platform-http', *(['rest-openapi'] if isinstance(v, dict) and 'openApi' in v else [])])
+            if k == 'restConfiguration' and isinstance(v, dict) and v.get('clientRequestValidation') in (True, 'true'): names.append('openapi-validator')   # without it only headers and types are checked, not the body
             if k != 'parameters': walk(v)   # an option may be called "from" or "bean"
     for f in sorted((app / 'src/main/resources/routes').glob('*.camel.yaml')): walk(load_yaml(f))
     if any(re.match(r'xj:(?!(classpath:)?identity)', u) for u in uris): names.append('xslt-saxon')   # xj with a sheet of its own

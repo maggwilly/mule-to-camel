@@ -6,7 +6,7 @@
 connectors:
 - {match: 'json-logger', camel: [log], ops: {config: log, logger: log, logger-scope: log}, type: adapt, note: 'custom logger: ordinary log step; message, level and correlation id kept, layout free'}
 - {match: 'http|mule-http-connector', camel: [platform-http, http], ops: {listener: platform-http, listener-config: platform-http, request: http, request-config: http}, type: adapt, note: 'the Camel client raises an error outside 200-299; align okStatusCodeRange with response-validator and timeouts with responseTimeout'}
-- {match: 'mule-apikit|mule-apikit-module', camel: [rest-openapi, platform-http], type: adapt, note: 'direct:operationId routes; request validation; reproduce statuses and bodies of APIKIT errors'}
+- {match: 'mule-apikit|mule-apikit-module', camel: [rest-openapi, platform-http], type: adapt, note: 'rest openApi with clientRequestValidation; routes direct:operationId; the refusals are those of Camel'}
 - {match: 'apikit-soap|mule-soapkit-module', camel: [cxf], type: adapt, note: 'WSDL contract kept; SOAP faults to reproduce'}
 - {match: 'sockets|mule-sockets-connector', camel: [netty], type: adapt, note: 'message framing'}
 - {match: 'websocket|mule4?-websockets?-connector', camel: [vertx-websocket], type: adapt, note: 'subscription handling'}
@@ -116,7 +116,7 @@ core:
   set-payload: {camel: [], type: direct, note: 'setBody'}
   set-variable: {camel: [variable], type: direct, note: 'setVariable; flow scope'}
   remove-variable: {camel: [], type: direct, note: 'removeVariable'}
-  raise-error: {camel: [], type: direct, note: 'muleErrorType property, then throwException'}
+  raise-error: {camel: [], type: direct, note: 'answer the business refusal where it is found, or throwException with one onException'}
   error-handler: {camel: [], type: adapt, note: 'onException in file order'}
   on-error-continue: {camel: [], type: adapt, note: 'handled(true)'}
   on-error-propagate: {camel: [], type: adapt, note: 'run the handler then raise again; error response at the edge'}

@@ -1,0 +1,7 @@
+- restConfiguration:
+    component: platform-http
+    clientRequestValidation: true
+- rest:
+    id: api
+    openApi:
+      specification: openapi.yaml

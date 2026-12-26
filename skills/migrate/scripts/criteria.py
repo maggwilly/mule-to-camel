@@ -32,7 +32,7 @@ def cases(a):
 
 def translate(a):
     for t in load_json(a / 'transformations.json', []):
-        if t.get('via'): yield 'unproven-transformation', f"{t.get('name') or t.get('dwl')}: {t['via']}, {t.get('reason') or 'no reason given'}"
+        if t.get('via') and t['via'] != 'error-answer': yield 'unproven-transformation', f"{t.get('name') or t.get('dwl')}: {t['via']}, {t.get('reason') or 'no reason given'}"
 
 
 def parity(a):

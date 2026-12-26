@@ -24,6 +24,8 @@ Use Bash only to read and to run scripts that write nothing. You never start a b
 
 Your diagnosis goes to the agent that writes Camel. Describe the behaviour ("the amount is truncated instead of rounded", "the retry adds one call too many"), never the expected values of a test, nor its data.
 
+For a technical error, only its handling is judged. Do not report a status or a body that differs from Mule.
+
 Do not recommend Java before showing that no option, handler, expression or component solves the difference.
 
 ## Working rules

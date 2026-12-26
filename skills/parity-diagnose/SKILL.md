@@ -12,7 +12,8 @@ description: Finds why a test that is green on Mule is red on Camel and how to c
 | no response, connection refused | Camel startup, port, `app.log` |
 | downstream call never received | contract validation, system address, condition of a `choice` |
 | downstream call received but different | JSONata of the request, forwarded headers |
-| different status | error handler, `okStatusCodeRange`, error type given by `ErrorInfo` |
+| a success where an error is expected, or the reverse | `onException`, `okStatusCodeRange`, validation level of the contract |
+| different status of a business refusal | the route that answers it |
 | different body, right status | JSONata of the response |
 | too many or too few calls | `maximumRedeliveries`: number of retries, on top of the first attempt |
 | timeout | `fork`, blocking call, delay between retries |
@@ -20,6 +21,8 @@ description: Finds why a test that is green on Mule is red on Camel and how to c
 3. **Isolate**: for a transformation, replay the exact input with the verifier of the **dataweave-to-jsonata** skill rather than the whole application.
 4. **Correct Camel**, rebuild, run the **whole** suite again: one fix often breaks something else.
 5. **Capitalise** if the cause can occur elsewhere.
+
+A technical error only has to be handled: its status and its body are not a difference to correct.
 
 A difference is not a reason to write Java: the cause is almost always an option, a header, a handler or an expression.
 

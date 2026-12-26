@@ -4,8 +4,11 @@
 Run it in the workspace, the folder that holds output/ and state.json (or give --root <folder>).
 
 publish.py check <project>|--all     what would keep a project from being sent; contacts nobody
-publish.py push  <project>|--all     create the project on the platform, send output/<project>, read it back, have it validated
+publish.py push  <project>|--all     create the project on the platform, send output/<project>, read it back, have it validated, then publish its contract
+publish.py contract <project>|--all  publish the OpenAPI contract alone in the schema registry; nothing when the last version is the same
      --business-unit <id>            default: the one of the last publication, else the one of rmia set-bu
+     --as <name>                     name on the platform, of the project and of its contract, when its own is taken there; kept for the next times
+     --version <x.y.z>               with contract: number of the version (default: that of the contract the first time, then the next one)
      --dry-run                       say what push would do, change nothing
 
 Sent only when everything is right: migration finished, non-standard points accepted, tests still frozen, every case
@@ -13,11 +16,11 @@ green on Camel, delivery unchanged, no secret in it. --all takes the finished pr
 
 Codes: 0 sent (or nothing to send), 1 refused, 2 sent but the platform reports an error, 3 rmia missing or not signed in.
 """
-import json, re, shutil, subprocess, sys, tempfile
+import hashlib, json, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parents[3] / 'lib'), str(Path(__file__).resolve().parents[2] / 'migrate/scripts')]
 import host
-from m2c import PLUGIN, load_json, fail
+from m2c import PLUGIN, load_json, load_yaml, fail
 from state import Follow, digest, now
 
 SECRET = re.compile(r'^\s*([\w.%"-]*(?:secret|password|passwd|token|api-?key|private-?key)[\w."-]*)\s*[=:]\s*(\S.*)$', re.I)
@@ -73,48 +76,84 @@ def unit(follow, name, given):
     return i, known.get(i) or (cur.get('name') if i == cur.get('id') else None) or i
 
 
-def push(follow, name, given, dry):
+def push(follow, name, given, dry, alias=None):
     bad = problems(follow, name)
     if bad: print(f'{name}: not sent'); [print(f'- {b}') for b in bad]; return 1
-    p = follow.s['projects'][name]; out = follow.root / 'output' / name; i, label = unit(follow, name, given); bu = ('--business-unit', i); pub = p.get('published') or {}; mine = pub.get('unit') == i
-    there = name in names(json.loads(rmia('project', 'list', *bu, '-o', 'json').stdout or '[]')); cases = len(load_json(sorted((follow.root / 'work' / name).glob('runs/*-camel/result.json'))[-1])['cases'])
+    p = follow.s['projects'][name]; out = follow.root / 'output' / name; i, label = unit(follow, name, given); bu = ('--business-unit', i); pub = p.get('published') or {}; dest = alias or pub.get('project') or name; mine = pub.get('unit') == i and (pub.get('project') or name) == dest
+    if not re.fullmatch(r'[a-z0-9][a-z0-9._-]{0,99}', dest): fail(f'--as {dest}: lowercase letters, digits, dashes, dots and underscores')
+    there = dest in names(json.loads(rmia('project', 'list', *bu, '-o', 'json').stdout or '[]')); cases = len(load_json(sorted((follow.root / 'work' / name).glob('runs/*-camel/result.json'))[-1])['cases'])
     with tempfile.TemporaryDirectory(prefix='m2c-rmia-') as tmp:
-        tmp = Path(tmp); here = tmp / name; shutil.copytree(out, here, ignore=shutil.ignore_patterns('target', '.git')); want = files(here)   # a copy: rmia may write in the folder it sends
-        def fetch(to): rmia('project', 'fetch', name, *bu, '--dir', tmp / to); return files(tmp / to)
+        tmp = Path(tmp); here = tmp / dest; shutil.copytree(out, here, ignore=shutil.ignore_patterns('target', '.git')); want = files(here)   # a copy: rmia may write in the folder it sends
+        def fetch(to): rmia('project', 'fetch', dest, *bu, '--dir', tmp / to); return files(tmp / to)
         if there:
             seen = fetch('before'); same = seen == want
-            if not mine and not same: print(f'{name}: not sent\n- business unit {label} already has a project of this name, which this tool did not send: rename or remove one of them'); return 1
+            if not mine and not same: print(f'{name}: not sent\n- business unit {label} already has a project {dest}, which this tool did not send: choose another name with --as <name>'); return 1
             if mine and pub.get('content') and seen != want and digest(tmp / 'before') != pub['content']: print(f'{name}: not sent\n- it was changed on the platform since the last time: carry these changes over first'); return 1
         else: same = False
-        if dry: print(f"{name}: {'nothing to send' if same else 'would be ' + ('updated' if there else 'created')} in business unit {label}, {len(want)} files"); return 0
+        if dry: print(f"{name}: {'nothing to send' if same else 'would be ' + ('updated' if there else 'created')} as {dest} in business unit {label}, {len(want)} files"); return 0
         if not there:
-            rmia('project', 'create', name, *bu, '--no-fetch', '--description', 'Migrated from MuleSoft to Apache Camel')
-            p['published'] = {'unit': i, 'name': label, 'created': now()}; follow.save()   # an interruption after this line is resumed by the next push
-        if not same: print(rmia('project', 'push', here, '--project', name, *bu, '--delete', '-m', f'Migrated from MuleSoft: {cases} of {cases} frozen tests green on Camel').stdout.strip())
+            rmia('project', 'create', dest, *bu, '--no-fetch', '--description', 'Migrated from MuleSoft to Apache Camel')
+            p['published'] = {'unit': i, 'name': label, 'project': dest, 'created': now()}; follow.save()   # an interruption after this line is resumed by the next push
+        if not same: print(rmia('project', 'push', here, '--project', dest, *bu, '--delete', '-m', f'Migrated from MuleSoft: {cases} of {cases} frozen tests green on Camel').stdout.strip())
         got = fetch('after'); diff = sorted(k for k in got.keys() | want.keys() if got.get(k) != want.get(k))
         if diff: print(f"{name}: sent, but the platform does not hold the same files: {', '.join(diff[:8])}"); return 1
-        v = rmia('project', 'validate', name, *bu, '-o', 'json', soft=True); text = v.stdout.strip()
+        v = rmia('project', 'validate', dest, *bu, '-o', 'json', soft=True); text = v.stdout.strip()
         try: valid = json.loads(text).get('valid')
         except (ValueError, AttributeError): valid = None
-        p['published'] = {'unit': i, 'name': label, 'at': now(), 'delivery': p['delivered'], 'content': digest(tmp / 'after'), 'valid': valid}; follow.save()
-    print(f'{name}: sent to business unit {label}, {len(want)} files read back identical; ' + ('validated by the platform' if valid else 'THE PLATFORM REPORTS ERRORS:\n' + text[:3000] if valid is False else 'not validated, this rmia cannot do it: ' + (v.stderr.strip().splitlines() or ['no answer'])[0][:200]))
+        p['published'] = {'unit': i, 'name': label, 'project': dest, 'at': now(), 'delivery': p['delivered'], 'content': digest(tmp / 'after'), 'valid': valid}; follow.save()
+    print(f'{name}: sent to business unit {label} as {dest}, {len(want)} files read back identical; ' + ('validated by the platform' if valid else 'THE PLATFORM REPORTS ERRORS:\n' + text[:3000] if valid is False else 'not validated, this rmia cannot do it: ' + (v.stderr.strip().splitlines() or ['no answer'])[0][:200]))
     return 2 if valid is False else 0
+
+
+def contract(follow, name, given, dry, alias=None, version=None):
+    """The contract in the schema registry. A published version never changes, so it is checked first and sent only when it differs."""
+    f = follow.root / 'output' / name / 'src/main/resources/openapi.yaml'
+    if not f.exists(): print(f'{name}: no contract to publish'); return 0
+    bad = problems(follow, name)
+    if bad: print(f'{name}: contract not published'); [print(f'- {b}') for b in bad]; return 1
+    p = follow.s['projects'][name]; i, label = unit(follow, name, given); bu = ('--business-unit', i); old = p.get('contract') or {}
+    dest = alias or old.get('schema') or (p.get('published') or {}).get('project') or name; mine = (old.get('unit'), old.get('schema')) == (i, dest); text = f.read_bytes().replace(b'\r\n', b'\n').decode('utf-8'); sha = hashlib.sha256(text.encode()).hexdigest()
+    r = rmia('schema', 'show', dest, *bu, '-o', 'json', soft=True)
+    if r.returncode and 'no schema' not in r.stderr + r.stdout: fail(f'rmia schema show: {(r.stderr or r.stdout).strip()[-400:]}')
+    there = None if r.returncode else json.loads(r.stdout); seen = there and str((there.get('version') or {}).get('version')); info = (load_yaml(f).get('info') or {})
+    def keep(v): p['contract'] = {'unit': i, 'name': label, 'schema': dest, 'version': v, 'content': sha, 'at': now()}; follow.save()
+    if there and (there.get('content') or '').replace('\r\n', '\n').strip() == text.strip():
+        if not dry and not (mine and old.get('version') == seen): keep(seen)
+        print(f'{name}: contract already in the registry, {dest} {seen}'); return 0
+    if there and not mine: print(f'{name}: contract not published\n- business unit {label} already has a schema {dest} {seen} with another content, which this tool did not publish: ask whose it is, or choose another name with --as <name>'); return 1
+    if there and seen != old['version']: print(f"{name}: contract not published\n- somebody published {dest} {seen} after our {old['version']}: compare them first"); return 1
+    with tempfile.TemporaryDirectory(prefix='m2c-rmia-') as tmp:
+        g = Path(tmp) / 'openapi.yaml'; g.write_bytes(text.encode()); kind = () if there else ('--type', 'OPENAPI')
+        c = rmia('schema', 'check', dest, *bu, *kind, '--file', g, '-o', 'json', soft=True)
+        try: c = json.loads(c.stdout)
+        except ValueError: fail(f'rmia schema check: {(c.stderr or c.stdout).strip()[-400:]}')
+        if not c.get('valid'): print(f'{name}: contract not published, the registry refuses it'); [print(f'- {json.dumps(x, ensure_ascii=False)[:300]}') for x in c.get('problems') or []]; return 2
+        if not there and not version and re.fullmatch(r'\d+\.\d+\.\d+', str(info.get('version'))): version = str(info['version'])
+        if dry: print(f"{name}: contract would be published as {dest} {version or 'next version'} in business unit {label}"); return 0
+        rmia('schema', 'publish', dest, *bu, *kind, '--file', g, *(['--version', version] if version else []), *(['--changes', 'Contract of the last migration'] if there else ['--title', str(info.get('title') or dest), '--description', 'Contract of the application migrated from MuleSoft to Apache Camel']))
+    back = json.loads(rmia('schema', 'show', dest, *bu, '-o', 'json').stdout); v = str((back.get('version') or {}).get('version'))
+    if (back.get('content') or '').replace('\r\n', '\n').strip() != text.strip(): print(f'{name}: contract published as {dest} {v}, but the registry gives back another content'); return 2
+    keep(v); print(f'{name}: contract published as {dest} {v} in business unit {label}, read back identical'); return 0
 
 
 def main():
     a = sys.argv[1:]; opt = {}; dry, every = '--dry-run' in a, '--all' in a; a = [x for x in a if x not in ('--dry-run', '--all')]
-    for o in ('--root', '--business-unit'):
+    for o in ('--root', '--business-unit', '--as', '--version'):
         if o in a:
             k = a.index(o)
             if k + 1 >= len(a): fail(f'{o} needs a value')
             opt[o] = a[k + 1]; del a[k:k + 2]
-    if a[:1] not in (['check'], ['push']) or len(a) != (1 if every else 2): fail(__doc__)
-    follow = Follow(Path(opt.get('--root', '.')).resolve()); P = follow.s['projects']; todo = a[1:] or [n for n in sorted(P) if follow.status(n)[0] == 'finished' and (a[0] == 'check' or follow.sent(n) != 'yes')]; worst = 0
+    if a[:1] not in (['check'], ['push'], ['contract']) or '--version' in opt and (every or a[0] != 'contract') or len(a) != (1 if every else 2) or every and '--as' in opt: fail(__doc__)
+    follow = Follow(Path(opt.get('--root', '.')).resolve()); P = follow.s['projects']; todo = a[1:] or [n for n in sorted(P) if follow.status(n)[0] == 'finished' and (a[0] != 'push' or follow.sent(n) != 'yes')]; worst = 0
     if not todo: print('nothing to send')
     for n in todo:
         if a[0] == 'check':
             bad = problems(follow, n); print(f"{n}: {'ready to send' if not bad else 'not ready'}"); [print(f'- {b}') for b in bad]; worst = max(worst, bool(bad)); continue
-        try: worst = max(worst, push(follow, n, opt.get('--business-unit'), dry))
+        try:
+            if a[0] == 'push':
+                code = push(follow, n, opt.get('--business-unit'), dry, opt.get('--as')); worst = max(worst, code)
+                if code == 1: continue
+            worst = max(worst, contract(follow, n, opt.get('--business-unit'), dry, opt.get('--as'), opt.get('--version')))
         except Away as e: print(f'{n}: not sent, {e}'); sys.exit(3)
     sys.exit(int(worst))
 

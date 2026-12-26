@@ -30,6 +30,7 @@ def request(r, ctype=True):
 
 
 def response(r, expected=False):
+    if r.get('error'): return {'headers': [{'name': 'citrus_http_status_code', 'value': Q("@matches('[45][0-9][0-9]')@")}]}   # handled, whatever the status and the body
     x = {'status': str(r['status'])}
     # expected: the type is checked only when the case asks for it, "; charset=UTF-8" varies between engines
     if r.get('contentType') or r.get('body') is not None and not expected: x['contentType'] = r.get('contentType', 'application/json')

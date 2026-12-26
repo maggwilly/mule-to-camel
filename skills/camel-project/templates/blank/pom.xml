@@ -6,7 +6,7 @@
   <version>1.0.0</version>
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <maven.compiler.release>21</maven.compiler.release>
+    <maven.compiler.release>17</maven.compiler.release>
     <quarkus.package.jar.type>fast-jar</quarkus.package.jar.type>
     <quarkus.jib.base-jvm-image>registry.access.redhat.com/ubi9/openjdk-21-runtime:1.24</quarkus.jib.base-jvm-image>
     <project.build.outputTimestamp>2026-11-26T00:00:00Z</project.build.outputTimestamp>

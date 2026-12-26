@@ -187,3 +187,9 @@
   fix: host.py passes them in JAVA_TOOL_OPTIONS, which every JVM reads. Never go back to -M-D.
   skill: bench-env
   fixed: true
+- id: tod-drops-options
+  match: 'HTTP operation failed invoking https?://\S*[?&](responseTimeout|connectTimeout|soTimeout)='
+  cause: toD with the protocol in a property does not recognise the http component early enough. The option is not applied, it leaves as a query parameter of the called system.
+  fix: Use to when the address is made of properties only; scaffold.py check refuses toD there. Keep toD for an address that depends on the message.
+  skill: camel-project
+  fixed: true

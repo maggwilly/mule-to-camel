@@ -232,7 +232,11 @@ class Follow:
         out.mkdir(exist_ok=True); L = ['# Migration report', '', '<!-- written by state.py: do not edit -->', '', '| Project | Class | Status | Tests on Camel | On RMIA Platform |', '|---|---|---|---|---|']
         for n in sorted(P):
             st, k = self.status(n); runs = sorted((self.root / 'work' / n).glob('runs/*-camel/result.json')); c = load_json(runs[-1])['cases'] if runs and P[n]['stages'].get('parity', {}).get('done') else None
-            L.append(f"| {n} | {self.kind(n)} | {st}{': ' + k if k else ''} | " + (f"{sum(v == 'passed' for v in c.values())} of {len(c)} green" if c else '-') + f" | {'-' if self.sent(n) == 'no' else self.sent(n) + ', ' + cell(P[n]['published']['name']) + (', errors reported' if P[n]['published'].get('valid') is False else '')} |")
+            L.append(f"| {n} | {self.kind(n)} | {st}{': ' + k if k else ''} | " + (f"{sum(v == 'passed' for v in c.values())} of {len(c)} green" if c else '-') + f" | {'-' if self.sent(n) == 'no' else self.sent(n) + ', ' + cell(P[n]['published']['name']) + (' as ' + P[n]['published']['project'] if P[n]['published'].get('project', n) != n else '') + (', errors reported' if P[n]['published'].get('valid') is False else '')} |")
+        dep = [(n, e, d) for n in sorted(P) for e, d in sorted((P[n].get('deployments') or {}).items())]
+        if dep:
+            L += ['', '## Deployed', '', '| Project | Environment | State when last seen | Settings without a real value | API |', '|---|---|---|---|---|']
+            for n, e, d in dep: x = d.get('api') or {}; L.append(f"| {n} | {e} | {cell(d.get('state', '-'))}, {d.get('at', '')} | {', '.join(d.get('todo') or []) or 'None'} | " + (cell(f"{x.get('state')}, {x.get('access')}, accepted by {x.get('by')}" + (f", {x['url']}" if x.get('url') else '')) if x else 'not exposed') + ' |')
         odd = [n for n in sorted(P) if self.marks(n)]
         L += ['', '## Non-standard projects', ''] + (['A person decides on these points. They did not hold the other projects.', ''] if odd else ['None'])
         for n in odd: L += [f'### {n}', '', *self.table(self.marks(n)), '']

@@ -64,6 +64,8 @@ MuleSoft does not publish every Enterprise patch as CE. In that case preflight t
 
 **Custom connectors are replaced by rules.** JSON Logger becomes the ordinary `logger`. Logs being secondary to business code, their format no longer has to be identical; the message, the level, the correlation identifier and the masking of sensitive data remain. For any other connector, the rule carries a reason and the project becomes non-standard, because the tests then judge the replacement and not the original.
 
+**The same business, not the same errors.** The nominal answers, the calls to other systems and the business refusals are compared exactly. A technical error only has to be handled. Camel serves the OpenAPI contract with its own `rest` service, refuses the requests that break it, and answers in its own way. No class imitates APIkit or the error types of Mule, and the refusals of the HTTP layer (unknown path, method, media types) are not test cases.
+
 ## 1.6 The folders
 
 ![Folders](architecture/09-folders.png)
@@ -96,6 +98,7 @@ Claude Code is signed in separately on a VPS, with `/login` for personal use or 
 | Decision of a person | `state.py approve --by`, non-standard projects only | going on without the person where one is needed |
 | Frozen tests | `freeze.py`, hash of each file | changing a test so that it passes |
 | Delivery | `state.py`, at `parity` | delivering with an unexplained red test, or overwriting a delivery that was modified |
+| Exposure on a gateway | `deploy.py expose`, with the name of the person and the code of the plan they saw | publishing an API nobody agreed to, or one believed to be protected that answers everybody |
 | Publication | `publish.py`, after the delivery | sending an unfinished or modified project, a secret, or overwriting a project of the platform that somebody else wrote or changed |
 
 ## 2.2 The criteria of a non-standard project
@@ -143,7 +146,7 @@ Only a person closes a mark. Doing the stage again removes a mark found by a scr
 | 11. `camel` | camel-builder | `camel/pom.xml`, `camel/TRACE.md`, `dist/camel/quarkus-run.jar` |
 | 12. `parity` | bench-operator, then parity-judge if a case is red | `REPORT.md` |
 
-Publication on RMIA Platform comes after the twelfth stage. It is not a stage: without a network or a sign-in the project stays finished in `output/`, the queue goes on, and `publish.py push --all` sends it later. `output/REPORT.md` shows the business unit that received each project and says when it holds an older version.
+Publication on RMIA Platform comes after the twelfth stage, done by the lead. It sends the project, publishes the OpenAPI contract in the schema registry, and writes the wiki page of the project: what it does, how to set it up, the remarks of the migration, how to follow it. It is not a stage: without a network or a sign-in the project stays finished in `output/`, the queue goes on, and `publish.py push --all` sends it later. `output/REPORT.md` shows the business unit that received each project and says when it holds an older version.
 
 ## 2.4 The agents and their sequence
 
@@ -157,6 +160,7 @@ Publication on RMIA Platform comes after the twelfth stage. It is not a stage: w
 | `translator` | translates DataWeave and proves that the results are equal | `mapping/`, `xslt/` of the Camel project |
 | `camel-builder` | writes the YAML routes; Java as a last resort, justified in `JAVA.yaml` | `camel/`, `dist/camel/` |
 | `parity-judge` | finds the single cause of a difference and says who fixes it | nothing, it has no writing tools |
+| `platform-deployer` | deploys a project already sent, watches its logs, publishes it on a gateway once a person agreed | nothing in the project; what it did goes to `state.json` through `deploy.py` |
 
 ### Independence between the tests and Camel
 
@@ -188,10 +192,25 @@ So far these prohibitions are only instructions given to the agents, and no tech
 | `dataweave-to-jsonata` | `try.py`, `verify_transform.py` | tries a transformation, compares it with Mule |
 | `camel-project` | `scaffold.py`, `pom.py` | creates the project, generates the POM, checks and builds |
 | `camel-examples` | `find.py` | finds the part of an example to reuse |
-| `rmia-publish` | `publish.py` | sends the delivered project to RMIA Platform, reads it back, has it validated |
+| `rmia-publish` | `publish.py`, `wiki.py` | sends the delivered project to RMIA Platform, reads it back, has it validated; publishes its contract in the schema registry; writes its wiki page |
+| `rmia-deploy` | `deploy.py` | plans the settings, deploys, explains a failure, watches, publishes on a gateway |
 | `parity-diagnose` | none | method to find the cause of a difference |
 
-## 2.6 A run of the bench
+## 2.6 Send, deploy, expose
+
+![Send, deploy, expose](architecture/12-send-deploy-expose.png)
+
+Sending the source is automatic at the end of a migration. A deployment starts only when a person names the projects and the environment.
+
+- A version of a contract never changes in the registry. `publish.py` sends nothing when the content is the same, adds a version when it differs, and leaves alone a schema that somebody else published under that name.
+- `wiki.py push` never replaces a page edited on the platform.
+- `deploy.py` refuses to deploy without the mandatory settings, or with a secret in clear. It leaves alone an integration that runs somebody else's project, and says when the platform still runs an older commit.
+- `watch` reads the state, the restarts and the errors of the logs. When no message went through, it says that nothing more than the start is known.
+- The plan of an API names the headers by which the application learns who the caller is. A key or a token does not stop a caller from writing somebody else's identity there, so the gateway must set them.
+- An API created with the CLI has no access rule and would answer everybody. A protected API is therefore created without being published. The person adds the rule in the console, then the script publishes and calls the address without credentials. If the answer is not 401 or 403, the API is withdrawn.
+- The agreement of a person covers one plan. Another gateway, access point, access or contract gives another code, and needs a new agreement. As with the other rules of the agents, the script checks that a name is given and cannot check who gave it.
+
+## 2.7 A run of the bench
 
 ![A run of the bench](architecture/07-bench-run.png)
 
@@ -199,7 +218,7 @@ So far these prohibitions are only instructions given to the agents, and no tech
 - `bench.py` only stops what it started. A port in use is reported, never freed by force.
 - Nothing isolates the application from the network, so all its addresses must point to `localhost` before the first run.
 
-## 2.7 The proof of the transformations
+## 2.8 The proof of the transformations
 
 ![Proof of the transformations](architecture/08-transformation-proof.png)
 
@@ -212,7 +231,7 @@ So far these prohibitions are only instructions given to the agents, and no tech
 
 The DataWeave CLI answers within seconds during the work. The proof that closes the stage runs on Mule CE, in the version of the project. `--gaps` removes the fields one by one, because JSONata says nothing where DataWeave stops with an error.
 
-## 2.8 The follow-up of a project
+## 2.9 The follow-up of a project
 
 ![States of a project](architecture/10-project-states.png)
 
@@ -227,7 +246,7 @@ The DataWeave CLI answers within seconds during the work. The proof that closes 
 | `redeliver` | refreshes the documents of a delivery, never its code |
 | `show [project]` | shows where the projects stand |
 
-## 2.9 Language and documents
+## 2.10 Language and documents
 
 Everything the bench writes is in English, down to the comments. `state.py` refuses a stage whose documents are in French, and `evals/run.py` checks the toolbox itself. Texts that belong to the application (messages, contract, test data) keep their language.
 
@@ -235,7 +254,7 @@ Everything the bench writes is in English, down to the comments. `state.py` refu
 
 Each delivery holds two documents. `REPORT.md` gives the result of the migration, and `TRACE.md` tells which Camel route replaces each Mule flow.
 
-## 2.10 What the bench does not prove
+## 2.11 What the bench does not prove
 
 - load and response times;
 - the policies of the API gateway (quotas, client control);

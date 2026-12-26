@@ -29,7 +29,8 @@ cases:
     status: 201
     headers: {X-Correlation-ID: corr-1}
     body: {id: pay-1, at: '@ignore@'}       # full comparison, accepts Citrus validators
-    jsonPath: {$.code: INVALID}             # or a check of a few fields
+    jsonPath: {$.code: CLASS_FULL}          # or a check of a few fields: enough for a business refusal
+    # error: true                           # alone: a handled technical error, any 4xx or 5xx, free body
 - {id: TC-900, title: row written to the database, covers: ['obligation…'], when: …, then: …, manual: true}   # tests/TC-900.citrus.yaml written by hand
 waived:
 - {id: 'obligation…', reason: impossible from the outside, the contract validation stops it first}

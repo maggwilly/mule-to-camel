@@ -4,6 +4,7 @@
 /output/
 /steps/
 /state.json
+/state.lock
 # sample projects used to design the toolbox, not part of it
 /mule-api-led-main/
 /apache-camel/

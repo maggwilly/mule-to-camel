@@ -155,7 +155,7 @@ output application/json
 <table class="stack"><thead><tr><th>Element found</th><th>What the skill does</th><th>Effect on the proof</th></tr></thead><tbody id="cet"></tbody></table>
 <p>Each replacement is recorded in <code>analysis/ce-adaptations.json</code>. The report therefore states that the reference is “Mule adapted to CE”. You approve this list before the freeze.</p></section>
 
-<section id="agents"><h2>Six agents with separate rights</h2>
+<section id="agents"><h2>Seven agents with separate rights</h2>
 <p>The main session orchestrates with the <code>migrate</code> skill. Each agent receives its skills preloaded, because a subagent does not inherit those of the session.</p>
 <table class="stack"><thead><tr><th>Agent</th><th>Mission</th><th>Skills</th><th>Writes to</th><th>Is not allowed to</th></tr></thead><tbody id="ag"></tbody></table>
 <div class="two"><div class="code"><div>agents/camel-builder.md<button>Copy</button></div><pre><code>---
@@ -191,13 +191,13 @@ if (m && (m[2] === 'source'
 <section id="folders" class="pane"><h2>One reusable plugin, one folder per migrated application</h2>
 <div class="two"><div class="code"><div>The tool<button>Copy</button></div><pre><code>mule-to-camel/
 ├─ .claude-plugin/plugin.json
-├─ skills/            19 skills
+├─ skills/            21 skills
 │  └─ dataweave-to-jsonata/
 │     ├─ SKILL.md
 │     ├─ references/  functions, pitfalls
 │     ├─ scripts/     comparison
 │     └─ evals/       check examples
-├─ agents/            6 agents
+├─ agents/            7 agents
 ├─ hooks/             guard and gates
 ├─ schemas/           JSON schemas of the deliverables
 ├─ catalog/           connectors to Camel
@@ -270,7 +270,7 @@ actions:
 
 <section id="errors"><h2>Errors and logs become tested contracts</h2>
 <h3>Error handling</h3>
-<p>For each error type, <code>errors.json</code> records where it starts, which handler catches it, the status and body returned, the log level and the effects already produced.</p>
+<p>For each error type, <code>errors.json</code> records where it starts, which handler catches it, the log level and the effects already produced. A business refusal keeps its status and its code in Camel. A technical error only has to be handled: Camel answers it in its own way.</p>
 <table class="stack"><thead><tr><th>Mule</th><th>Camel</th><th>What the test checks</th></tr></thead><tbody id="er"></tbody></table>
 <h3>Log format</h3>
 <p>The <code>mule-log-map</code> skill reads <code>log4j2.xml</code> and every <code>logger</code>, then describes each event in <code>logs.json</code>. After each run, a script extracts the logs of the application and compares them with this contract.</p>
@@ -319,7 +319,7 @@ python skills/bench-env/scripts/bench.py run work/&lt;app&gt; camel</code></pre>
 <ul><li><code>mule-api-led-main</code> contains five applications, whose contracts are already in OpenAPI 3.0. The RAML stage must therefore be able to shrink to a simple check.</li><li>Its documentation says that its 77 MUnit tests have never been run. Existing tests give clues; the reference comes from runs on Mule.</li><li>It has no RAML, no XML, no database and no message queue. At least one more example that contains them is needed to validate the tool.</li></ul></section>
 
 <section id="status"><h2>The chain works on one example, without Docker (26 December 2026)</h2>
-<div class="two"><ul><li><b>Proved:</b> the same 10 YAML tests are green on Mule CE 4.9.0, then on a Camel project created from the <code>blank</code> template.</li><li><b>Proved:</b> 184 DataWeave to JSONata rules give the same result on both engines.</li><li><b>Proved:</b> the POM generator reproduces the POMs of the 28 examples exactly.</li><li><b>Written:</b> 19 skills and 6 agents, in English.</li></ul><ul><li><b>Not tried yet:</b> XML, CSV, databases and message queues.</li><li><b>Not tried yet:</b> a complete migration led by the agents.</li><li><b>Incomplete:</b> on the trial application, 29 test obligations are not linked to a case. The freeze refuses them.</li><li><b>Not written yet:</b> the hook that protects the frozen tests.</li></ul></div></section>
+<div class="two"><ul><li><b>Proved:</b> the same 10 YAML tests are green on Mule CE 4.9.0, then on a Camel project created from the <code>blank</code> template.</li><li><b>Proved:</b> 184 DataWeave to JSONata rules give the same result on both engines.</li><li><b>Proved:</b> the POM generator reproduces the POMs of the 28 examples exactly.</li><li><b>Written:</b> 21 skills and 7 agents, in English.</li></ul><ul><li><b>Not tried yet:</b> XML, CSV, databases and message queues.</li><li><b>Not tried yet:</b> a complete migration led by the agents.</li><li><b>Incomplete:</b> on the trial application, 29 test obligations are not linked to a case. The freeze refuses them.</li><li><b>Not written yet:</b> the hook that protects the frozen tests.</li></ul></div></section>
 
 <section id="decisions"><h2>The choices are made</h2>
 <table class="stack"><thead><tr><th>Subject</th><th>Choice</th><th>Consequence</th></tr></thead><tbody>
@@ -334,7 +334,7 @@ python skills/bench-env/scripts/bench.py run work/&lt;app&gt; camel</code></pre>
 <tr><td class="w">JSON to XML</td><td>JSONata then <code>xj</code></td><td>Pattern written, not run yet</td></tr></tbody></table></section>
 
 <footer class="pane"><p><b>Sources checked on 26 December 2026:</b> <a href="https://camel.apache.org/download/">Camel versions</a>, <a href="https://camel.apache.org/components/4.22.x/jsonata-component.html">JSONata component</a>, <a href="https://camel.apache.org/components/4.22.x/xj-component.html">XJ component</a>, <a href="https://camel.apache.org/manual/rest-dsl-openapi.html">REST from OpenAPI</a>, <a href="https://camel.apache.org/manual/camel-jbang-mcp.html">Camel MCP server</a>, <a href="https://citrusframework.org/docs/history/">Citrus versions</a>, <a href="https://docs.jsonata.org/numeric-functions">JSONata functions</a>, <a href="https://code.claude.com/docs/en/sub-agents">subagents</a> and <a href="https://code.claude.com/docs/en/hooks">Claude Code hooks</a>.</p>
-<p>The table of mappings and the equivalence of errors come from knowledge of the two products. The bench must confirm them case by case.</p></footer>
+<p>The table of mappings comes from knowledge of the two products. The bench must confirm them case by case.</p></footer>
 <script>{
 const $=i=>document.getElementById(i);
 const S=[
@@ -359,7 +359,7 @@ const L=[['Bare bench','Installation of the machine, <code>mule-ce-adapt</code>,
 ['Analysis','<code>preflight</code>, <code>mule-inventory</code>, the three maps, <code>camel-dependency-map</code> and the schemas.','Two different applications are inventoried with no unknown element.'],
 ['Tests and lock','<code>test-case-design</code>, <code>citrus-author</code>, <code>baseline-freeze</code> and the guard hook.','A generated suite is green on Mule, and any change after the lock is detected.'],
 ['Translation','<code>raml-to-openapi</code>, <code>dataweave-to-jsonata</code> and <code>camel-project</code>.','A first Camel application passes the frozen suite.'],
-['Agents','The six agents, <code>parity-diagnose</code> and the orchestrator <code>migrate</code>.','A complete migration succeeds with the three approvals as the only interventions.'],
+['Agents','The agents, <code>parity-diagnose</code> and the orchestrator <code>migrate</code>.','A complete migration succeeds with the three approvals as the only interventions.'],
 ['Generalisation','An example with RAML, XML, a database and messaging. The catalogue and the pitfalls grow.','An application never seen before is migrated without changing the tool.']];
 $('batches').innerHTML=L.map(([t,d,g],i)=>`<div class="step"><b>${i+1}</b><div><h3>${t}</h3><p>${d}</p></div><div class="gate"><b>Done when:</b> ${g}</div></div>`).join('');
 const rows=(id,a)=>{const h=[...$(id).closest('table').querySelectorAll('th')].map(x=>x.textContent);$(id).innerHTML=a.map(r=>'<tr>'+r.map((c,i)=>`<td data-l="${h[i]}">${c}</td>`).join('')+'</tr>').join('')};
@@ -414,6 +414,7 @@ rows('ag',[
 ['bench-operator','Build, start, run, freeze','mule-ce-adapt, bench-env, parity-run, baseline-freeze',c('mule-ce/')+', '+c('runs/')+', '+c('baseline/'),'correct a test or code'],
 ['translator','Translate contract and transformations','raml-to-openapi, dataweave-to-jsonata, camel-examples',c('contract/')+', '+c('.jsonata')+' files','write routes'],
 ['camel-builder','Write and correct Camel','camel-project, camel-examples',c('camel/'),'touch the tests'],
+['platform-deployer','Deploy, watch the logs, expose on a gateway','rmia-deploy','nothing in the project','publish an API without the agreement of a person'],
 ['parity-judge','Diagnose a difference','parity-diagnose','nothing: it gives its opinion to the orchestrator','correct what it judges']]);
 rows('tc',[
 ['Operation of the contract','One nominal case, then one case per documented response'],
@@ -421,7 +422,7 @@ rows('tc',[
 [c('choice'),'One case per branch, including the default branch'],
 ['Outgoing call','Success, 4xx, 5xx, timeout, connection refused'],
 [c('until-successful'),'Success after a failure, total failure, exact number of calls'],
-['Error type or handler','One case that triggers it, with status, body and log'],
+['Error type or handler','One case that triggers it: status and code for a business refusal, handled for a technical error'],
 ['Transformation','Nominal, absent or null fields, lists of 0, 1 and 2 elements, accents, edge amounts'],
 [c('scatter-gather')+', '+c('foreach')+', '+c('batch'),'Everything succeeds, one element fails, empty list'],
 ['Queue, file or scheduler','Message processed, message rejected, retry, duplicate'],
@@ -431,7 +432,7 @@ const D='<span class="st">Direct</span>',A='<span class="st">To adapt</span>',W=
 rows('dp',[
 ['HTTP Listener',c('platform-http'),D,'Base path, headers, timeout'],
 ['HTTP Request',c('http'),A,'Camel raises an error outside 2xx by default; set '+c('okStatusCodeRange')],
-['APIkit','REST DSL with '+c('openApi'),A,'Statuses and bodies of validation errors'],
+['APIkit','REST DSL with '+c('openApi'),A,'Requests are refused by Camel, with its own statuses and bodies'],
 ['DataWeave',c('jsonata')+', '+c('xj'),A,'See the dedicated skill'],
 ['Database',c('sql')+', '+c('jdbc'),A,'Parameter binding, batches, procedures'],
 ['JMS, Kafka',c('jms')+', '+c('kafka'),D,'Acknowledgements, transactions, number of consumers'],
@@ -450,9 +451,9 @@ rows('dp',[
 rows('er',[
 [c('on-error-continue'),c('onException')+' with '+c('handled(true)'),'The chosen status, and the rest of the calling flow runs'],
 [c('on-error-propagate')+' in a called flow','The error goes up to the calling route','The rest of the calling flow does not run'],
-[c('on-error-propagate')+' at the HTTP edge','Error response written explicitly','Exact status and body, without a stack trace'],
+[c('on-error-propagate')+' at the HTTP edge','Error response written explicitly','The error is handled, without a stack trace'],
 [c('try'),c('doTry')+' or a dedicated '+c('direct')+' route','Only the block is affected'],
-[c('raise-error')+' NS:TYPE','Exception carrying the namespace and the type','The right handler is chosen'],
-[c('until-successful'),c('maximumRedeliveries')+' and '+c('redeliveryDelay'),'Same number of calls and same final error']]);
+[c('raise-error')+' NS:TYPE','Answer where the refusal is found, or an exception with one '+c('onException'),'Status and code of the contract'],
+[c('until-successful'),c('maximumRedeliveries')+' and '+c('redeliveryDelay'),'Same number of calls, and an error at the end']]);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=b.closest('.code').querySelector('pre');const ok=t=>{b.textContent=t;setTimeout(()=>b.textContent='Copy',1500)};navigator.clipboard.writeText(p.textContent).then(()=>ok('Copied'),()=>{getSelection().selectAllChildren(p);ok('Selected')})});
 }</script></body></html>
