@@ -1,22 +1,22 @@
 # Architecture of the Mule to Camel migration bench
 
-This document describes the m2c toolbox: its building blocks, the course of a migration, the filters and approvals, the agents, the skills and the folders. Part 1 gives the overview, part 2 the detail.
+m2c migrates Mule applications to Camel and tests the result on the machine where it runs. Part 1 gives the overview of the bench; part 2 goes down to the scripts, the files and the rights of each agent.
 
-The diagrams open and can be edited in draw.io: each image has its `.drawio` file of the same name in [`architecture/`](architecture/).
+Each image has a `.drawio` file of the same name in [`architecture/`](architecture/), which draw.io can open and edit.
 
-**Colours**: blue, agent or Claude Code; orange, decision of a person; green, check passed; red, refusal; purple, running program; white, file.
+In the diagrams, blue stands for Claude Code and its agents, orange for a person's decision and purple for a running program. Green is a passed check, red a refusal, white a file.
 
 # Part 1. High-level architecture
 
 ## 1.1 The principle
 
-The original Mule application is the reference. Tests are written and pass on it, they are frozen, then the Camel project is built until **the same tests** pass on it.
+The original Mule application is the reference. Tests are written against it and frozen once they pass; the Camel project is then built until **the same tests** pass on it.
 
-Three rules carry everything else:
+Everything else follows from three rules.
 
-1. **A script judges, not the agent.** Each stage ends with a gate: `GATE OPEN`, or `GATE CLOSED` with the list of problems.
-2. **Whoever writes Camel does not see the tests.** Otherwise the expected answers could be copied.
-3. **A person decides on what is out of the ordinary, and only on that.** A standard project is approved automatically by its gates. A project classified as non-standard waits for a person, without holding the others.
+1. **Scripts judge the work.** Each stage ends with a gate that prints `GATE OPEN`, or `GATE CLOSED` with the list of problems. An agent cannot declare its own work good.
+2. **Whoever writes Camel does not see the tests**, since the expected answers could otherwise be copied.
+3. **A person is asked only about what is out of the ordinary.** The gates are enough to approve a standard project. One classified as non-standard waits for a person, and the others go on meanwhile.
 
 ## 1.2 The building blocks
 
@@ -24,9 +24,9 @@ Three rules carry everything else:
 
 | Block | Role |
 |---|---|
-| Lead | the Claude Code session that applies the `migrate` skill: it delegates, runs each gate again itself, records what is non-standard |
+| Lead | the Claude Code session that applies the `migrate` skill; it delegates, runs each gate again itself and records what is non-standard |
 | Agents | six specialists, each with its own writing rights |
-| Skills | nineteen pieces of know-how: a method, scripts, a gate |
+| Skills | nineteen, each with a method and, for most, scripts and a gate |
 | Shared knowledge | Camel Quarkus catalogue, Mule equivalents, pitfalls already met, Camel examples |
 | Workspace | the projects, their analysis and their follow-up, as plain files |
 | Bench | Mule CE, Camel and Citrus, run as ordinary programs. Docker is only used when a test needs a real database or message queue |
@@ -35,7 +35,7 @@ Three rules carry everything else:
 
 ![The twelve stages](architecture/02-stages.png)
 
-The projects of `input/` are migrated **one after the other**, a single one or all of them. The next one starts when the previous one is finished, set aside with a reason, or waiting for a person because it is non-standard. After an interruption, `state.json` tells where to resume.
+You can ask for one project or for the whole `input/` folder. In both cases they are migrated **one after the other**. The next one starts when the previous one is finished, set aside with a reason, or waiting for a person because it is non-standard. After an interruption, `state.json` tells where to resume.
 
 ## 1.4 Standard and non-standard projects
 
@@ -46,13 +46,13 @@ The projects of `input/` are migrated **one after the other**, a single one or a
 | Effect on the other projects | | none: the queue goes on |
 | Where it is written | final report | final report, with the criterion, the reason and the decision |
 
-The `mule-analyst` agent classifies, from preflight and again after the maps. The scripts find by themselves what the files can prove, and any other agent can report a criterion at its own stage. Section 2.2 gives the criteria.
+The `mule-analyst` agent classifies, from preflight and again after the maps. Scripts detect what the files can prove, and any other agent can report a criterion at its own stage. Section 2.2 gives the criteria.
 
 ## 1.5 Entry filters and adaptation
 
 ![Entry filters and adaptation](architecture/11-entry-filters-and-adaptation.png)
 
-**The Mule version comes from the project.** The toolbox reads `app.runtime` in the POM or its parents, else `minMuleVersion`. It downloads the matching Mule CE and takes the right JDK.
+**The Mule version comes from the project.** `preflight` reads `app.runtime` in the POM or its parents, else `minMuleVersion`, and `setup` downloads the matching Mule CE. That version also decides the JDK.
 
 | Mule | JDK |
 |---|---|
@@ -60,7 +60,7 @@ The `mule-analyst` agent classifies, from preflight and again after the maps. Th
 | 4.6 to 4.8 | 17 if the application declares it, else 8 |
 | 4.9 and later | 17 |
 
-MuleSoft does not publish every Enterprise patch as CE. The toolbox then takes the closest published release of the same 4.x line and shows both numbers. If production runs another version than the project says, give it with `preflight.py … --mule <version>`.
+MuleSoft does not publish every Enterprise patch as CE. In that case preflight takes the closest published release of the same 4.x line and shows both numbers. If production runs another version than the project says, give it with `preflight.py … --mule <version>`.
 
 **Custom connectors are replaced by rules.** JSON Logger becomes the ordinary `logger`. Logs being secondary to business code, their format no longer has to be identical; the message, the level, the correlation identifier and the masking of sensitive data remain. For any other connector, the rule carries a reason and the project becomes non-standard, because the tests then judge the replacement and not the original.
 
@@ -68,17 +68,17 @@ MuleSoft does not publish every Enterprise patch as CE. The toolbox then takes t
 
 ![Folders](architecture/09-folders.png)
 
-The toolbox is shared through GitHub. The projects, their data and their follow-up stay on the machine that migrates.
+GitHub holds the toolbox. Projects, their data and their follow-up stay on the machine that migrates.
 
 ## 1.7 Accounts and access
 
 | Element | Account needed |
 |---|---|
-| Lead and agents | the one of the Claude Code session. Agents have no account of their own: they are subtasks of that session |
+| Lead and agents | the one of the Claude Code session. Agents have no account of their own, they are subtasks of that session |
 | Scripts, Mule CE, Camel, Citrus | none |
 | Connector kept in a private Exchange | Anypoint Maven credentials, unless a rule replaces it |
 
-On a VPS, Claude Code is signed in separately: `/login` for personal use, or an API key in `ANTHROPIC_API_KEY` for a team server. Use a dedicated Linux user, because anyone who can use that Linux account can use the sign-in. No key goes into the repository.
+Claude Code is signed in separately on a VPS, with `/login` for personal use or an API key in `ANTHROPIC_API_KEY` for a team server. Use a dedicated Linux user, because anyone who can use that Linux account can use the sign-in. No key goes into the repository.
 
 # Part 2. Low-level architecture
 
@@ -98,7 +98,7 @@ On a VPS, Claude Code is signed in separately: `/login` for personal use, or an 
 
 ## 2.2 The criteria of a non-standard project
 
-They are in `skills/migrate/references/non-standard.yaml`; to widen or narrow one, change that file.
+To widen or narrow a criterion, change `skills/migrate/references/non-standard.yaml`.
 
 | Criterion | Stage | Found by | When |
 |---|---|---|---|
@@ -118,10 +118,11 @@ They are in `skills/migrate/references/non-standard.yaml`; to widen or narrow on
 | `no-parity` | parity | agent | five attempts on a case without success |
 | `other` | any | agent | anything a careful colleague would not decide alone; say what |
 
-- **Usual workarounds are standard**: policies of the API gateway, encrypted properties, JSON Logger. So are a misleading status or an odd message of the original: they are reproduced and written in the report.
-- **What happens then**: the stage in progress is finished, the project pauses, the queue goes on. After `approve`, the project takes its turn again and everything else stays automatic, until another criterion is met.
-- **Only a person closes a mark.** Doing the stage again removes a mark found by a script if its cause is gone, never one reported by an agent.
-- **Where it is written**: at the end of the project's `REPORT.md`, and in `output/REPORT.md`, the final report of the whole folder.
+Usual workarounds are standard, which covers gateway policies, encrypted properties and JSON Logger. A misleading status or an odd message of the original does not count either. It is reproduced, and the report says so.
+
+When a criterion is met, the stage in progress is finished if possible, then the project pauses and the queue moves to the next one. After `approve` it takes its turn again, and stays automatic until another criterion is met.
+
+Only a person closes a mark. Doing the stage again removes a mark found by a script if its cause is gone, but never one reported by an agent. The marks and the decisions are written at the end of the project's `REPORT.md` and in `output/REPORT.md`, which covers the whole folder.
 
 ## 2.3 The twelve stages
 
@@ -146,7 +147,7 @@ They are in `skills/migrate/references/non-standard.yaml`; to widen or narrow on
 
 | Agent | Role | Writes in |
 |---|---|---|
-| `mule-analyst` | understands the application: content, flows, errors, logs, dependencies, contract; **classifies the project as standard or non-standard** | `analysis/`, `contract/` |
+| `mule-analyst` | works out what the application does, from its flows to its contract, and **classifies the project as standard or non-standard** | `analysis/`, `contract/` |
 | `bench-operator` | adapts the Mule copy, runs the bench, freezes the tests; fixes neither tests nor routes | `mule-ce/`, `bench/`, `dist/`, `runs/`, `baseline/` |
 | `test-designer` | designs the cases and writes the Citrus tests in YAML | `test-cases.yaml`, `obligations.json`, `tests/` |
 | `translator` | translates DataWeave and proves that the results are equal | `mapping/`, `xslt/` of the Camel project |
@@ -157,7 +158,7 @@ They are in `skills/migrate/references/non-standard.yaml`; to widen or narrow on
 
 ![Independence of the agents](architecture/05-agent-independence.png)
 
-These prohibitions are instructions given to the agents: no technical lock enforces them yet. The frozen tests themselves are protected by their hash.
+So far these prohibitions are only instructions given to the agents, and no technical lock enforces them. A hash does protect the frozen tests.
 
 ## 2.5 The skills
 
@@ -191,7 +192,7 @@ These prohibitions are instructions given to the agents: no technical lock enfor
 
 - Language, time zone and encoding are forced, because they change what DataWeave writes.
 - `bench.py` only stops what it started. A port in use is reported, never freed by force.
-- Nothing isolates the application from the network: all its addresses must point to `localhost` before the first run.
+- Nothing isolates the application from the network, so all its addresses must point to `localhost` before the first run.
 
 ## 2.7 The proof of the transformations
 
@@ -223,11 +224,11 @@ The DataWeave CLI answers within seconds during the work. The proof that closes 
 
 ## 2.9 Language and documents
 
-Everything the bench writes is in English: reports, `TRACE.md`, comments, documentation. `state.py` refuses a stage whose documents are in French, and `evals/run.py` checks the toolbox itself. Texts that belong to the application (messages, contract, test data) keep their language.
+Everything the bench writes is in English, down to the comments. `state.py` refuses a stage whose documents are in French, and `evals/run.py` checks the toolbox itself. Texts that belong to the application (messages, contract, test data) keep their language.
 
-`output/REPORT.md` is the final report of the folder: class, status and tests of each project, then the non-standard ones with what a person decides. It is written by `state.py`.
+`state.py` writes `output/REPORT.md`, the final report of the folder. It gives the class, the status and the test results of each project, then the points a person decides on.
 
-A delivery holds two documents: `REPORT.md`, the result of the migration, and `TRACE.md`, which Camel route replaces each Mule flow.
+Each delivery holds two documents. `REPORT.md` gives the result of the migration, and `TRACE.md` tells which Camel route replaces each Mule flow.
 
 ## 2.10 What the bench does not prove
 

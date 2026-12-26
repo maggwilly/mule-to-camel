@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Self-check of the toolbox, without network or Mule. Run it after any change to a script, the catalogue or a card."""
 import html, importlib.util, json, re, shutil, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]; sys.path[:0] = [str(ROOT / 'lib'), str(ROOT / 'skills/dataweave-to-jsonata/scripts')]
 from m2c import load_json, load_yaml, parse, mule_files
@@ -12,11 +13,26 @@ def ok(name, cond, detail=''):
     if not cond: fails.append(f'{name} {detail}')
 
 
+def call(script, *args): return subprocess.run([sys.executable, str(S / script), *map(str, args)], capture_output=True, text=True, encoding='utf-8')
+
+
+# slow commands that read only the toolbox start at once, two at a time; run() then takes their result
+pool, early = ThreadPoolExecutor(2), {}
+
+
+def ahead(script, *args): early[(script, *map(str, args))] = pool.submit(call, script, *args)
+
+
 def run(code, script, *args):
-    r = subprocess.run([sys.executable, str(S / script), *map(str, args)], capture_output=True, text=True, encoding='utf-8')
+    f = early.get((script, *map(str, args))); r = f.result() if f else call(script, *args)
     ok(f'{Path(script).name} code {code}', r.returncode == code, f'-> {r.returncode} {(r.stdout + r.stderr)[-500:]}'); return r.stdout + r.stderr
 
 
+SEARCH = ((['multicast'], 'route-quote'), (['xj'], 'payment-file-iso20022'), (['ldap'], 'l'), (['csv', 'split'], 'camel.yaml'), (['idempotentconsumer', 'kafka'], 'route'))
+import transform
+CHAINS = ((S / 'dataweave-to-jsonata/evals/formats',), (S / 'dataweave-to-jsonata/evals/gaps', '--gaps')) if transform.dw_exe().exists() and transform.runner_ready() else ()
+for x in CHAINS: ahead('dataweave-to-jsonata/scripts/verify_transform.py', *x)
+for q, _ in SEARCH: ahead('camel-examples/scripts/find.py', 'search', *q)
 tmp = Path(tempfile.mkdtemp()); w = tmp / 'sink'; app = FX / 'kitchen-sink'
 try:
     run(0, 'capitalize/scripts/pitfalls.py', 'check'); run(0, 'camel-dependency-map/scripts/refresh_catalog.py')
@@ -85,7 +101,7 @@ try:
     cat = load_json(ROOT / 'catalog/camel-quarkus.json')['entries']; exs = [p for p in (S / 'camel-examples/examples').iterdir() if p.is_dir()]; ok('examples present', len(exs) >= 28, len(exs))
     for p in exs: b = sc.check_routes(p, cat)[0]; ok(f'example {p.name}', not b and not list((p / 'src').rglob('*.java')), b)
     first = lambda *q: run(0, 'camel-examples/scripts/find.py', 'search', *q).split('\n')[0]
-    for q, want in ((['multicast'], 'route-quote'), (['xj'], 'payment-file-iso20022'), (['ldap'], 'l'), (['csv', 'split'], 'camel.yaml'), (['idempotentconsumer', 'kafka'], 'route')): ok(f'search {q}', want in first(*q), first(*q))
+    for q, want in SEARCH: ok(f'search {q}', want in first(*q), first(*q))
     out = run(0, 'camel-examples/scripts/find.py', 'for', w); ok('parts for an application', all(x in out for x in ('core:scatter-gather', 'route-quote', 'db:select')), out)
     # Java is the last resort
     chk = lambda: run(2, 'camel-project/scripts/scaffold.py', 'check', w); jd = w / 'camel/src/main/java/m2c'; jy = w / 'camel/JAVA.yaml'
@@ -178,14 +194,14 @@ try:
     for x in re.findall(r'\]\((architecture/[^)]+)\)', (ROOT / 'docs/architecture.md').read_text(encoding='utf-8')): ok(f'docs/{x}', (ROOT / 'docs' / x).exists())
     ok('trace read', trace_rows('| Mule flow | Camel route |\n|---|---|\n| `get:\\a\\(id):c` | `x`, y | None |') == {'get:\\a\\(id):c': '`x`, y'})
     # transformation tools; the six format chains run only where bench.py setup has been done
-    import transform; from verify_functions import same
+    from verify_functions import same
     pom = (ROOT / 'bench/transform-runner/pom.xml').read_text(encoding='utf-8'); cv = load_json(ROOT / 'catalog/camel-quarkus.json')['camel']; ok('transformation runner on the catalogue version', f'<camel.version>{cv}<' in pom, cv)
     ok('output type', [transform.output_of(x) for x in ('%dw 2.0\noutput application/csv header=true\n---\n1', 'payload', '%dw 2.0\noutput json\n---\n1')] == ['application/csv', None, 'application/json'])
     ok('dollar escaped in a DataWeave literal', transform.dw_literal({'a': 'c/$1'}) == '{"a": "c/\\$1"}', transform.dw_literal({'a': 'c/$1'}))
     ok('XML compared by meaning', transform.equal('<a:x xmlns:a="u" p="1" q="2">\n <b/>\n</a:x>', '<z:x xmlns:z="u" q="2" p="1"><b></b></z:x>', same) and not transform.equal('<a>1</a>', '<a>1.0</a>', same) and not transform.equal('a\n', 'a\r\n', same))
-    if transform.dw_exe().exists() and transform.runner_ready(): run(0, 'dataweave-to-jsonata/scripts/verify_transform.py', S / 'dataweave-to-jsonata/evals/formats'); run(0, 'dataweave-to-jsonata/scripts/verify_transform.py', S / 'dataweave-to-jsonata/evals/gaps', '--gaps')
-    else: print('format chains not run: bench.py setup')
+    for x in CHAINS: run(0, 'dataweave-to-jsonata/scripts/verify_transform.py', *x)
+    if not CHAINS: print('format chains not run: bench.py setup')
     ids = [x['fn'] for x in load_yaml(S / 'dataweave-to-jsonata/references/functions.yaml')['rules']]; ok('unique DataWeave rules', len(ids) == len(set(ids)), [i for i in ids if ids.count(i) > 1])
-finally: shutil.rmtree(tmp, ignore_errors=True)
+finally: pool.shutdown(); shutil.rmtree(tmp, ignore_errors=True)
 for f in fails: print('- ' + f)
 print(f'{n - len(fails)} checks passed out of {n}'); sys.exit(1 if fails else 0)

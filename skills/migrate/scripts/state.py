@@ -145,7 +145,7 @@ class Follow:
         st = self.s['projects'][name]['stages']; self.s['current'] = name; st[step] = {'started': now()}; f = self.report(name, step); f.parent.mkdir(parents=True, exist_ok=True); (self.root / 'work' / name).mkdir(parents=True, exist_ok=True)
         later = list(STEPS)[list(STEPS).index(step) + 1:]
         for k in later: st.pop(k, None)   # redoing a stage invalidates the following ones
-        if not f.exists(): f.write_text(f'# {step}: {name}\n\n{HEAD}\n{TAIL}\n' + ''.join(f'\n## {k}\n\n<!-- {v} -->\n' for k, v in SECTIONS.items()), encoding='utf-8', newline='\n')
+        if not f.exists(): f.write_text(f'# {name}, {step} stage\n\n{HEAD}\n{TAIL}\n' + ''.join(f'\n## {k}\n\n<!-- {v} -->\n' for k, v in SECTIONS.items()), encoding='utf-8', newline='\n')
         self.save(); [self.stamp(name, k) for k in (step, *later)]; print(f'steps/{name}/{step}.md')
 
     def done(self, name, step):

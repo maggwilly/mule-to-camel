@@ -14,7 +14,7 @@ MAVEN_SHA1 = '3a9f28ed5232fe3009d63d84a69fc4211ac086b5'
 MAVEN_URL = f'https://repo1.maven.org/maven2/org/apache/maven/apache-maven/{MAVEN}/apache-maven-{MAVEN}-bin.zip'
 HOME = Path(os.environ.get('M2C_HOME') or Path.home() / '.m2c')
 # The server's language, time zone and encoding change what DataWeave writes: the same values on every machine.
-LOCALE = {'file.encoding': 'UTF-8', 'user.language': 'en', 'user.country': 'US', 'user.timezone': 'UTC'}
+LOCALE = {'file.encoding': 'UTF-8', 'stdout.encoding': 'UTF-8', 'stderr.encoding': 'UTF-8', 'user.language': 'en', 'user.country': 'US', 'user.timezone': 'UTC'}
 
 
 def find_java(major):

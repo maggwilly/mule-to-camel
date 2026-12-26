@@ -52,7 +52,7 @@ For each stage:
 3. `state.py done <project> <stage>` checks the evidence and the report, then writes the final status.
 4. If the agent reports a criterion of a non-standard project, `state.py classify <project> --criterion <id> --reason "…"`, before `done`. With `--now` when the stage cannot be finished without a person.
 
-**Everything written is in English**: stage reports, `REPORT.md`, `TRACE.md`, comments, reasons given to `block`, whatever language the person speaks. Only texts of the application (messages, contract, data) keep theirs. `state.py done` refuses a French document. To correct the documents of a finished project: edit them in `work/<project>/`, then `state.py redeliver <project>`, which refuses any other change.
+**Everything written is in English**: stage reports, `REPORT.md`, `TRACE.md`, comments, reasons given to `block`, whatever language the person speaks. Only texts of the application (messages, contract, data) keep theirs. Write as a colleague who knows the project: exact facts and names, sentences of varied length linked by their logic. Avoid "subject: promise" titles, "not X but Y" turns, a colon in every sentence, and closing formulas. `state.py done` refuses a French document. To correct the documents of a finished project: edit them in `work/<project>/`, then `state.py redeliver <project>`, which refuses any other change.
 
 `state.py` writes the status block and the final status: never edit them, nor `state.json`. Redoing a stage invalidates the following ones, on purpose; their reports say so.
 
