@@ -98,8 +98,27 @@ try:
     (jd / 'Digit.java').write_text(bean.replace('return s;', '\n'.join(['int x = 0;'] * 70) + 'return s;'), encoding='utf-8'); ok('large bean refused', 'without approvedBy' in chk())
     jy.write_text('Digit: {need: scoring class called by java invoke, from: mule}\n', encoding='utf-8'); ok('false Mule class refused', 'has no such class' in chk()); (jd / 'Digit.java').unlink(); jy.unlink()
     (jd / 'MuleError.java').write_text('package m2c;', encoding='utf-8'); ok('shared class protected', 'differs from its template' in chk())
-    # state: a stage cannot be skipped
-    run(0, 'migrate/scripts/state.py', 'init', w, app); run(1, 'migrate/scripts/state.py', 'done', w, 'map')
+    # follow-up: input/ to output/, one project at a time, a report per stage, resume from state.json
+    ws = tmp / 'ws'; st = lambda code, *x: run(code, 'migrate/scripts/state.py', *x, '--root', ws)
+    for x in ('a', 'group/b'): shutil.copytree(app / 'src', ws / 'input' / x / 'src')
+    ok('projects found at any depth', all(x in st(0, 'scan') for x in ('a ', 'b '))); ok('first project proposed', 'project  a' in st(0, 'next'))
+    st(1, 'start', 'a', 'map'); st(0, 'start', 'a', 'preflight'); ok('one project at a time', 'one at a time' in st(1, 'start', 'b', 'preflight') and 'one at a time' in st(1, 'next', 'b'))
+    src_ = (S / 'migrate/scripts/state.py').read_text(encoding='utf-8').rsplit('\nmain()', 1)[0]; ns = {'__file__': str(S / 'migrate/scripts/state.py')}; exec(compile(src_, 'state', 'exec'), ns); stages = ns['STEPS']
+    def close(p, k):
+        if k != 'preflight' or p != 'a': st(0, 'start', p, k)
+        for e in stages[k][1]: f = ws / 'work' / p / e; f.parent.mkdir(parents=True, exist_ok=True); f.write_text('x') if '.' in f.name or f.name == 'LOCK' else f.mkdir(exist_ok=True)
+        md = ws / f'steps/{p}/{k}.md'
+        if k == 'preflight' and p == 'a': ok('empty report refused', 'fill in Done, Worked around, Remarks' in st(1, 'done', p, k))
+        md.write_text(re.sub(r'<!-- (what|doubts).*?-->', 'None', md.read_text(encoding='utf-8')), encoding='utf-8')
+        if k == 'parity':
+            c = ws / 'work' / p / 'runs/1-camel/result.json'; c.parent.mkdir(parents=True, exist_ok=True); c.write_text('{"cases": {"TC-001": "passed", "TC-002": "failed"}}'); ok('red case not explained', 'TC-002' in st(1, 'done', p, k)); c.write_text('{"cases": {"TC-001": "passed"}}')
+        st(0, 'done', p, k)
+        if stages[k][2]: ok(f'{k}: a person is awaited', 'waiting for approval' in st(3, 'next')); st(0, 'approve', p, k, '--by', 'someone')
+    for k in stages: close('a', k)
+    ok('delivered under the same name', (ws / 'output/a/pom.xml').exists()); ok('approved in the report', 'Finished, approved by someone' in (ws / 'steps/a/parity.md').read_text(encoding='utf-8')); ok('one report per stage', {f.stem for f in (ws / 'steps/a').iterdir()} == set(stages))
+    ok('then the next project', 'project  b' in st(0, 'next')); st(0, 'start', 'b', 'preflight'); st(0, 'block', 'b', '--reason', 'needs an Enterprise batch module'); ok('blocked is written', 'locked: needs an Enterprise' in (ws / 'steps/b/preflight.md').read_text(encoding='utf-8')); ok('queue finished', 'nothing left' in st(3, 'next')); st(0, 'unblock', 'b'); ok('resumed', 'started' in st(0, 'next'))
+    st(0, 'block', 'b', '--reason', 'needs an Enterprise batch module'); st(0, 'start', 'a', 'translate'); ok('following stages to redo', 'To redo' in (ws / 'steps/a/parity.md').read_text(encoding='utf-8'))
+    ok('state file', set(load_json(ws / 'state.json')['projects']) == {'a', 'b'})
     # well-formed skills, existing references
     for d_ in sorted(p for p in S.iterdir() if p.is_dir()):
         f = d_ / 'SKILL.md'; ok(f'{d_.name}/SKILL.md', f.exists())

@@ -49,9 +49,21 @@ JDKs are searched in the usual folders. Otherwise set `M2C_JAVA17`, `M2C_JAVA21`
 
 ## Use
 
-> Migrate the Mule application in C:\projects\orders
+Put the Mule projects in `input/`, then ask Claude Code:
 
-The `migrate` skill leads twelve stages and stops for your approval at four of them. Everything is written in `work/<app>/`; the source application is never modified. To sort a whole portfolio first: `python skills/preflight/scripts/preflight.py --all <folder>`.
+> Migrate the project orders
+
+> Migrate all the projects of input
+
+| Folder | Content |
+|---|---|
+| `input/<project>/` | the Mule projects, never modified |
+| `output/<project>/` | the Camel project of the same name, written once the same tests pass on both |
+| `steps/<project>/<stage>.md` | for each stage: what was done, what was worked around, remarks, final status |
+| `state.json` | where every project stands; a migration resumes from it |
+| `work/<project>/` | analysis, tests, runs and builds |
+
+Projects are migrated one after the other. Each goes through twelve stages and stops for your approval at four of them. `python skills/migrate/scripts/state.py show` gives the whole picture.
 
 ## Contents
 
@@ -70,7 +82,7 @@ The `migrate` skill leads twelve stages and stops for your approval at four of t
 - Proved so far on HTTP and JSON applications. XML, CSV, database and queue patterns are written but have not been run on the bench.
 - The bench runs on your machine, without isolation. Check that no address of the application points at a real system.
 
-`work/` stays out of Git: it contains the code and data of the migrated projects.
+`input/`, `output/`, `steps/`, `work/` and `state.json` stay out of this repository: they contain the code and data of the migrated projects.
 
 ## Licence
 

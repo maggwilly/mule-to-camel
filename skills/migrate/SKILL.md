@@ -6,17 +6,27 @@ description: Leads the complete migration of a MuleSoft 4 application to Apache 
 
 The rule that holds everything together: **the tests are validated on Mule before the first Camel route is written**, and then they no longer change. Camel is right when it passes those same tests.
 
-The source application is never modified. Everything is written in `work/<app>/`.
+## The workspace
+
+```
+input/<project>/          Mule projects to migrate, at any depth, never modified
+output/<project>/         the Camel project of the same name, written when parity is proved
+steps/<project>/<stage>.md   what was done, worked around, remarked, and the final status
+work/<project>/           analysis, tests, runs, builds
+state.json                where every project stands
+```
 
 ## Start or resume
 
 ```bash
-python "${CLAUDE_SKILL_DIR}/scripts/state.py" init work/<app> <path of the application>
-python "${CLAUDE_SKILL_DIR}/scripts/state.py" show work/<app>      # where are we
-python "${CLAUDE_SKILL_DIR}/scripts/state.py" overview work        # the whole portfolio
+python "${CLAUDE_SKILL_DIR}/scripts/state.py" scan            # register what is in input/
+python "${CLAUDE_SKILL_DIR}/scripts/state.py" next [project]  # what to do now
+python "${CLAUDE_SKILL_DIR}/scripts/state.py" show [project]  # where are we
 ```
 
-Always read `show` before acting: a migration resumes at the first unfinished stage.
+Run it from the workspace (or with `--root`). Always begin with `next`: it reads `state.json` and resumes at the first unfinished stage, after an interruption too.
+
+**One project or all of them.** Asked for one project: `next <project>` until it is finished. Asked for the whole folder: `next` until it answers that nothing is left. In both cases projects are migrated **one after the other**: a second project does not start while the first is unfinished. When `next` answers that a person is awaited, ask for the approval and stop there. A project that cannot go on (Enterprise module, missing source) is set aside with `block <project> --reason "…"`, and the queue continues.
 
 ## The stages
 
@@ -35,17 +45,24 @@ Always read `show` before acting: a migration resumes at the first unfinished st
 | camel | camel-builder | camel-project, camel-examples | check green, `dist/camel` exists |
 | parity | bench-operator, parity-judge, camel-builder | parity-run, parity-diagnose | every case green, REPORT.md, **human approval** |
 
-After each stage: `state.py done`, then `state.py approve … --by <name>` where approval is required. Record an approval only if the person gave it in the conversation. Redoing a stage invalidates the following ones, on purpose.
+For each stage:
+
+1. `state.py start <project> <stage>` opens `steps/<project>/<stage>.md`.
+2. Do the stage. Fill in the report as you go: **Done** (with the exact last line of each gate), **Worked around** (no equivalent, what replaces it), **Remarks** (doubts, defects found, decisions and who took them). Write `None` rather than leaving a section empty. A person who was not there must understand it.
+3. `state.py done <project> <stage>` checks the evidence and the report, then writes the final status.
+4. `state.py approve <project> <stage> --by <name>` where approval is required. Record an approval only if the person gave it in the conversation.
+
+`state.py` writes the status block and the final status: never edit them, nor `state.json`. Redoing a stage invalidates the following ones, on purpose; their reports say so.
 
 `contract` produces the OpenAPI file, which `cases` uses for its contract obligations. When the source contract is RAML, run `convert.py` before `cases`, then confirm the stage in its turn.
 
 ## Delegating
 
-Call the agents of this plugin by their full name (`m2c:translator`). You lead: agents do one stage and report, you run the gate again yourself, update `state.py` and talk to the person. Agents never ask for or record an approval.
+Call the agents of this plugin by their full name (`m2c:translator`). You lead: agents do one stage and report, you run the gate again yourself, write the report of the stage, call `state.py` and talk to the person. Agents never ask for or record an approval.
 
 Give an agent only: the absolute paths of the work folder and the source, the stage, what is already decided, and the exact gate message when it comes back for a correction. Files carry the rest.
 
-In parallel: the maps, and transformations split between several translators, each with its own files. Each translator writes its own list (`analysis/transformations.<n>.json`) and uses its own cache folder; you merge the lists into `transformations.json` and run the full check once. In sequence: anything that starts the same application on the bench.
+In parallel: the maps, and transformations split between several translators, each with its own files. Each translator writes its own list (`analysis/transformations.<n>.json`) and uses its own cache folder; you merge the lists into `transformations.json` and run the full check once. In sequence: projects, and anything that starts an application on the bench.
 
 **The agent that writes Camel never sees the tests, and the one that judges a difference does not write the fix.** When parity fails, `parity-judge` gives the cause without quoting the expected data, then `camel-builder` or `translator` corrects.
 
@@ -59,10 +76,10 @@ Each script ends with `GATE OPEN` (code 0) or `GATE CLOSED` (code 2) and the lis
 
 First run `pitfalls.py match <log>` (**capitalize** skill). If the difficulty is new, solve it, then capitalise it before going on: the bench serves hundreds of applications.
 
-## Several applications
+## A large folder
 
-Triage with `preflight.py --all <folder>` and start with the `ce` verdicts. Two benches can run at the same time if their ports differ (`bench/bench.yaml`); Mule takes about one minute and one processor to start, so stay at two.
+Triage first with `preflight.py --all input`: it tells which projects the bench can take. Say how many are out of reach before starting, and set them aside with their reason.
 
 ## REPORT.md
 
-Write: cases passed, dependencies worked around, project Java classes and why no component was enough, accepted differences and by whom, properties to provide in production, and what the bench did **not** verify (gateway policies, simulated connectors, load).
+`work/<project>/REPORT.md`, copied into the output. Write: cases passed, dependencies worked around, project Java classes and why no component was enough, accepted differences and by whom, properties to provide in production, and what the bench did **not** verify (gateway policies, simulated connectors, load).
