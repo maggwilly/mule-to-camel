@@ -56,7 +56,11 @@ For each stage:
 
 `state.py` writes the status block and the final status: never edit them, nor `state.json`. Redoing a stage invalidates the following ones, on purpose; their reports say so.
 
-`contract` produces the OpenAPI file, which `cases` uses for its contract obligations. When the source contract is RAML, run `convert.py` before `cases`, then confirm the stage in its turn.
+`contract` produces the OpenAPI file, which `cases` uses for its contract obligations. Run `convert.py` before `cases`, whether the source contract is RAML or already OpenAPI, because the file is frozen with the tests; then confirm the stage in its turn.
+
+## After the last stage
+
+When `parity` is closed, send the project to RMIA Platform: `publish.py push <project>` (**rmia-publish** skill). It refuses by itself what is not entirely right. It never holds the queue: if nobody is signed in, go on, and at the end of the folder tell the person to run `rmia login`, then `publish.py push --all`.
 
 ## Standard or non-standard
 
@@ -71,7 +75,7 @@ The stage in progress is finished, then the project pauses and the queue goes on
 
 Only a person closes a mark: record an acceptance only if they gave it in the conversation, for that point. Do not avoid a mark by wording the reason away, and do not mark a project to be on the safe side: a usual difficulty goes under *Remarks*.
 
-The classification is written by `state.py`, never by hand: at the end of the project's `REPORT.md`, and in `output/REPORT.md` for the whole folder. If a criterion turns out to be too wide or too narrow, change the file (**capitalize** skill), not the project.
+The classification is written by `state.py`, never by hand: at the end of the project's `REPORT.md`, and in `output/REPORT.md` for the whole folder. If a criterion turns out to be too wide or too narrow, change the file (**capitalize** skill) and leave the project as it is.
 
 ## Delegating
 

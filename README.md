@@ -4,7 +4,7 @@ m2c is a Claude Code plugin that migrates a Mule application to Camel Quarkus, w
 
 ## Install
 
-You need Git, and Python 3.10 or later with PyYAML. `setup` downloads Mule CE and the DataWeave CLI into `~/.m2c`, plus JDK 17, JDK 21 and Maven when the machine lacks them. Each file is checked against its checksum. Neither Docker nor a Mule licence is needed.
+You need Git, and Python 3.10 or later with PyYAML. `setup` downloads Mule CE and the DataWeave CLI into `~/.m2c`, plus JDK 17, JDK 21 and Maven when the machine lacks them. Each file is checked against its checksum. It also installs the `rmia` CLI of RMIA Platform when it is absent, with the official installer. Neither Docker nor a Mule licence is needed.
 
 ### Windows
 
@@ -43,6 +43,8 @@ claude --plugin-dir .
 
 ### Everywhere
 
+To send the migrated projects to RMIA Platform, sign in once with `rmia login` (`rmia login --no-browser` on a server) and choose the business unit with `rmia set-bu`. If your platform is not platform.rmia.io, give its region the first time, `bench.py setup --region eu` or `sh install.sh --region eu`.
+
 To install it for good, type `/plugin marketplace add maggwilly/mule-to-camel` in Claude Code, then `/plugin install m2c@m2c`.
 
 JDKs are searched in the usual folders. Otherwise set `M2C_JAVA17`, `M2C_JAVA21`. `M2C_HOME` moves the caches, `M2C_MULE_HOME` names an existing Mule CE.
@@ -64,6 +66,8 @@ Put the Mule projects in `input/`, then ask Claude Code:
 | `work/<project>/` | analysis, tests, runs and builds |
 
 Projects are migrated one after the other. Each goes through twelve stages, and a standard project needs no approval on the way. When something is out of the ordinary, a batch job or an original that can charge a customer twice for instance, the project is classified as non-standard and waits for you while the others go on. `output/REPORT.md` sums up the folder, and `python skills/migrate/scripts/state.py show` tells where each project stands.
+
+A finished project is then sent to RMIA Platform as a private project of the same name, only if every test is green and nothing has changed since the delivery. Only the source is sent, nothing is deployed. If nobody was signed in, `python skills/rmia-publish/scripts/publish.py push --all` sends later the projects that were waiting.
 
 ## Contents
 

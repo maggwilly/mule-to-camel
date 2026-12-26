@@ -73,6 +73,10 @@ class Follow:
             return ('blocked' if p.get('blocked') else 'waiting for approval' if x.get('done') or any(m.get('now') for m in mine) else 'to do' if not st else 'in progress' if self.s['current'] == name else 'to resume'), k
         return 'finished', None
 
+    def sent(self, name):
+        """Is the present delivery on RMIA Platform? Written by publish.py."""
+        x = self.s['projects'][name].get('published') or {}; return 'no' if not x.get('at') else 'yes' if x['delivery'] == self.s['projects'][name].get('delivered') else 'older version'
+
     # -- report of a stage --------------------------------------------------
     def report(self, name, step): return self.root / 'steps' / name / f'{step}.md'
 
@@ -225,10 +229,10 @@ class Follow:
         """output/REPORT.md: the final report of the whole folder."""
         P = self.s['projects']; out = self.root / 'output'
         if not P: return
-        out.mkdir(exist_ok=True); L = ['# Migration report', '', '<!-- written by state.py: do not edit -->', '', '| Project | Class | Status | Tests on Camel |', '|---|---|---|---|']
+        out.mkdir(exist_ok=True); L = ['# Migration report', '', '<!-- written by state.py: do not edit -->', '', '| Project | Class | Status | Tests on Camel | On RMIA Platform |', '|---|---|---|---|---|']
         for n in sorted(P):
             st, k = self.status(n); runs = sorted((self.root / 'work' / n).glob('runs/*-camel/result.json')); c = load_json(runs[-1])['cases'] if runs and P[n]['stages'].get('parity', {}).get('done') else None
-            L.append(f"| {n} | {self.kind(n)} | {st}{': ' + k if k else ''} | " + (f"{sum(v == 'passed' for v in c.values())} of {len(c)} green" if c else '-') + ' |')
+            L.append(f"| {n} | {self.kind(n)} | {st}{': ' + k if k else ''} | " + (f"{sum(v == 'passed' for v in c.values())} of {len(c)} green" if c else '-') + f" | {'-' if self.sent(n) == 'no' else self.sent(n) + ', ' + cell(P[n]['published']['name']) + (', errors reported' if P[n]['published'].get('valid') is False else '')} |")
         odd = [n for n in sorted(P) if self.marks(n)]
         L += ['', '## Non-standard projects', ''] + (['A person decides on these points. They did not hold the other projects.', ''] if odd else ['None'])
         for n in odd: L += [f'### {n}', '', *self.table(self.marks(n)), '']
@@ -271,4 +275,4 @@ def main():
     else: fail(__doc__)
 
 
-main()
+if __name__ == '__main__': main()

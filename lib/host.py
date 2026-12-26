@@ -91,6 +91,12 @@ def find_maven():
     return shutil.which('mvn') or (str(own) if own.exists() else None)
 
 
+def find_rmia():
+    """The rmia CLI of RMIA Platform: M2C_RMIA, the PATH, or the folders its installer uses (a new PATH is only seen by new terminals)."""
+    exe = 'rmia.exe' if os.name == 'nt' else 'rmia'; near = [Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'Programs/rmia' / exe] if os.name == 'nt' else [Path('/usr/local/bin') / exe, Path.home() / '.local/bin' / exe]
+    return os.environ.get('M2C_RMIA') or shutil.which('rmia') or next((str(p) for p in near if p.is_file()), None)
+
+
 def mule_home(given=None, version=MULE): return Path(given) if given else find_mule(version) or fail(f'Mule CE {version} not found: run bench.py setup --mule {version}, or set M2C_MULE_HOME')
 
 

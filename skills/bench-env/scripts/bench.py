@@ -2,7 +2,8 @@
 """Drive the bench on this machine: Mule CE, Camel and Citrus are plain programs, no container.
 
 bench.py doctor [work/app]             JDKs, Maven, Citrus launcher; with an application, its Mule CE and its JDK
-bench.py setup [work/app]              once per machine: the DataWeave CLI, the JDKs and Maven if absent, the Citrus and transformation runners;
+bench.py setup [work/app]              once per machine: the DataWeave CLI, the JDKs and Maven if absent, the Citrus and transformation runners,
+                                       and the rmia CLI of RMIA Platform (--region <name> if yours is not platform.rmia.io);
                                        with an application: the Mule CE of the version it targets, and the JDK of that version
 bench.py run <work/app> mule|camel     start the application, run the tests, collect the logs, stop everything, give the verdict
 
@@ -31,6 +32,7 @@ def doctor(ver=None, major=17):
     if not runner_ready(): bad.append('Citrus launcher not ready: bench.py setup')
     if transform.dw_available() and not transform.dw_exe().exists(): bad.append('DataWeave CLI not found: bench.py setup')
     if not transform.runner_ready(): bad.append('Camel transformation runner not ready: bench.py setup')
+    if not host.find_rmia(): print('note: no rmia CLI, projects cannot be sent to RMIA Platform: bench.py setup')
     gate(bad, f'JDK 17 {host.find_java(17)}, JDK 21 {host.find_java(21)}, {f'Mule CE {ver} with JDK {major} {host.find_java(major)}, ' if ver else ''}Citrus launcher and transformation tools ready' + ('' if transform.dw_available() else ' (no DataWeave CLI for this machine: use verify_transform.py --mule)'))
 
 
@@ -44,8 +46,8 @@ def fetch(name, url, sha, into=host.HOME, algorithm='sha1'):
     z.unlink()
 
 
-def setup(ver=None, major=17):
-    host.HOME.mkdir(parents=True, exist_ok=True)
+def setup(ver=None, major=17, region=None):
+    host.HOME.mkdir(parents=True, exist_ok=True); rmia_setup(region)
     for v in sorted({17, 21, major}):
         if not host.find_java(v): url, sha = host.jdk_source(v); fetch(f'JDK {v} (190 MB)', url, sha, host.HOME / 'jdks', 'sha256')
     if not host.find_maven():
@@ -61,6 +63,20 @@ def setup(ver=None, major=17):
         if os.name != 'nt': transform.dw_exe().chmod(0o755)
     if not transform.runner_ready(): print('preparing the Camel transformation runner', flush=True); transform.runner_setup()
     doctor(ver, major)
+
+
+def rmia_setup(region):
+    """The rmia CLI, by its official installer, which checks the archive against its checksums. Never touches one already there."""
+    if host.find_rmia(): return
+    print('installing the rmia CLI', flush=True); nt = os.name == 'nt'; f = host.HOME / ('rmia-install.ps1' if nt else 'rmia-install.sh')
+    try: urllib.request.urlretrieve(f'https://github.com/cml-x/rmia-cli/releases/latest/download/install.{"ps1" if nt else "sh"}', f)
+    except OSError as e: fail(f'rmia CLI: installer not downloaded ({e})')
+    if nt: cmd = ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(f), *(['-Region', region] if region else [])]
+    else:   # without rights on /usr/local/bin, the user's own folder rather than a password prompt
+        d = Path('/usr/local/bin') if os.access('/usr/local/bin', os.W_OK) else Path.home() / '.local/bin'; cmd = ['sh', str(f), '--dir', str(d), *(['--region', region] if region else [])]
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', stdin=subprocess.DEVNULL); f.unlink()
+    if not host.find_rmia(): fail('rmia CLI: ' + (r.stdout + r.stderr)[-800:])
+    print((r.stdout + (r.stderr if r.returncode else '')).strip() + '\nTo publish the migrated projects, sign in once: rmia login (rmia login --no-browser on a server), then rmia set-bu', flush=True)
 
 
 def services(f, *what): return subprocess.run(['docker', 'compose', '-p', f'm2c-{slug(f.parents[1].name)}', '-f', str(f), *what], capture_output=True, text=True, encoding='utf-8', errors='replace')
@@ -84,6 +100,7 @@ def run(work, target, limit):
     art = work / ('dist/mule/app.jar' if target == 'mule' else 'dist/camel/quarkus-run.jar')
     if not art.exists(): fail(f'{art} is missing')
     if target == 'camel' and not (work / 'baseline/LOCK').exists(): fail('tests are not frozen: run baseline-freeze first')
+    if target == 'mule' and not (work / 'contract/openapi.yaml').exists(): print('note: no contract/openapi.yaml yet. It is frozen with the tests: if the application has a contract, convert it first (raml-to-openapi), otherwise both runs will have to be done again', flush=True)
     srv = work / 'tests/servers.yaml'; ports = {n: (cfg.get('servers') or {}).get(n, s['port']) for n, s in ((load_yaml(srv) or {}) if srv.exists() else {}).items()}
     taken = [p for p in (port, *ports.values()) if host.busy(p)]
     if taken: fail(f'port {", ".join(map(str, taken))} already used by another program: free it, or change bench/bench.yaml (port, servers)')
@@ -118,10 +135,10 @@ def run(work, target, limit):
 
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); sp = ap.add_subparsers(dest='c', required=True)
-for c in ('doctor', 'setup'): x = sp.add_parser(c); x.add_argument('work', type=Path, nargs='?'); x.add_argument('--mule', help='a Mule CE version, without an application')
+for c in ('doctor', 'setup'): x = sp.add_parser(c); x.add_argument('work', type=Path, nargs='?'); x.add_argument('--mule', help='a Mule CE version, without an application'); x.add_argument('--region', default=os.environ.get('M2C_RMIA_REGION'), help='region of RMIA Platform, for the first installation of rmia')
 r = sp.add_parser('run'); r.add_argument('work', type=Path); r.add_argument('target', choices=['mule', 'camel']); r.add_argument('--wait', type=int, default=180)
 a = ap.parse_args()
 if a.c == 'run': run(a.work, a.target, a.wait)
 else:
     m = host.app_mule(a.work) if a.work else {'ce': a.mule, 'java': host.mule_java(a.mule)} if a.mule else {'ce': None, 'java': 17}
-    (doctor if a.c == 'doctor' else setup)(m['ce'], m['java'])
+    doctor(m['ce'], m['java']) if a.c == 'doctor' else setup(m['ce'], m['java'], a.region)

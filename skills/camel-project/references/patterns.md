@@ -102,7 +102,7 @@ A `flow` called by `flow-ref`, on the contrary, keeps its own handler: name noth
 
 ## Same refusals as APIkit
 
-`ContractRouter` finds the faults of a request, but its choices are those of the validator. APIkit stops at the first fault, in the order headers, `Accept`, `Content-Type`, body, and its fixed texts differ. `templates/error-envelope.jsonata` puts both right: copy it into `mapping/`, call it before `to-api-error`, and list in it the mandatory headers of the contract. In the entry route, check by hand what the validator does not see:
+`ContractRouter` finds the faults of a request, but its choices are those of the validator. APIkit stops at the first fault, in the order headers, `Accept`, `Content-Type`, body, and its fixed texts differ. `templates/error-envelope.jsonata` puts both right: copy it into `mapping/`, call it before `to-api-error`, and list in it the headers of the contract: which are mandatory, and the length or pattern of each (a pattern fault has its own text, `ECMA 262 regex … does not match input string`). In the entry route, check by hand what the validator does not see:
 
 | Request | APIkit | ContractRouter alone |
 |---|---|---|
@@ -122,6 +122,10 @@ A business code inside an HTTP 200 decides the rest of the flow, and DataWeave i
 Preemptive basic authentication is written on `http`: `authMethod: Basic`, `authUsername`, `authPassword: RAW({{…}})`, `authenticationPreemptive: true`.
 
 JSONata reads a list of one object as the object itself, where DataWeave fails or answers a list. Refuse a list before the mapping when the answer must be an object.
+
+An empty answer is an empty text in Mule, not a null: reading a field of it fails. Text after a valid JSON fails too, and `{"payload":${body}}` reproduces both.
+
+A value chosen by the caller, the correlation identifier first of all, can hold a quote or a backslash. Build the envelope of `to-api-error` with `bean:errorInfo?method=envelope`, which escapes it, never with a `simple` text.
 
 ## Error type and logs
 

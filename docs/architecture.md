@@ -76,6 +76,7 @@ GitHub holds the toolbox. Projects, their data and their follow-up stay on the m
 |---|---|
 | Lead and agents | the one of the Claude Code session. Agents have no account of their own, they are subtasks of that session |
 | Scripts, Mule CE, Camel, Citrus | none |
+| Sending projects to RMIA Platform | the one of the person, by `rmia login`; the session stays in `~/.rmia`, outside the repository |
 | Connector kept in a private Exchange | Anypoint Maven credentials, unless a rule replaces it |
 
 Claude Code is signed in separately on a VPS, with `/login` for personal use or an API key in `ANTHROPIC_API_KEY` for a team server. Use a dedicated Linux user, because anyone who can use that Linux account can use the sign-in. No key goes into the repository.
@@ -95,6 +96,7 @@ Claude Code is signed in separately on a VPS, with `/login` for personal use or 
 | Decision of a person | `state.py approve --by`, non-standard projects only | going on without the person where one is needed |
 | Frozen tests | `freeze.py`, hash of each file | changing a test so that it passes |
 | Delivery | `state.py`, at `parity` | delivering with an unexplained red test, or overwriting a delivery that was modified |
+| Publication | `publish.py`, after the delivery | sending an unfinished or modified project, a secret, or overwriting a project of the platform that somebody else wrote or changed |
 
 ## 2.2 The criteria of a non-standard project
 
@@ -141,6 +143,8 @@ Only a person closes a mark. Doing the stage again removes a mark found by a scr
 | 11. `camel` | camel-builder | `camel/pom.xml`, `camel/TRACE.md`, `dist/camel/quarkus-run.jar` |
 | 12. `parity` | bench-operator, then parity-judge if a case is red | `REPORT.md` |
 
+Publication on RMIA Platform comes after the twelfth stage. It is not a stage: without a network or a sign-in the project stays finished in `output/`, the queue goes on, and `publish.py push --all` sends it later. `output/REPORT.md` shows the business unit that received each project and says when it holds an older version.
+
 ## 2.4 The agents and their sequence
 
 ![Sequence of the agents](architecture/04-agent-sequence.png)
@@ -184,6 +188,7 @@ So far these prohibitions are only instructions given to the agents, and no tech
 | `dataweave-to-jsonata` | `try.py`, `verify_transform.py` | tries a transformation, compares it with Mule |
 | `camel-project` | `scaffold.py`, `pom.py` | creates the project, generates the POM, checks and builds |
 | `camel-examples` | `find.py` | finds the part of an example to reuse |
+| `rmia-publish` | `publish.py` | sends the delivered project to RMIA Platform, reads it back, has it validated |
 | `parity-diagnose` | none | method to find the cause of a difference |
 
 ## 2.6 A run of the bench

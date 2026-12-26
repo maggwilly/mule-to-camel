@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Self-check of the toolbox, without network or Mule. Run it after any change to a script, the catalogue or a card."""
-import html, importlib.util, json, re, shutil, subprocess, sys, tempfile
+import html, importlib.util, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]; sys.path[:0] = [str(ROOT / 'lib'), str(ROOT / 'skills/dataweave-to-jsonata/scripts')]
@@ -155,6 +155,12 @@ try:
     ok('then the next project', 'project  b' in st(0, 'next')); st(0, 'start', 'b', 'preflight'); st(0, 'block', 'b', '--reason', 'needs an Enterprise batch module'); ok('blocked is written', 'locked: needs an Enterprise' in (ws / 'steps/b/preflight.md').read_text(encoding='utf-8')); ok('queue finished', 'nothing left' in st(3, 'next')); st(0, 'unblock', 'b'); ok('resumed', 'started' in st(0, 'next'))
     wa = ws / 'work/a'; (wa / 'REPORT.md').write_text('# Rapport\n\nLes tests sont verts sur Camel et le projet est livré dans le dossier.', encoding='utf-8'); ok('French report refused', 'write in English: REPORT.md' in st(1, 'redeliver', 'a')); (wa / 'REPORT.md').write_text('# Report\n\nAll green.', encoding='utf-8'); st(0, 'redeliver', 'a')
     ok('documents delivered again, approval kept', 'All green' in (ws / 'output/a/REPORT.md').read_text(encoding='utf-8') and 'finished' in st(0, 'show', 'a')); (wa / 'camel/pom.xml').write_text('changed'); ok('code is not redelivered', 'not only documents' in st(1, 'redeliver', 'a')); (wa / 'camel/pom.xml').write_text('x')
+    # publication: only what is entirely right leaves, and what was sent is read back
+    fr = tmp / 'rmia'; fr.mkdir(); os.environ.update(M2C_RMIA=str(FX / 'fake_rmia.py'), FAKE_RMIA=str(fr)); pb = lambda code, *x: run(code, 'rmia-publish/scripts/publish.py', *x, '--root', ws); oa = ws / 'output/a'
+    lk = ws / 'work/a/baseline/LOCK'; ok('no publication without intact tests', 'frozen tests' in pb(1, 'push', 'a')); lk.unlink(); sys.path.insert(0, str(S / 'baseline-freeze/scripts')); import freeze; lk.write_text(json.dumps({'files': freeze.hashes(ws / 'work/a')})); ok('unfinished not published', 'not finished' in pb(1, 'push', 'b'))
+    (fr / 'signed-out').touch(); ok('sign-in asked', 'rmia login' in pb(3, 'push', '--all')); (fr / 'signed-out').unlink(); (oa / 'application.properties').write_text('%env-prod.db.password = hunter2\n'); ok('secret and changed delivery refused', all(x in pb(1, 'check', 'a') for x in ('in clear', 'changed since'))); (oa / 'application.properties').unlink()
+    ok('dry run changes nothing', 'would be created' in pb(0, 'push', 'a', '--dry-run') and not list(fr.glob('projects/*'))); ok('published and read back', 'validated by the platform' in pb(0, 'push', 'a') and not (fr / 'projects/a/README.md').exists()); ok('destination in the final report', '| yes, DEMO |' in (ws / 'output/REPORT.md').read_text(encoding='utf-8')); ok('nothing twice', 'nothing to send' in pb(0, 'push', '--all'))
+    (fr / 'projects/a/new.txt').write_text('by hand'); ok('change on the platform respected', 'changed on the platform' in pb(1, 'push', 'a')); (fr / 'projects/a/new.txt').unlink(); (fr / 'invalid').touch(); ok('errors of the platform shown', 'REPORTS ERRORS' in pb(2, 'push', 'a')); sj = load_json(ws / 'state.json'); sj['projects']['a'].pop('published'); (ws / 'state.json').write_text(json.dumps(sj)); (fr / 'projects/a/x').write_text('other'); ok('name of another project respected', 'did not send' in pb(1, 'push', 'a'))
     # non-standard: found by a script or by an agent, waits for a person, holds nobody
     shutil.copytree(app / 'src', ws / 'input/c/src'); st(0, 'scan'); (ws / 'work/b/analysis').mkdir(parents=True, exist_ok=True); (ws / 'work/b/analysis/preflight.json').write_text('{"verdict": "review", "reasons": ["batch: Enterprise"]}'); md = ws / 'steps/b/preflight.md'; md.write_text(re.sub(r'<!-- (what|doubts).*?-->', 'None', md.read_text(encoding='utf-8')), encoding='utf-8')
     ok('found by the script', 'preflight, out-of-bench: batch: Enterprise - WAITING' in st(0, 'done', 'b', 'preflight') + st(0, 'show', 'b')); ok('the queue goes on', 'project  c' in st(0, 'next')); st(0, 'start', 'c', 'preflight'); ok('no stage without the person', 'waiting for a person' in st(1, 'start', 'b', 'inventory'))
@@ -185,7 +191,7 @@ try:
         for x in re.findall(r'\$\{CLAUDE_PLUGIN_ROOT\}/([\w./-]+\.\w+)', t): ok(f'agent {f.stem} quotes {x}', (ROOT / x).exists())
     ok('the judge cannot write', 'parity-judge' in ag and not {'Write', 'Edit'} & set(ag['parity-judge']['tools'].split(', ')))
     lead = (S / 'migrate/SKILL.md').read_text(encoding='utf-8'); ok('every agent has a stage', all(re.search(rf'\| [^|]*{x}[^|]* \|', lead) for x in ag), list(ag)); ok('six agents', len(ag) == 6)
-    used = {x for h in ag.values() for x in h['skills']} | {'migrate', 'capitalize'}; ok('every skill has an owner', used == {p.name for p in S.iterdir() if p.is_dir()}, {p.name for p in S.iterdir() if p.is_dir()} ^ used)
+    used = {x for h in ag.values() for x in h['skills']} | {'migrate', 'capitalize', 'rmia-publish'}; ok('every skill has an owner', used == {p.name for p in S.iterdir() if p.is_dir()}, {p.name for p in S.iterdir() if p.is_dir()} ^ used)
     # the toolbox is written in English
     for f in [p for d_ in ('skills', 'agents', 'lib', 'catalog', 'knowledge', 'bench', '.claude-plugin') for p in (ROOT / d_).rglob('*') if p.suffix not in ('.pyc', '.png', '.p12', '.cer') and not re.search(r'camel-examples.(examples|docs|fixtures|upstream)|templates.blank', str(p)) and p.is_file()]:
         t = re.sub(r'(?m)^FRENCH = .*$', '', f.read_text(encoding='utf-8')); fr = re.findall(r"\b(?:une|les|dans|avec|pour|aucune?|n'est|doit|qui|sont|fichier|erreur)\b", t); ok(f'{f.relative_to(ROOT).as_posix()} in English', len(fr) == 0, fr[:4])

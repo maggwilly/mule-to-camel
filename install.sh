@@ -1,6 +1,7 @@
 #!/bin/sh
 # Install the bench on Linux: Python and PyYAML from the distribution (sudo only if they are missing), everything else in ~/.m2c.
-#   sh install.sh            install and check
+#   sh install.sh                  install and check
+#   sh install.sh --region eu      the same, with the region of RMIA Platform when it is not platform.rmia.io
 set -eu
 cd "$(dirname "$0")"
 
@@ -22,5 +23,5 @@ ready || { echo "'python' must be version 3.10 or later, with PyYAML: this distr
 memory=$(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo)
 [ "$memory" -ge 3000 ] || echo "Warning: ${memory} MB of memory available, the bench needs about 3000."
 
-python skills/bench-env/scripts/bench.py setup
+python skills/bench-env/scripts/bench.py setup "$@"
 python evals/run.py
