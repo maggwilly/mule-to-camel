@@ -1,0 +1,29 @@
+- route:
+    id: receive-as2-message
+    description: Receives the AS2 messages of the trading partners, decrypted and checked against the partner's signature by the AS2 server, which answers with a signed MDN once the interchange is published.
+    from:
+      id: from-as2-server
+      uri: as2:server/listen
+      parameters:
+        serverPortNumber: "{{as2.server-port}}"
+        requestUriPattern: "{{as2.request-uri}}"
+        decryptingPrivateKey: "#bean:as2PrivateKey"
+        signingPrivateKey: "#bean:as2PrivateKey"
+        signingCertificateChain: "#bean:as2CertificateChain"
+        signingAlgorithm: SHA256WITHRSA
+        validateSigningCertificateChain: "#bean:partnerCertificateChain"
+        signatureVerificationRequired: true
+        serverFqdn: "{{as2.server-fqdn}}"
+      steps:
+        - convertBodyTo:
+            id: interchange-as-text
+            type: java.lang.String
+        - setProperty:
+            id: keep-interchange
+            name: interchange
+            expression:
+              simple:
+                expression: ${body}
+        - to:
+            id: to-publish-interchange
+            uri: direct:publish-interchange

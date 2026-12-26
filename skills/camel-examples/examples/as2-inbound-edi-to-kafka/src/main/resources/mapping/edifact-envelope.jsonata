@@ -1,0 +1,17 @@
+(
+  $interchange := $match(edi, /UNB\+[^+]*\+([^+:']*)[^+]*\+([^+:']*)[^+]*\+([^+']*)\+([^+']*)/)[0];
+  $interchange ? $interchange : $error("no UNB interchange header");
+  $messages := $match(edi, /UNH\+[^+]*\+([A-Z0-9]{1,6}):([^:+']*):([^:+']*)/);
+  $count($messages) > 0 ? $count($messages) : $error("no UNH message header in interchange " & $interchange.groups[3]);
+  {
+    "sender": $interchange.groups[0],
+    "recipient": $interchange.groups[1],
+    "preparedAt": $interchange.groups[2],
+    "controlReference": $interchange.groups[3],
+    "messageType": $messages[0].groups[0],
+    "topicSuffix": $lowercase($messages[0].groups[0]),
+    "messageVersion": $messages[0].groups[1] & $messages[0].groups[2],
+    "messageCount": $count($messages),
+    "messageTypes": [$distinct($messages.groups[0])]
+  }
+)

@@ -1,0 +1,130 @@
+- route:
+    id: change-event
+    description: Turns one captured change into an event keyed by the row's primary key, and publishes it. Publishing is retried in place, so capture waits for Kafka rather than moving past a change.
+    routeConfigurationId: change-failures
+    from:
+      id: from-change-event
+      uri: direct:change-event
+      steps:
+        - choice:
+            id: which-operation
+            when:
+              - id: when-created
+                expression:
+                  simple:
+                    expression: ${header.CamelDebeziumOperation} == 'c'
+                steps:
+                  - setProperty:
+                      id: op-created
+                      name: operation
+                      expression:
+                        constant:
+                          expression: created
+              - id: when-updated
+                expression:
+                  simple:
+                    expression: ${header.CamelDebeziumOperation} == 'u'
+                steps:
+                  - setProperty:
+                      id: op-updated
+                      name: operation
+                      expression:
+                        constant:
+                          expression: updated
+              - id: when-deleted
+                description: A delete has no row after it; the row as it was before is published instead.
+                expression:
+                  simple:
+                    expression: ${header.CamelDebeziumOperation} == 'd'
+                steps:
+                  - setProperty:
+                      id: op-deleted
+                      name: operation
+                      expression:
+                        constant:
+                          expression: deleted
+                  - setBody:
+                      id: row-before-delete
+                      expression:
+                        simple:
+                          expression: ${header.CamelDebeziumBefore}
+            otherwise:
+              id: otherwise-snapshot
+              description: Rows read when capture starts for the first time.
+              steps:
+                - setProperty:
+                    id: op-snapshot
+                    name: operation
+                    expression:
+                      constant:
+                        expression: snapshot
+        - convertBodyTo:
+            id: row-as-map
+            type: java.util.Map
+        - marshal:
+            id: row-as-json
+            json:
+              library: Jackson
+        - convertBodyTo:
+            id: row-as-text
+            type: java.lang.String
+        - setProperty:
+            id: keep-row
+            name: row
+            expression:
+              simple:
+                expression: ${body}
+        - setBody:
+            id: primary-key
+            expression:
+              simple:
+                expression: ${header.CamelDebeziumKey}
+        - convertBodyTo:
+            id: key-as-map
+            type: java.util.Map
+        - marshal:
+            id: key-as-json
+            json:
+              library: Jackson
+        - convertBodyTo:
+            id: key-as-text
+            type: java.lang.String
+        - setProperty:
+            id: keep-key
+            name: key
+            expression:
+              simple:
+                expression: ${body}
+        - setProperty:
+            id: keep-topic
+            description: The topic of the table, named as Debezium names it, prefix.schema.table.
+            name: topic
+            expression:
+              simple:
+                expression: ${header.CamelDebeziumIdentifier}
+        - setBody:
+            id: change-as-event
+            expression:
+              simple:
+                expression: '{"operation":"${exchangeProperty.operation}","table":"${exchangeProperty.topic}","key":${exchangeProperty.key},"row":${exchangeProperty.row},"committedAt":${header.CamelDebeziumTimestamp}}'
+        - removeHeaders:
+            id: drop-debezium-headers
+            pattern: "*"
+        - setHeader:
+            id: set-record-key
+            name: CamelKafkaKey
+            expression:
+              simple:
+                expression: ${exchangeProperty.key}
+        - toD:
+            id: publish-change
+            uri: kafka:${exchangeProperty.topic}
+            parameters:
+              brokers: "{{kafka.brokers}}"
+              maxBlockMs: "{{kafka.max-block-ms}}"
+              requestTimeoutMs: "{{kafka.request-timeout-ms}}"
+              deliveryTimeoutMs: "{{kafka.delivery-timeout-ms}}"
+        - log:
+            id: log-published
+            loggingLevel: INFO
+            message: '{"event":"change.published","topic":"${exchangeProperty.topic}","operation":"${exchangeProperty.operation}","key":${exchangeProperty.key}}'

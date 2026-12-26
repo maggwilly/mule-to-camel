@@ -1,0 +1,9 @@
+- rest:
+    id: people-api
+    description: Read-only API over the company directory.
+    get:
+      - id: get-person-api
+        path: /api/people/{uid}
+        produces: application/json
+        to:
+          uri: direct:get-person

@@ -1,0 +1,9 @@
+- rest:
+    id: customers-api
+    path: /api/customers
+    get:
+      - id: get-customer
+        path: /{customerId}
+        produces: application/json
+        to:
+          uri: direct:get-customer

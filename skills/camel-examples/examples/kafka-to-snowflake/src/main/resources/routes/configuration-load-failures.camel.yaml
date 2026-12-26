@@ -1,0 +1,20 @@
+- routeConfiguration:
+    id: load-failures
+    description: Snowflake unreachable or a statement refused is retried, then left unhandled, so that the consumer does not commit and reads the batch again from the same offsets; staged rows of the failed batch are merged again with the batch, which gives the same result.
+    onException:
+      - onException:
+          id: on-load-failed
+          exception:
+            - java.sql.SQLException
+            - org.springframework.dao.DataAccessException
+          redeliveryPolicy:
+            maximumRedeliveries: "{{snowflake.max-redeliveries}}"
+            redeliveryDelay: "{{snowflake.redelivery-delay}}"
+            useExponentialBackOff: true
+            backOffMultiplier: "2"
+            retryAttemptedLogLevel: WARN
+          steps:
+            - log:
+                id: log-not-loaded
+                loggingLevel: ERROR
+                message: '{"event":"batch.not_loaded","batch":"${exchangeProperty.batchId}","reason":"${exception.message}"}'

@@ -1,0 +1,30 @@
+Headers:
+Date: ven., 27 nov. 2026 02:26:27 GMT
+From: Camel AS2 Server Endpoint
+Message-Id: <bb53575b-d2d1-45e4-aa9d-f6fdf2f39ab1@as2.camelx.example>
+Subject: MDN Response To:EDI orders-ICR000421.edi from PartnerA
+MIME-Version: 1.0
+Content-Type: multipart/signed; protocol="application/pkcs7-signature"; boundary="----=_Part_12_1818344108.1795746387734"; micalg=sha-256
+AS2-To: PartnerA_OID
+AS2-From: CAMELX_OID
+Server: Camel AS2 Server Endpoint
+Connection: close
+AS2-Version: 1.1
+Content-Length: 3589
+
+Attributes:
+FINAL_RECIPIENT: rfc822;CAMELX_OID
+MIC: paBcig2sK7P4hOoljofgbWggMF5a9U0t/2Cie2NnT6s=,sha256
+REPORTING_UA: Camel AS2 Server Endpoint
+ORIGINAL_MESSAGE_ID: <20261127022501+0000-064-PartnerA_OID_CAMELX_OID_orders-ICR000421.edi>
+ORIGINAL_RECIPIENT: null
+DISPOSITION: automatic-action/MDN-sent-automatically;processed
+Text:
+MDN for -
+ Message ID: $requestHeaders["Message-Id"]
+  Subject: EDI orders-ICR000421.edi from PartnerA
+  Date: Fri, 27 Nov 2026 02:26:27 +0000
+  From: PartnerA_OID
+  To: CAMELX_OID
+  Received on: ven., 27 nov. 2026 02:26:27 GMT
+ Status: processed

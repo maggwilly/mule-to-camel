@@ -1,0 +1,134 @@
+- route:
+    id: provision-account
+    description: Turns each joiner, mover or leaver event of the HR system into the LDIF changes of the directory and applies them; a leaver is taken out of its groups and moved to the former people, never deleted.
+    routeConfigurationId: provisioning-failures
+    from:
+      id: from-hr-events
+      uri: kafka:{{kafka.topic.hr-events}}
+      parameters:
+        brokers: "{{kafka.brokers}}"
+        groupId: "{{kafka.group-id}}"
+        autoOffsetReset: earliest
+      steps:
+        - convertBodyTo:
+            id: event-as-text
+            type: java.lang.String
+        - setProperty:
+            id: keep-event-as-received
+            name: received
+            expression:
+              simple:
+                expression: ${body}
+        - to:
+            id: check-event
+            uri: jsonata:mapping/hr-event.jsonata
+            parameters:
+              inputType: JsonString
+              outputType: JsonString
+        - setProperty:
+            id: keep-event
+            name: event
+            expression:
+              simple:
+                expression: ${body}
+        - setProperty:
+            id: keep-event-type
+            name: eventType
+            expression:
+              jsonpath:
+                expression: $.eventType
+        - setProperty:
+            id: keep-uid
+            name: uid
+            expression:
+              jsonpath:
+                expression: $.uid
+        - setProperty:
+            id: no-groups
+            name: groups
+            expression:
+              constant:
+                expression: "[]"
+        - choice:
+            id: leaver-groups
+            when:
+              - id: when-leaver
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.eventType} == 'leaver'
+                steps:
+                  - setBody:
+                      id: groups-filter
+                      expression:
+                        simple:
+                          expression: (&(objectClass=groupOfNames)(member=uid=${exchangeProperty.uid},{{ldap.people-base}}))
+                  - to:
+                      id: search-groups
+                      uri: ldap:ldapEnvironment
+                      parameters:
+                        base: "{{ldap.groups-base}}"
+                        scope: subtree
+                        returnedAttributes: cn,member
+                  - setBody:
+                      id: group-dns
+                      description: Each group with its member count, since a groupOfNames cannot lose its last member.
+                      expression:
+                        groovy:
+                          expression: 'body.collect { [dn: it.nameInNamespace, members: it.attributes.get(''member'')?.size() ?: 0] }'
+                  - marshal:
+                      id: group-dns-as-json
+                      json:
+                        library: Jackson
+                  - setProperty:
+                      id: keep-groups
+                      name: groups
+                      expression:
+                        simple:
+                          expression: ${bodyAs(String)}
+        - setProperty:
+            id: keep-people-base
+            name: peopleBase
+            expression:
+              constant:
+                expression: "{{ldap.people-base}}"
+        - setProperty:
+            id: keep-former-people-base
+            name: formerPeopleBase
+            expression:
+              constant:
+                expression: "{{ldap.former-people-base}}"
+        - setProperty:
+            id: keep-placeholder-member
+            name: placeholderMember
+            expression:
+              constant:
+                expression: "{{ldap.placeholder-member}}"
+        - setBody:
+            id: ldif-input
+            expression:
+              simple:
+                expression: '{"event":${exchangeProperty.event},"groups":${exchangeProperty.groups},"bases":{"people":"${exchangeProperty.peopleBase}","formerPeople":"${exchangeProperty.formerPeopleBase}"},"placeholderMember":"${exchangeProperty.placeholderMember}"}'
+        - to:
+            id: to-ldif
+            uri: jsonata:mapping/to-ldif.jsonata
+            parameters:
+              inputType: JsonString
+              outputType: JsonString
+        - unmarshal:
+            id: ldif-as-text
+            json:
+              library: Jackson
+              unmarshalType: java.lang.String
+        - setProperty:
+            id: keep-ldif
+            name: ldif
+            expression:
+              simple:
+                expression: ${body}
+        - to:
+            id: to-apply-ldif
+            uri: direct:apply-ldif
+        - log:
+            id: log-provisioned
+            loggingLevel: INFO
+            message: '{"event":"account.provisioned","type":"${exchangeProperty.eventType}","uid":"${exchangeProperty.uid}","changes":${exchangeProperty.changes}}'

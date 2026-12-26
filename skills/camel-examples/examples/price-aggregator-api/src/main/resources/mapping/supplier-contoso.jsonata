@@ -1,0 +1,1 @@
+{ "supplier": "contoso", "status": "ok", "price": price.amount, "currency": price.currency, "available": available }

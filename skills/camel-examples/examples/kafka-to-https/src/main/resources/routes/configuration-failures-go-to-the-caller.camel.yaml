@@ -1,0 +1,5 @@
+- routeConfiguration:
+    id: failures-go-to-the-caller
+    description: A delivery attempt handles none of its errors, so that the calling route sees them and retries the attempt as a whole.
+    errorHandler:
+      noErrorHandler: {}

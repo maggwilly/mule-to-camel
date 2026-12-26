@@ -1,0 +1,130 @@
+- route:
+    id: look-up-customer
+    description: Calls the customer system. Its failures and slow answers open the circuit breaker, which then answers 503 at once instead of piling up calls.
+    from:
+      id: from-look-up-customer
+      uri: direct:look-up-customer
+      steps:
+        - removeHeaders:
+            id: drop-caller-headers
+            description: Nothing the caller sent, its credentials included, is forwarded to the customer system.
+            pattern: "*"
+            excludePattern: customerId
+        - setHeader:
+            id: set-method-get
+            name: CamelHttpMethod
+            expression:
+              constant:
+                expression: GET
+        - setHeader:
+            id: set-accept
+            name: Accept
+            expression:
+              constant:
+                expression: application/json
+        - setHeader:
+            id: set-accept-encoding
+            description: Asked for explicitly, or the HTTP client offers Brotli, which needs a native decoder the runtime may not have.
+            name: Accept-Encoding
+            expression:
+              constant:
+                expression: gzip
+        - circuitBreaker:
+            id: customer-system-breaker
+            faultToleranceConfiguration:
+              timeoutEnabled: true
+              timeoutDuration: "{{customers.api.timeout}}"
+              requestVolumeThreshold: "{{customers.breaker.calls}}"
+              failureRatio: "{{customers.breaker.failure-ratio}}"
+              delay: "{{customers.breaker.open-for}}"
+              successThreshold: "1"
+            steps:
+              - toD:
+                  id: get-from-customer-system
+                  uri: "{{customers.api.url}}/users/${header.customerId}"
+                  parameters:
+                    throwExceptionOnFailure: false
+              - convertBodyTo:
+                  id: read-answer
+                  type: java.lang.String
+              - filter:
+                  id: when-the-customer-system-failed
+                  description: A server-side failure counts against the breaker; a 404 does not.
+                  expression:
+                    simple:
+                      expression: ${header.CamelHttpResponseCode} >= 500
+                  steps:
+                    - throwException:
+                        id: count-the-failure
+                        exceptionType: java.lang.IllegalStateException
+                        message: customer system failed with HTTP ${header.CamelHttpResponseCode}
+            onFallback:
+              id: customer-system-unavailable
+              steps:
+                - log:
+                    id: log-unavailable
+                    loggingLevel: WARN
+                    message: '{"event":"customer.unavailable","customerId":"${header.customerId}","reason":"${exception.message}"}'
+                - setHeader:
+                    id: set-status-unavailable
+                    name: CamelHttpResponseCode
+                    expression:
+                      constant:
+                        expression: "503"
+                - setBody:
+                    id: body-unavailable
+                    expression:
+                      constant:
+                        expression: '{"error":"customer_system.unavailable"}'
+        - choice:
+            id: what-the-customer-system-answered
+            when:
+              - id: when-found
+                expression:
+                  simple:
+                    expression: ${header.CamelHttpResponseCode} == 200
+                steps:
+                  - to:
+                      id: reshape-customer
+                      uri: jsonata:mapping/customer.jsonata
+                      parameters:
+                        inputType: JsonString
+                        outputType: JsonString
+                  - log:
+                      id: log-answered
+                      loggingLevel: INFO
+                      message: '{"event":"customer.answered","customerId":"${header.customerId}","customer":${body}}'
+              - id: when-not-found
+                expression:
+                  simple:
+                    expression: ${header.CamelHttpResponseCode} == 404
+                steps:
+                  - setBody:
+                      id: body-not-found
+                      expression:
+                        simple:
+                          expression: '{"error":"customer.not_found","customerId":"${header.customerId}"}'
+                  - log:
+                      id: log-not-found
+                      loggingLevel: INFO
+                      message: '{"event":"customer.not_found","customerId":"${header.customerId}"}'
+              - id: when-other-client-error
+                expression:
+                  simple:
+                    expression: ${header.CamelHttpResponseCode} range '400..499'
+                steps:
+                  - log:
+                      id: log-refused
+                      loggingLevel: WARN
+                      message: '{"event":"customer.refused","customerId":"${header.customerId}","status":${header.CamelHttpResponseCode}}'
+                  - setBody:
+                      id: body-bad-gateway
+                      expression:
+                        simple:
+                          expression: '{"error":"customer_system.refused","status":${header.CamelHttpResponseCode}}'
+                  - setHeader:
+                      id: set-status-bad-gateway
+                      name: CamelHttpResponseCode
+                      expression:
+                        constant:
+                          expression: "502"

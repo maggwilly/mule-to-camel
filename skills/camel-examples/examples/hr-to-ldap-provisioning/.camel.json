@@ -1,0 +1,26 @@
+{
+  "name": "hr-to-ldap-provisioning",
+  "title": "HR Joiners, Movers and Leavers to LDAP",
+  "category": "Identity and directory",
+  "type": "Route",
+  "generatePom": true,
+  "dependencies": [
+    "camel:opentelemetry2",
+    "camel:micrometer",
+    "mvn:io.quarkus:quarkus-micrometer-opentelemetry",
+    "mvn:io.quarkus:quarkus-logging-json",
+    "camel:observability-services",
+    "mvn:io.quarkus:quarkus-container-image-jib",
+    "camel:kafka",
+    "camel:ldap",
+    "camel:ldif",
+    "camel:jsonata",
+    "camel:jsonpath",
+    "camel:groovy",
+    "mvn:org.apache.directory.api:api-ldap-net-mina:2.1.5",
+    "mvn:org.apache.directory.api:api-ldap-codec-standalone:2.1.5"
+  ],
+  "defaultProperties": {
+    "quarkus.otel.metrics.enabled": "true"
+  }
+}

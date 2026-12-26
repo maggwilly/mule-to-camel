@@ -1,0 +1,38 @@
+(
+  $id := $string(id);
+  $id ? $id : $error("Shopify order without id");
+  {
+    "orderId": "shopify:" & $id,
+    "source": "shopify",
+    "sourceOrderId": $id,
+    "orderNumber": $string(order_number),
+    "status": financial_status,
+    "createdAt": created_at,
+    "currency": currency,
+    "customer": {
+      "email": $lowercase($trim(email ? email : customer.email)),
+      "firstName": customer.first_name,
+      "lastName": customer.last_name
+    },
+    "shippingAddress": shipping_address ? {
+      "line1": shipping_address.address1,
+      "line2": shipping_address.address2 ? shipping_address.address2 : undefined,
+      "city": shipping_address.city,
+      "postalCode": shipping_address.zip,
+      "country": shipping_address.country_code
+    } : undefined,
+    "lines": [line_items.{
+      "sku": sku,
+      "name": name,
+      "quantity": quantity,
+      "unitPrice": $number(price),
+      "total": $round($number(price) * quantity, 2)
+    }],
+    "totals": {
+      "items": $number(subtotal_price),
+      "shipping": total_shipping_price_set ? $number(total_shipping_price_set.shop_money.amount) : 0,
+      "tax": $number(total_tax),
+      "grandTotal": $number(total_price)
+    }
+  }
+)

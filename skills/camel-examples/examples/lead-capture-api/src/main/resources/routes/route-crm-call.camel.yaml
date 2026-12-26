@@ -1,0 +1,65 @@
+- route:
+    id: crm-call
+    description: One POST to the CRM API. A rate limit or a failure becomes an IllegalStateException, retried by the lead route; another refusal becomes an IllegalArgumentException, not retried.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-crm-call
+      uri: direct:crm-call
+      steps:
+        - removeHeaders:
+            id: drop-caller-headers
+            pattern: "*"
+        - setHeader:
+            id: crm-method
+            name: CamelHttpMethod
+            expression:
+              constant:
+                expression: POST
+        - setHeader:
+            id: crm-content-type
+            name: Content-Type
+            expression:
+              constant:
+                expression: application/json
+        - setHeader:
+            id: crm-authorization
+            name: Authorization
+            expression:
+              simple:
+                expression: Bearer {{crm.token}}
+        - setHeader:
+            id: crm-accept-encoding
+            description: Asked for explicitly, or the HTTP client offers Brotli, which needs a native decoder the runtime may not have.
+            name: Accept-Encoding
+            expression:
+              constant:
+                expression: gzip
+        - toD:
+            id: call-crm
+            uri: "{{crm.url}}${exchangeProperty.crmPath}"
+            parameters:
+              throwExceptionOnFailure: false
+        - convertBodyTo:
+            id: read-crm-answer
+            type: java.lang.String
+        - choice:
+            id: crm-status
+            when:
+              - id: when-crm-busy
+                expression:
+                  simple:
+                    expression: ${header.CamelHttpResponseCode} == 429 || ${header.CamelHttpResponseCode} >= 500
+                steps:
+                  - throwException:
+                      id: crm-busy
+                      exceptionType: java.lang.IllegalStateException
+                      message: CRM answered HTTP ${header.CamelHttpResponseCode}
+              - id: when-crm-refused
+                expression:
+                  simple:
+                    expression: ${header.CamelHttpResponseCode} >= 400
+                steps:
+                  - throwException:
+                      id: crm-refused
+                      exceptionType: java.lang.IllegalArgumentException
+                      message: CRM refused with HTTP ${header.CamelHttpResponseCode}

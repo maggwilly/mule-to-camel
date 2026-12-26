@@ -1,0 +1,26 @@
+- routeConfiguration:
+    id: change-failures
+    description: Kafka being unreachable holds capture back until it answers again, so that no change is lost; a change that cannot be turned into an event is retried, then sent as it is to the error topic.
+    onException:
+      - onException:
+          id: on-kafka-unreachable
+          description: Retried for as long as it takes. The log position is not moved past a change that was not published.
+          exception:
+            - org.apache.kafka.common.KafkaException
+          redeliveryPolicy:
+            maximumRedeliveries: "-1"
+            redeliveryDelay: "{{cdc.redelivery-delay}}"
+            useExponentialBackOff: true
+            backOffMultiplier: "2"
+            maximumRedeliveryDelay: "{{cdc.max-redelivery-delay}}"
+            retryAttemptedLogLevel: WARN
+    errorHandler:
+      deadLetterChannel:
+        deadLetterUri: kafka:{{kafka.error-topic}}?brokers={{kafka.brokers}}
+        redeliveryPolicy:
+          maximumRedeliveries: "{{cdc.max-redeliveries}}"
+          redeliveryDelay: "{{cdc.redelivery-delay}}"
+          useExponentialBackOff: true
+          backOffMultiplier: "2"
+          retryAttemptedLogLevel: WARN
+          retriesExhaustedLogLevel: ERROR

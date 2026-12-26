@@ -1,0 +1,24 @@
+Headers:
+Date: Fri, 27 Nov 2026 02:41:34 +0000
+From: as2@partnera.example
+Message-ID: <20261127024134+0000-303-CAMELX_OID_PartnerA_OID_null>
+Subject: Your Requested MDN Response re: EDI interchange from Firefly Industries
+Mime-Version: 1.0
+Content-Type: multipart/signed; protocol="application/pkcs7-signature"; micalg=sha-256; 	boundary="----=_Part_31_2014260669.1795747294273"
+AS2-To: CAMELX_OID
+AS2-From: PartnerA_OID
+AS2-Version: 1.1
+Connection: close, TE
+User-Agent: OpenAS2 Server v4.5.0
+Server: OpenAS2 Server v4.5.0
+Content-Length: 2042
+
+Attributes:
+FINAL_RECIPIENT: rfc822; PartnerA_OID
+MIC: null
+REPORTING_UA: OpenAS2 Server v4.5.0@/172.17.0.3:10080
+ORIGINAL_MESSAGE_ID: <c0c017fe-f8aa-4fc8-bd52-6bb77eccaf66@camel.apache.org>
+ORIGINAL_RECIPIENT: rfc822; PartnerA_OID
+DISPOSITION: automatic-action/MDN-sent-automatically; processed/Error:decryption-failed
+Text:
+The message sent to Recipient PartnerA_OID on ven., 27 nov. 2026 02:41:34 GMT with Subject EDI interchange from Firefly Industries has been received, but an error occured decrypting the content.

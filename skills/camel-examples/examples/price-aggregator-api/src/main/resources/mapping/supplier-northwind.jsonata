@@ -1,0 +1,1 @@
+{ "supplier": "northwind", "status": "ok", "price": unitPrice, "currency": currency, "available": stock > 0 }

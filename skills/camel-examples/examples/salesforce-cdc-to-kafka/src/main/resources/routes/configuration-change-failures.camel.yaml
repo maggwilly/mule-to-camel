@@ -1,0 +1,39 @@
+- routeConfiguration:
+    id: change-failures
+    description: Kafka unreachable holds the subscription back until it answers again, so that no change is lost; an event that cannot be read goes to the error topic as it came.
+    onException:
+      - onException:
+          id: on-kafka-down
+          exception:
+            - org.apache.kafka.common.KafkaException
+          redeliveryPolicy:
+            maximumRedeliveries: "-1"
+            redeliveryDelay: "{{kafka.redelivery-delay}}"
+            maximumRedeliveryDelay: "{{kafka.max-redelivery-delay}}"
+            useExponentialBackOff: true
+            backOffMultiplier: "2"
+            retryAttemptedLogLevel: WARN
+      - onException:
+          id: on-unreadable-event
+          exception:
+            - java.lang.Exception
+          handled:
+            constant:
+              expression: "true"
+          useOriginalMessage: true
+          steps:
+            - log:
+                id: log-unreadable
+                loggingLevel: ERROR
+                message: '{"event":"change.unreadable","replayId":"${exchangeProperty.replayId}","reason":"${exception.message}"}'
+            - setHeader:
+                id: unreadable-reason
+                name: x-rejection-reason
+                expression:
+                  simple:
+                    expression: ${exception.message}
+            - to:
+                id: to-error-topic
+                uri: kafka:{{kafka.error-topic}}
+                parameters:
+                  brokers: "{{kafka.brokers}}"

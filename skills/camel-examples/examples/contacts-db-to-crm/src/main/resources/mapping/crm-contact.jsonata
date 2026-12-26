@@ -1,0 +1,8 @@
+{
+  "externalId": external_id,
+  "email": $lowercase(email),
+  "firstName": $substringBefore(full_name, " "),
+  "lastName": $contains(full_name, " ") ? $substringAfter(full_name, " ") : full_name,
+  "phone": phone,
+  "source": "customer-database"
+}

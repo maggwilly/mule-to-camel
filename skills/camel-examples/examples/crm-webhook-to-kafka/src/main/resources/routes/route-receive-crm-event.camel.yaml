@@ -1,0 +1,172 @@
+- route:
+    id: receive-crm-event
+    description: Checks who sent the event and that it is well formed, drops one already received, and publishes the others to the topic of their family.
+    routeConfigurationId: kafka-unavailable
+    from:
+      id: from-receive-crm-event
+      uri: direct:receive-crm-event
+      steps:
+        - convertBodyTo:
+            id: read-event
+            type: java.lang.String
+        - setProperty:
+            id: keep-token
+            name: token
+            expression:
+              simple:
+                expression: ${header.X-Webhook-Token}
+        - removeHeaders:
+            id: drop-request-headers
+            pattern: "*"
+        - choice:
+            id: who-sent-it
+            when:
+              - id: when-wrong-token
+                description: An event without the shared token is refused before anything else is read.
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.token} == null || ${exchangeProperty.token} != '{{webhook.token}}'
+                steps:
+                  - setProperty:
+                      id: mark-unauthorised
+                      name: verdict
+                      expression:
+                        constant:
+                          expression: unauthorised
+            otherwise:
+              id: otherwise-check-form
+              steps:
+                - doTry:
+                    id: validate-event
+                    steps:
+                      - to:
+                          id: validate-against-schema
+                          uri: json-validator:schema/crm-event.schema.json
+                      - setProperty:
+                          id: mark-valid
+                          name: verdict
+                          expression:
+                            constant:
+                              expression: valid
+                    doCatch:
+                      - id: event-invalid
+                        exception:
+                          - org.apache.camel.component.jsonvalidator.JsonValidationException
+                        steps:
+                          - setProperty:
+                              id: mark-invalid
+                              name: verdict
+                              expression:
+                                constant:
+                                  expression: invalid
+        - choice:
+            id: by-verdict
+            when:
+              - id: when-unauthorised
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.verdict} == 'unauthorised'
+                steps:
+                  - log:
+                      id: log-unauthorised
+                      loggingLevel: WARN
+                      message: '{"event":"crm_event.unauthorised"}'
+                  - setHeader:
+                      id: status-unauthorised
+                      name: CamelHttpResponseCode
+                      expression:
+                        constant:
+                          expression: "401"
+                  - setBody:
+                      id: body-unauthorised
+                      expression:
+                        constant:
+                          expression: '{"error":"token.invalid"}'
+              - id: when-invalid
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.verdict} == 'invalid'
+                steps:
+                  - setHeader:
+                      id: status-invalid
+                      name: CamelHttpResponseCode
+                      expression:
+                        constant:
+                          expression: "400"
+                  - setBody:
+                      id: body-invalid
+                      expression:
+                        constant:
+                          expression: '{"error":"event.invalid"}'
+            otherwise:
+              id: otherwise-publish
+              steps:
+                - setProperty:
+                    id: keep-event-id
+                    name: eventId
+                    expression:
+                      jsonpath:
+                        expression: $.eventId
+                - setProperty:
+                    id: keep-type
+                    name: type
+                    expression:
+                      jsonpath:
+                        expression: $.type
+                - setProperty:
+                    id: keep-record-id
+                    name: recordId
+                    expression:
+                      jsonpath:
+                        expression: $.data.id
+                - idempotentConsumer:
+                    id: once-per-event
+                    description: The CRM sends an event again when it is not sure it arrived. The second one is answered without being published.
+                    idempotentRepository: receivedEvents
+                    skipDuplicate: false
+                    expression:
+                      simple:
+                        expression: ${exchangeProperty.eventId}
+                    steps:
+                      - choice:
+                          id: duplicate-or-not
+                          when:
+                            - id: when-duplicate
+                              expression:
+                                simple:
+                                  expression: ${exchangeProperty.CamelDuplicateMessage} == true
+                              steps:
+                                - setHeader:
+                                    id: status-duplicate
+                                    name: CamelHttpResponseCode
+                                    expression:
+                                      constant:
+                                        expression: "200"
+                                - setBody:
+                                    id: body-duplicate
+                                    expression:
+                                      simple:
+                                        expression: '{"status":"duplicate","eventId":"${exchangeProperty.eventId}"}'
+                          otherwise:
+                            id: otherwise-new-event
+                            steps:
+                              - to:
+                                  id: to-publish
+                                  uri: direct:publish-crm-event
+                              - setHeader:
+                                  id: status-accepted
+                                  name: CamelHttpResponseCode
+                                  expression:
+                                    constant:
+                                      expression: "202"
+                              - setBody:
+                                  id: body-accepted
+                                  expression:
+                                    simple:
+                                      expression: '{"status":"accepted","eventId":"${exchangeProperty.eventId}","topic":"${exchangeProperty.topic}"}'
+        - setHeader:
+            id: content-type
+            name: Content-Type
+            expression:
+              constant:
+                expression: application/json

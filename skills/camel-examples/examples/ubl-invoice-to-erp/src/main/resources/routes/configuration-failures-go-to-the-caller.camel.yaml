@@ -1,0 +1,5 @@
+- routeConfiguration:
+    id: failures-go-to-the-caller
+    description: The ERP call handles none of its errors, so that the receiving route retries it as a whole and answers for it.
+    errorHandler:
+      noErrorHandler: {}

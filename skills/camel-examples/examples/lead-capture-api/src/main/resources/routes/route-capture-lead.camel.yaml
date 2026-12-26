@@ -1,0 +1,169 @@
+- route:
+    id: capture-lead
+    description: Validates the form, refuses a lead without consent, and either points to the contact the CRM already knows or creates the lead.
+    routeConfigurationId: crm-unavailable
+    from:
+      id: from-capture-lead
+      uri: direct:capture-lead
+      steps:
+        - convertBodyTo:
+            id: read-form
+            type: java.lang.String
+        - doTry:
+            id: validate-form-or-refuse
+            description: Only the validation is in the try block. Camel turns the route's error handler off inside one, and the CRM calls need it for their retries.
+            steps:
+              - to:
+                  id: validate-form
+                  uri: json-validator:schema/lead.schema.json
+            doCatch:
+              - id: form-invalid
+                exception:
+                  - org.apache.camel.component.jsonvalidator.JsonValidationException
+                steps:
+                  - setProperty:
+                      id: mark-invalid
+                      name: invalid
+                      expression:
+                        constant:
+                          expression: "true"
+                  - setBody:
+                      id: reason-as-text
+                      expression:
+                        simple:
+                          expression: ${exception.message}
+                  - marshal:
+                      id: reason-as-json
+                      json:
+                        library: Jackson
+                  - setBody:
+                      id: body-invalid
+                      expression:
+                        simple:
+                          expression: '{"error":"lead.invalid","detail":${body}}'
+                  - setHeader:
+                      id: status-invalid
+                      name: CamelHttpResponseCode
+                      expression:
+                        constant:
+                          expression: "400"
+        - choice:
+            id: what-to-do-with-the-form
+            when:
+              - id: when-invalid
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.invalid} == 'true'
+                steps:
+                  - log:
+                      id: log-invalid
+                      loggingLevel: INFO
+                      message: '{"event":"lead.invalid"}'
+              - id: when-no-consent
+                description: Without consent, nothing is sent to the CRM.
+                expression:
+                  jsonpath:
+                    expression: $[?(@.consent == false)]
+                steps:
+                  - setHeader:
+                      id: status-no-consent
+                      name: CamelHttpResponseCode
+                      expression:
+                        constant:
+                          expression: "422"
+                  - setBody:
+                      id: body-no-consent
+                      expression:
+                        constant:
+                          expression: '{"error":"consent.missing","detail":"a lead is recorded only with the person''s consent"}'
+            otherwise:
+              id: otherwise-record
+              steps:
+                - to:
+                    id: normalise-lead
+                    uri: jsonata:mapping/lead.jsonata
+                    parameters:
+                      inputType: JsonString
+                      outputType: JsonString
+                - setProperty:
+                    id: keep-lead
+                    name: lead
+                    expression:
+                      simple:
+                        expression: ${body}
+                - setProperty:
+                    id: keep-email
+                    name: email
+                    expression:
+                      jsonpath:
+                        expression: $.email
+                - to:
+                    id: look-for-contact
+                    uri: direct:find-contact
+                - choice:
+                    id: known-or-new
+                    when:
+                      - id: when-known
+                        expression:
+                          jsonpath:
+                            expression: $.results[0].id
+                            suppressExceptions: true
+                        steps:
+                          - setProperty:
+                              id: keep-contact-id
+                              name: contactId
+                              expression:
+                                jsonpath:
+                                  expression: $.results[0].id
+                          - setHeader:
+                              id: status-known
+                              name: CamelHttpResponseCode
+                              expression:
+                                constant:
+                                  expression: "200"
+                          - setBody:
+                              id: body-known
+                              expression:
+                                simple:
+                                  expression: '{"status":"known","contactId":"${exchangeProperty.contactId}"}'
+                          - log:
+                              id: log-known
+                              loggingLevel: INFO
+                              message: '{"event":"lead.known","email":"${exchangeProperty.email}","contactId":"${exchangeProperty.contactId}"}'
+                    otherwise:
+                      id: otherwise-new
+                      steps:
+                        - to:
+                            id: to-create-lead
+                            uri: direct:create-lead
+                        - setProperty:
+                            id: keep-lead-id
+                            name: leadId
+                            expression:
+                              jsonpath:
+                                expression: $.id
+                        - setHeader:
+                            id: status-created
+                            name: CamelHttpResponseCode
+                            expression:
+                              constant:
+                                expression: "201"
+                        - setBody:
+                            id: body-created
+                            expression:
+                              simple:
+                                expression: '{"status":"created","leadId":"${exchangeProperty.leadId}"}'
+                        - log:
+                            id: log-created
+                            loggingLevel: INFO
+                            message: '{"event":"lead.created","email":"${exchangeProperty.email}","leadId":"${exchangeProperty.leadId}"}'
+        - removeHeaders:
+            id: drop-headers
+            pattern: "*"
+            excludePattern: CamelHttpResponseCode
+        - setHeader:
+            id: content-type
+            name: Content-Type
+            expression:
+              constant:
+                expression: application/json

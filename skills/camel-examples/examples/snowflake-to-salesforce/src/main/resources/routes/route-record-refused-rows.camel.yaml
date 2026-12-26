@@ -1,0 +1,58 @@
+- route:
+    id: record-refused-rows
+    description: Reads the rows Salesforce refused in the job, with its reason for each, and keeps them in SYNC_ERRORS in Snowflake, next to the data, for the data team to look at.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-record-refused-rows
+      uri: direct:record-refused-rows
+      steps:
+        - setBody:
+            id: no-body-failed
+            expression:
+              simple:
+                expression: ${null}
+        - to:
+            id: get-failed-results
+            uri: salesforce:bulk2GetFailedResults
+        - unmarshal:
+            id: refused-rows-as-maps
+            csv:
+              useMaps: true
+        - split:
+            id: one-refused-row
+            expression:
+              simple:
+                expression: ${body}
+            steps:
+              - setProperty:
+                  id: keep-record-key
+                  name: recordKey
+                  expression:
+                    jsonpath:
+                      expression: $.ERP_Id__c
+                      suppressExceptions: true
+              - setProperty:
+                  id: keep-refusal
+                  name: refusal
+                  expression:
+                    jsonpath:
+                      expression: $.sf__Error
+              - marshal:
+                  id: refused-row-as-json
+                  json:
+                    library: Jackson
+              - setProperty:
+                  id: keep-record
+                  name: record
+                  expression:
+                    simple:
+                      expression: ${bodyAs(String)}
+              - to:
+                  id: insert-sync-error
+                  uri: >-
+                    sql:insert into SYNC_ERRORS (TARGET, RECORD_KEY, ERROR, RECORD, JOB_ID)
+                    values ('salesforce-scores', :#${exchangeProperty.recordKey}, :#${exchangeProperty.refusal}, :#${exchangeProperty.record}, :#${exchangeProperty.jobId})
+              - log:
+                  id: log-refused
+                  loggingLevel: WARN
+                  message: '{"event":"score.refused","erpId":"${exchangeProperty.recordKey}","job":"${exchangeProperty.jobId}","reason":"${exchangeProperty.refusal}"}'

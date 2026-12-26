@@ -1,0 +1,122 @@
+openapi: 3.0.3
+info:
+  title: Order intake
+  description: Orders taken in once, whatever the number of times they are sent, and announced on Kafka.
+  version: 1.0.0
+servers:
+  - url: /api
+paths:
+  /orders:
+    post:
+      operationId: createOrder
+      summary: Takes an order in
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Chosen by the caller, the same for every retry of the same order.
+          schema:
+            type: string
+            maxLength: 64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Order'
+      responses:
+        '201':
+          description: The order was taken in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Accepted'
+        '200':
+          description: The order had already been taken in with this key; the same answer is given again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Accepted'
+        '400':
+          description: The order does not follow the contract
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /orders/{orderId}:
+    get:
+      operationId: getOrder
+      summary: Gives one order back
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoredOrder'
+        '404':
+          description: No such order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Order:
+      type: object
+      required: [customerId, currency, lines]
+      properties:
+        customerId:
+          type: string
+        currency:
+          type: string
+          enum: [EUR, USD, GBP]
+        lines:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [sku, quantity, unitPrice]
+            properties:
+              sku:
+                type: string
+              quantity:
+                type: integer
+                minimum: 1
+              unitPrice:
+                type: number
+                minimum: 0
+    Accepted:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        status:
+          type: string
+    StoredOrder:
+      type: object
+      properties:
+        orderId:
+          type: string
+        status:
+          type: string
+        order:
+          $ref: '#/components/schemas/Order'
+        receivedAt:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        detail:
+          type: string

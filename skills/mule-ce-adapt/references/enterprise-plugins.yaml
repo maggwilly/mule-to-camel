@@ -1,0 +1,8 @@
+# Mule plugins that require the Enterprise edition (requiredProduct = MULE_EE).
+# To check a plugin that is not in the list:
+#   unzip -p plugin.jar META-INF/mule-artifact/mule-artifact.json
+- { match: '.*:mule-salesforce-.*', reason: Salesforce Enterprise connector }
+- { match: '.*:mule-sap-.*', reason: SAP Enterprise connector }
+- { match: '.*:mule-netsuite-.*', reason: NetSuite Enterprise connector }
+- { match: '.*:mule-servicenow-.*', reason: ServiceNow Enterprise connector }
+- { match: '.*:mule-workday-.*', reason: Workday Enterprise connector }

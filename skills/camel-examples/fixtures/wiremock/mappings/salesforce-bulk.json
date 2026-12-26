@@ -1,0 +1,43 @@
+{
+  "mappings": [
+    {
+      "request": { "method": "POST", "urlPath": "/services/data/v62.0/jobs/ingest",
+        "bodyPatterns": [{ "matchesJsonPath": "$[?(@.operation == 'upsert' && @.externalIdFieldName == 'ERP_Id__c')]" }] },
+      "response": { "status": 200, "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "id": "7505g00000TEST01AAA", "operation": "upsert", "object": "Account", "createdById": "005Hn00000AbCdEFGH",
+          "createdDate": "2026-11-27T01:00:00.000+0000", "systemModstamp": "2026-11-27T01:00:00.000+0000", "state": "Open",
+          "externalIdFieldName": "ERP_Id__c", "concurrencyMode": "Parallel", "contentType": "CSV", "apiVersion": 62.0,
+          "contentUrl": "services/data/v62.0/jobs/ingest/7505g00000TEST01AAA/batches", "lineEnding": "LF", "columnDelimiter": "COMMA" } }
+    },
+    {
+      "request": { "method": "PUT", "urlPath": "/services/data/v62.0/jobs/ingest/7505g00000TEST01AAA/batches",
+        "headers": { "Content-Type": { "contains": "text/csv" } } },
+      "response": { "status": 201 }
+    },
+    {
+      "request": { "method": "PATCH", "urlPath": "/services/data/v62.0/jobs/ingest/7505g00000TEST01AAA",
+        "bodyPatterns": [{ "matchesJsonPath": "$[?(@.state == 'UploadComplete')]" }] },
+      "response": { "status": 200, "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "id": "7505g00000TEST01AAA", "operation": "upsert", "object": "Account", "state": "UploadComplete", "contentType": "CSV", "apiVersion": 62.0 } }
+    },
+    {
+      "scenarioName": "bulk-job", "requiredScenarioState": "Started", "newScenarioState": "processing",
+      "request": { "method": "GET", "urlPath": "/services/data/v62.0/jobs/ingest/7505g00000TEST01AAA" },
+      "response": { "status": 200, "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "id": "7505g00000TEST01AAA", "operation": "upsert", "object": "Account", "state": "InProgress",
+          "numberRecordsProcessed": 1, "numberRecordsFailed": 0, "contentType": "CSV", "apiVersion": 62.0 } }
+    },
+    {
+      "scenarioName": "bulk-job", "requiredScenarioState": "processing",
+      "request": { "method": "GET", "urlPath": "/services/data/v62.0/jobs/ingest/7505g00000TEST01AAA" },
+      "response": { "status": 200, "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "id": "7505g00000TEST01AAA", "operation": "upsert", "object": "Account", "state": "JobComplete",
+          "numberRecordsProcessed": 3, "numberRecordsFailed": 1, "retries": 0, "totalProcessingTime": 412, "contentType": "CSV", "apiVersion": 62.0 } }
+    },
+    {
+      "request": { "method": "GET", "urlPathPattern": "/services/data/v62.0/jobs/ingest/7505g00000TEST01AAA/failedResults/?" },
+      "response": { "status": 200, "headers": { "Content-Type": "text/csv" },
+        "body": "\"sf__Id\",\"sf__Error\",ERP_Id__c,Name,VAT_Number__c,BillingStreet,BillingCity,BillingPostalCode,BillingCountry,Phone,Website\n\"\",\"REQUIRED_FIELD_MISSING:Required fields are missing: [Name]:Name --\",ACC-0003,,FR11223344556,1 quai du Port,Marseille,13002,France,,\n" }
+    }
+  ]
+}

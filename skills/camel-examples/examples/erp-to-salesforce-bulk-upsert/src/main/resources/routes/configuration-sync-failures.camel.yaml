@@ -1,0 +1,19 @@
+- routeConfiguration:
+    id: sync-failures
+    description: A run that cannot complete its job leaves the position where it was, so that the next run sends the same accounts again; an upsert by external id makes that harmless.
+    onException:
+      - onException:
+          id: on-run-failed
+          exception:
+            - org.apache.camel.component.salesforce.api.SalesforceException
+            - java.lang.IllegalStateException
+            - java.io.IOException
+            - org.springframework.dao.DataAccessException
+          handled:
+            constant:
+              expression: "true"
+          steps:
+            - log:
+                id: log-run-failed
+                loggingLevel: ERROR
+                message: '{"event":"accounts.sync_failed","job":"${exchangeProperty.jobId}","reason":"${exception.message}"}'

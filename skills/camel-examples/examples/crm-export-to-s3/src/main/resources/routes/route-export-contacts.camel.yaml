@@ -1,0 +1,135 @@
+- route:
+    id: export-contacts
+    description: Every night, reads every contact of the CRM page by page and writes them as one JSON Lines file in S3, partitioned by date. The file is written once all pages are read, so that a failed export leaves nothing half-done.
+    routeConfigurationId: export-failures
+    from:
+      id: from-schedule
+      uri: quartz:crm/export-contacts
+      parameters:
+        cron: "{{export.cron}}"
+        stateful: true
+      steps:
+        - setProperty:
+            id: start-lines
+            name: lines
+            expression:
+              constant:
+                expression: ""
+        - setProperty:
+            id: start-has-more
+            name: hasMore
+            expression:
+              constant:
+                expression: "true"
+        - log:
+            id: log-started
+            loggingLevel: INFO
+            message: '{"event":"export.started"}'
+        - loop:
+            id: page-after-page
+            doWhile: true
+            expression:
+              simple:
+                expression: ${exchangeProperty.hasMore} == 'true'
+            steps:
+              - to:
+                  id: read-page
+                  description: Retried on its own by export-failures; the pages already read are kept.
+                  uri: direct:fetch-page
+              - setProperty:
+                  id: more-pages
+                  name: hasMore
+                  expression:
+                    jsonpath:
+                      expression: $.hasMore
+                      resultType: java.lang.String
+              - filter:
+                  id: when-too-many-pages
+                  description: A CRM that keeps saying there is more would otherwise keep the export running forever.
+                  expression:
+                    simple:
+                      expression: ${exchangeProperty.CamelLoopIndex} >= {{export.max-pages}}
+                  steps:
+                    - log:
+                        id: log-page-limit
+                        loggingLevel: WARN
+                        message: '{"event":"export.page_limit","pages":${exchangeProperty.CamelLoopIndex}}'
+                    - setProperty:
+                        id: stop-paging
+                        name: hasMore
+                        expression:
+                          constant:
+                            expression: "false"
+              - to:
+                  id: page-as-lines
+                  uri: jsonata:mapping/page-to-lines.jsonata
+                  parameters:
+                    inputType: JsonString
+                    outputType: JsonString
+              - unmarshal:
+                  id: lines-as-text
+                  json:
+                    library: Jackson
+                    unmarshalType: java.lang.String
+              - filter:
+                  id: when-page-has-contacts
+                  expression:
+                    simple:
+                      expression: ${body} != null && ${body} != ''
+                  steps:
+                    - setProperty:
+                        id: append-lines
+                        name: lines
+                        expression:
+                          simple:
+                            expression: "${exchangeProperty.lines}${body}\n"
+                            trim: false
+        - choice:
+            id: anything-to-write
+            when:
+              - id: when-contacts
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.lines} != ''
+                steps:
+                  - setBody:
+                      id: file-content
+                      expression:
+                        simple:
+                          expression: ${exchangeProperty.lines}
+                  - removeHeaders:
+                      id: fresh-headers
+                      pattern: "*"
+                  - setHeader:
+                      id: file-key
+                      name: CamelAwsS3Key
+                      expression:
+                        simple:
+                          expression: exports/contacts/date=${date:now:yyyy-MM-dd}/contacts-${date:now:HHmmss}.jsonl
+                  - setHeader:
+                      id: file-type
+                      name: CamelAwsS3ContentType
+                      expression:
+                        constant:
+                          expression: application/x-ndjson
+                  - to:
+                      id: put-export
+                      uri: aws2-s3://{{s3.bucket}}
+                      parameters:
+                        region: "{{s3.region}}"
+                        accessKey: RAW({{s3.access-key}})
+                        secretKey: RAW({{s3.secret-key}})
+                        overrideEndpoint: "{{s3.override-endpoint}}"
+                        uriEndpointOverride: "{{s3.endpoint}}"
+                        forcePathStyle: "{{s3.force-path-style}}"
+                  - log:
+                      id: log-written
+                      loggingLevel: INFO
+                      message: '{"event":"export.written","bucket":"{{s3.bucket}}","key":"${header.CamelAwsS3Key}"}'
+            otherwise:
+              id: otherwise-empty
+              steps:
+                - log:
+                    id: log-empty
+                    loggingLevel: INFO
+                    message: '{"event":"export.empty"}'

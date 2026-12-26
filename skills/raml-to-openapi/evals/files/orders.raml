@@ -1,0 +1,42 @@
+#%RAML 1.0
+title: Orders
+version: v1
+baseUri: https://{host}/api/{version}
+baseUriParameters: {host: {default: localhost}}
+mediaType: application/json
+uses: {c: lib/common.raml}
+securitySchemes:
+  oauth: {type: OAuth 2.0, settings: {accessTokenUri: http://t, authorizationGrants: [client_credentials], scopes: [read]}}
+securedBy: [oauth]
+types:
+  Animal: {type: object, discriminator: kind, properties: {kind: string, name: string}}
+  Cat: {type: Animal, discriminatorValue: cat, properties: {lives?: integer}}
+  Error: !include error.json
+  Status: {type: string, enum: [yes, no, on]}
+  Order:
+    properties:
+      id: string
+      total: c.Money
+      note?: string
+      nick: string | nil
+      memo: string?
+      pets?: Animal[]
+      when: datetime-only
+      status: Status
+      ref: {type: integer | string, required: false}
+      odd?: {type: boolean, required: true}
+    additionalProperties: false
+    example: {id: a, total: {amount: 1.5, currency: EUR}}
+/orders:
+  type: {c.collection: {item: Order}}
+  is: [c.traced]
+  get:
+    is: [c.paged]
+  post:
+    responses: {400: {body: {application/json: {type: Error}}}}
+  /{orderId}:
+    uriParameters: {orderId: {type: integer}}
+    get: {displayName: Lire, responses: {200: {body: Order}, 404: null}}
+    delete: {securedBy: [null, c.basic], responses: {204: {description: ok}}}
+  /upload:
+    post: {body: {multipart/form-data: {properties: {doc: {type: file, maxLength: 1000}}}}, responses: {202: null}}

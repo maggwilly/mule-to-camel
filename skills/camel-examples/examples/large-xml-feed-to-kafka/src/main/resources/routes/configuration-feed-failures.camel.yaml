@@ -1,0 +1,19 @@
+- routeConfiguration:
+    id: feed-failures
+    description: Kafka unreachable is retried, then stops the file, which is moved to .failed to be dropped again; products already published are published again then, under the same key.
+    onException:
+      - onException:
+          id: on-kafka-down
+          exception:
+            - org.apache.kafka.common.KafkaException
+          redeliveryPolicy:
+            maximumRedeliveries: "{{kafka.max-redeliveries}}"
+            redeliveryDelay: "{{kafka.redelivery-delay}}"
+            useExponentialBackOff: true
+            backOffMultiplier: "2"
+            retryAttemptedLogLevel: WARN
+          steps:
+            - log:
+                id: log-feed-stopped
+                loggingLevel: ERROR
+                message: '{"event":"feed.stopped","file":"${exchangeProperty.feedFile}","item":"${exchangeProperty.itemIndex}","reason":"${exception.message}"}'

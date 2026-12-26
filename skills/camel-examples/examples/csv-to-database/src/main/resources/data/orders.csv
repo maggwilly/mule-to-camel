@@ -1,0 +1,6 @@
+orderId,customer,sku,quantity,unitPrice
+SO-4821,Firefly,0406654608,2,34.45
+SO-4821,Firefly,0406654609,1,12.00
+SO-4822,Acme,0406654610,5,3.20
+SO-4823,Umbrella,0406654611,3,9.99
+SO-4823,Umbrella,0406654608,1,34.45

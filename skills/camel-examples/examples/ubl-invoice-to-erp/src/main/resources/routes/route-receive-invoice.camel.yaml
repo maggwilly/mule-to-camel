@@ -1,0 +1,193 @@
+- route:
+    id: receive-invoice
+    description: Checks a UBL invoice against the UBL 2.1 schema and a totals rule of EN 16931, drops one received already, and records the others in the ERP.
+    routeConfigurationId: erp-unavailable
+    from:
+      id: from-invoices-api
+      uri: direct:receive-invoice
+      steps:
+        - convertBodyTo:
+            id: invoice-as-text
+            type: java.lang.String
+        - doTry:
+            id: try-schema
+            steps:
+              - to:
+                  id: validate-ubl-schema
+                  description: The official UBL 2.1 schemas, as published by OASIS.
+                  uri: validator:xsd/maindoc/UBL-Invoice-2.1.xsd
+            doCatch:
+              - id: catch-not-ubl
+                exception:
+                  - org.apache.camel.support.processor.validation.SchemaValidationException
+                  - org.xml.sax.SAXParseException
+                steps:
+                  - setBody:
+                      id: schema-errors-as-text
+                      expression:
+                        simple:
+                          expression: ${exception.message}
+                  - marshal:
+                      id: schema-errors-as-json-string
+                      json:
+                        library: Jackson
+                  - setBody:
+                      id: body-400
+                      expression:
+                        simple:
+                          expression: '{"error":"invoice.invalid","detail":${body}}'
+                  - setHeader:
+                      id: status-400
+                      name: CamelHttpResponseCode
+                      expression:
+                        constant:
+                          expression: "400"
+                  - setHeader:
+                      id: content-type-400
+                      name: Content-Type
+                      expression:
+                        constant:
+                          expression: application/json
+                  - stop:
+                      id: stop-invalid
+        - setProperty:
+            id: keep-invoice-id
+            name: invoiceId
+            expression:
+              xpath:
+                expression: /inv:Invoice/cbc:ID/text()
+                resultType: java.lang.String
+                namespace:
+                  - key: inv
+                    value: urn:oasis:names:specification:ubl:schema:xsd:Invoice-2
+                  - key: cbc
+                    value: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
+        - setProperty:
+            id: keep-supplier-vat
+            name: supplierVat
+            expression:
+              xpath:
+                expression: /inv:Invoice/cac:AccountingSupplierParty/cac:Party/cac:PartyTaxScheme[cac:TaxScheme/cbc:ID = 'VAT']/cbc:CompanyID/text()
+                resultType: java.lang.String
+                namespace:
+                  - key: inv
+                    value: urn:oasis:names:specification:ubl:schema:xsd:Invoice-2
+                  - key: cac
+                    value: urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2
+                  - key: cbc
+                    value: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
+        - setProperty:
+            id: keep-document-key
+            name: documentKey
+            expression:
+              simple:
+                expression: ${exchangeProperty.supplierVat}:${exchangeProperty.invoiceId}
+        - choice:
+            id: totals-add-up
+            when:
+              - id: when-totals-wrong
+                description: EN 16931 rule BR-CO-15, the amount with VAT is the amount without VAT plus the VAT, to the cent.
+                expression:
+                  xpath:
+                    expression: >-
+                      not(
+                        (number(/inv:Invoice/cac:LegalMonetaryTotal/cbc:TaxInclusiveAmount)
+                         - number(/inv:Invoice/cac:LegalMonetaryTotal/cbc:TaxExclusiveAmount)
+                         - sum(/inv:Invoice/cac:TaxTotal/cbc:TaxAmount[@currencyID = /inv:Invoice/cbc:DocumentCurrencyCode])) < 0.005
+                        and
+                        (number(/inv:Invoice/cac:LegalMonetaryTotal/cbc:TaxInclusiveAmount)
+                         - number(/inv:Invoice/cac:LegalMonetaryTotal/cbc:TaxExclusiveAmount)
+                         - sum(/inv:Invoice/cac:TaxTotal/cbc:TaxAmount[@currencyID = /inv:Invoice/cbc:DocumentCurrencyCode])) > -0.005)
+                    namespace:
+                      - key: inv
+                        value: urn:oasis:names:specification:ubl:schema:xsd:Invoice-2
+                      - key: cac
+                        value: urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2
+                      - key: cbc
+                        value: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
+                steps:
+                  - setHeader:
+                      id: status-422-totals
+                      name: CamelHttpResponseCode
+                      expression:
+                        constant:
+                          expression: "422"
+                  - setHeader:
+                      id: content-type-422-totals
+                      name: Content-Type
+                      expression:
+                        constant:
+                          expression: application/json
+                  - setBody:
+                      id: body-422-totals
+                      expression:
+                        simple:
+                          expression: '{"error":"invoice.totals","rule":"BR-CO-15","invoice":"${exchangeProperty.invoiceId}","detail":"TaxInclusiveAmount is not TaxExclusiveAmount plus the VAT total."}'
+                  - stop:
+                      id: stop-totals
+        - idempotentConsumer:
+            id: once-per-invoice
+            idempotentRepository: "#receivedInvoices"
+            skipDuplicate: false
+            expression:
+              simple:
+                expression: ${exchangeProperty.documentKey}
+            steps:
+              - choice:
+                  id: received-already
+                  when:
+                    - id: when-duplicate
+                      expression:
+                        simple:
+                          expression: ${exchangeProperty.CamelDuplicateMessage} == true
+                      steps:
+                        - setHeader:
+                            id: status-200-duplicate
+                            name: CamelHttpResponseCode
+                            expression:
+                              constant:
+                                expression: "200"
+                        - setHeader:
+                            id: content-type-duplicate
+                            name: Content-Type
+                            expression:
+                              constant:
+                                expression: application/json
+                        - setBody:
+                            id: body-duplicate
+                            expression:
+                              simple:
+                                expression: '{"status":"duplicate","invoice":"${exchangeProperty.invoiceId}","supplierVat":"${exchangeProperty.supplierVat}"}'
+                  otherwise:
+                    id: otherwise-new-invoice
+                    steps:
+                      - to:
+                          id: ubl-to-erp-json
+                          uri: xslt-saxon:xslt/ubl-invoice-to-erp.xsl
+                      - to:
+                          id: to-record-in-erp
+                          uri: direct:record-in-erp
+                      - log:
+                          id: log-recorded
+                          loggingLevel: INFO
+                          message: '{"event":"invoice.recorded","invoice":"${exchangeProperty.invoiceId}","supplierVat":"${exchangeProperty.supplierVat}","erpInvoiceId":"${exchangeProperty.erpInvoiceId}"}'
+                      - removeHeaders:
+                          id: clear-headers-recorded
+                          pattern: "*"
+                      - setHeader:
+                          id: status-202
+                          name: CamelHttpResponseCode
+                          expression:
+                            constant:
+                              expression: "202"
+                      - setHeader:
+                          id: content-type-202
+                          name: Content-Type
+                          expression:
+                            constant:
+                              expression: application/json
+                      - setBody:
+                          id: body-202
+                          expression:
+                            simple:
+                              expression: '{"status":"accepted","invoice":"${exchangeProperty.invoiceId}","erpInvoiceId":"${exchangeProperty.erpInvoiceId}"}'

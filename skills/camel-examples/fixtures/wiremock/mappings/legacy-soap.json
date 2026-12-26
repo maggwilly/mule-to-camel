@@ -1,0 +1,53 @@
+{
+  "mappings": [
+    {
+      "priority": 1,
+      "request": {
+        "method": "POST",
+        "url": "/legacy/CustomerService",
+        "bodyPatterns": [ { "contains": "<cus:customerId>404</cus:customerId>" } ]
+      },
+      "response": {
+        "status": 500,
+        "headers": { "Content-Type": "text/xml; charset=utf-8" },
+        "body": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><soap:Fault><faultcode>soap:Client</faultcode><faultstring>Customer 404 does not exist</faultstring></soap:Fault></soap:Body></soap:Envelope>"
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "POST",
+        "url": "/legacy/CustomerService",
+        "bodyPatterns": [ { "contains": "<cus:customerId>500</cus:customerId>" } ]
+      },
+      "response": {
+        "status": 500,
+        "headers": { "Content-Type": "text/xml; charset=utf-8" },
+        "body": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Mainframe session pool exhausted</faultstring></soap:Fault></soap:Body></soap:Envelope>"
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "POST",
+        "url": "/legacy/CustomerService",
+        "bodyPatterns": [ { "contains": "<cus:customerId>504</cus:customerId>" } ]
+      },
+      "response": { "status": 200, "fixedDelayMilliseconds": 6000, "body": "" }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "POST",
+        "url": "/legacy/CustomerService",
+        "headers": { "SOAPAction": { "equalTo": "urn:example:legacy:customer:getCustomer" } },
+        "bodyPatterns": [ { "matchesXPath": "//*[local-name()='customerId']" } ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "text/xml; charset=utf-8" },
+        "body": "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><cus:getCustomerResponse xmlns:cus=\"urn:example:legacy:customer\"><cus:customer><cus:id>{{xPath request.body '//*[local-name()=\"customerId\"]/text()'}}</cus:id><cus:name>FIREFLY INDUSTRIES SA</cus:name><cus:segment>KEY_ACCOUNT</cus:segment><cus:creditLimit currency=\"EUR\">250000.00</cus:creditLimit><cus:status>ACTIVE</cus:status><cus:createdOn>1998-04-17</cus:createdOn></cus:customer></cus:getCustomerResponse></soap:Body></soap:Envelope>"
+      }
+    }
+  ]
+}

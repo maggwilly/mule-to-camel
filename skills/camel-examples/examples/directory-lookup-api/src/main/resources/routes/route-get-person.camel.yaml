@@ -1,0 +1,174 @@
+- route:
+    id: get-person
+    description: Finds a person in the directory by uid, with the manager and the groups, and answers in the API's own JSON; the uid is checked before it is written into an LDAP filter.
+    routeConfigurationId: directory-unavailable
+    from:
+      id: from-people-api
+      uri: direct:get-person
+      steps:
+        - choice:
+            id: valid-uid
+            when:
+              - id: when-invalid-uid
+                description: Only the characters of a uid reach the filter, so that no filter can be injected through the path.
+                expression:
+                  simple:
+                    expression: ${header.uid} !regex '^[a-z0-9][a-z0-9._-]{0,63}$'
+                steps:
+                  - setHeader:
+                      id: status-400
+                      name: CamelHttpResponseCode
+                      expression:
+                        constant:
+                          expression: "400"
+                  - setHeader:
+                      id: content-type-400
+                      name: Content-Type
+                      expression:
+                        constant:
+                          expression: application/json
+                  - setBody:
+                      id: body-400
+                      expression:
+                        constant:
+                          expression: '{"error":"uid.invalid"}'
+                  - stop:
+                      id: stop-invalid
+        - setProperty:
+            id: keep-uid
+            name: uid
+            expression:
+              simple:
+                expression: ${header.uid}
+        - setBody:
+            id: person-filter
+            expression:
+              simple:
+                expression: (&(objectClass=inetOrgPerson)(uid=${exchangeProperty.uid}))
+        - to:
+            id: search-person
+            uri: ldap:ldapEnvironment
+            parameters:
+              base: "{{ldap.people-base}}"
+              scope: onelevel
+              returnedAttributes: uid,cn,givenName,sn,mail,title,departmentNumber,employeeNumber,telephoneNumber,manager
+        - to:
+            id: person-to-json
+            uri: direct:search-results-to-json
+        - setProperty:
+            id: keep-person
+            name: person
+            expression:
+              simple:
+                expression: ${body}
+        - choice:
+            id: found
+            when:
+              - id: when-found
+                expression:
+                  jsonpath:
+                    expression: $[0].dn
+                    suppressExceptions: true
+                steps:
+                  - setProperty:
+                      id: keep-person-dn
+                      name: personDn
+                      expression:
+                        jsonpath:
+                          expression: $[0].dn
+            otherwise:
+              id: otherwise-not-found
+              steps:
+                - setHeader:
+                    id: status-404
+                    name: CamelHttpResponseCode
+                    expression:
+                      constant:
+                        expression: "404"
+                - setHeader:
+                    id: content-type-404
+                    name: Content-Type
+                    expression:
+                      constant:
+                        expression: application/json
+                - setBody:
+                    id: body-404
+                    expression:
+                      simple:
+                        expression: '{"error":"person.not_found","uid":"${exchangeProperty.uid}"}'
+                - stop:
+                    id: stop-not-found
+        - setProperty:
+            id: keep-manager-uid
+            name: managerUid
+            expression:
+              jsonpath:
+                expression: $[0].managerUid
+                suppressExceptions: true
+        - setProperty:
+            id: no-manager
+            name: manager
+            expression:
+              constant:
+                expression: "[]"
+        - choice:
+            id: has-manager
+            when:
+              - id: when-manager
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.managerUid} != null
+                steps:
+                  - setBody:
+                      id: manager-filter
+                      expression:
+                        simple:
+                          expression: (&(objectClass=inetOrgPerson)(uid=${exchangeProperty.managerUid}))
+                  - to:
+                      id: search-manager
+                      uri: ldap:ldapEnvironment
+                      parameters:
+                        base: "{{ldap.people-base}}"
+                        scope: onelevel
+                        returnedAttributes: uid,cn,mail,title
+                  - to:
+                      id: manager-to-json
+                      uri: direct:search-results-to-json
+                  - setProperty:
+                      id: keep-manager
+                      name: manager
+                      expression:
+                        simple:
+                          expression: ${body}
+        - setBody:
+            id: groups-filter
+            expression:
+              simple:
+                expression: (&(objectClass=groupOfNames)(member=${exchangeProperty.personDn}))
+        - to:
+            id: search-groups
+            uri: ldap:ldapEnvironment
+            parameters:
+              base: "{{ldap.groups-base}}"
+              scope: subtree
+              returnedAttributes: cn,description
+        - to:
+            id: groups-to-json
+            uri: direct:search-results-to-json
+        - setBody:
+            id: lookup-document
+            expression:
+              simple:
+                expression: '{"person":${exchangeProperty.person},"manager":${exchangeProperty.manager},"groups":${body}}'
+        - to:
+            id: to-api-model
+            uri: jsonata:mapping/person.jsonata
+            parameters:
+              inputType: JsonString
+              outputType: JsonString
+        - setHeader:
+            id: content-type-200
+            name: Content-Type
+            expression:
+              constant:
+                expression: application/json

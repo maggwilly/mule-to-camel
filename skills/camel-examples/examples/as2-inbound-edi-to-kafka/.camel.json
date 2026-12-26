@@ -1,0 +1,23 @@
+{
+  "name": "as2-inbound-edi-to-kafka",
+  "title": "AS2 Inbound EDI Messages to Kafka",
+  "category": "B2B and EDI",
+  "type": "Route",
+  "generatePom": true,
+  "dependencies": [
+    "camel:opentelemetry2",
+    "camel:micrometer",
+    "mvn:io.quarkus:quarkus-micrometer-opentelemetry",
+    "mvn:io.quarkus:quarkus-logging-json",
+    "camel:observability-services",
+    "mvn:io.quarkus:quarkus-container-image-jib",
+    "camel:as2",
+    "camel:kafka",
+    "camel:bean",
+    "camel:groovy",
+    "camel:jsonata"
+  ],
+  "defaultProperties": {
+    "quarkus.otel.metrics.enabled": "true"
+  }
+}

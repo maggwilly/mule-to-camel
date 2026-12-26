@@ -1,0 +1,27 @@
+Headers:
+Content-Type: application/edifact
+Content-Disposition: attachment; filename=interchange.edi
+Content-Transfer-Encoding: base64
+MIME-Version: 1.0
+Subject: EDI interchange from Firefly Industries
+From: as2@camelx.example
+AS2-Version: 1.1
+AS2-From: CAMELX_OID
+AS2-To: PartnerA_OID
+Message-Id: <61e6186b-8a70-4912-bc0e-9d6f76e62b52@camel.apache.org>
+Disposition-Notification-To: as2@camelx.example
+Disposition-Notification-Options: signed-receipt-protocol=optional, pkcs7-signature; signed-receipt-micalg=optional,sha-256
+Host: localhost:14080
+User-Agent: Camel AS2 Client Endpoint
+Date: ven., 27 nov. 2026 02:44:10 GMT
+Content-Length: 4688
+Content-Encoding: base64
+Connection: keep-alive
+
+Attributes:
+HTTP_REQUEST_TYPE: POST
+destination_ip: /172.17.0.3
+destination_port: 10080
+HTTP_REQUEST_URL: /
+source_port: 35382
+source_ip: /172.17.0.1

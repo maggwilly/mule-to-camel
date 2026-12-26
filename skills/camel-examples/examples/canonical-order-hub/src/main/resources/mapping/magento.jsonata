@@ -1,0 +1,40 @@
+(
+  $id := $string(entity_id);
+  $id ? $id : $error("Magento order without entity_id");
+  $address := extension_attributes.shipping_assignments[0].shipping.address;
+  $lines := items[$not($exists(parent_item_id))];
+  {
+    "orderId": "magento:" & $id,
+    "source": "magento",
+    "sourceOrderId": $id,
+    "orderNumber": increment_id,
+    "status": status,
+    "createdAt": $replace(created_at, " ", "T") & "Z",
+    "currency": order_currency_code,
+    "customer": {
+      "email": $lowercase($trim(customer_email)),
+      "firstName": customer_firstname,
+      "lastName": customer_lastname
+    },
+    "shippingAddress": $address ? {
+      "line1": $address.street[0],
+      "line2": $address.street[1] ? $address.street[1] : undefined,
+      "city": $address.city,
+      "postalCode": $address.postcode,
+      "country": $address.country_id
+    } : undefined,
+    "lines": [$lines.{
+      "sku": sku,
+      "name": name,
+      "quantity": qty_ordered,
+      "unitPrice": price,
+      "total": row_total
+    }],
+    "totals": {
+      "items": subtotal,
+      "shipping": shipping_amount,
+      "tax": tax_amount,
+      "grandTotal": grand_total
+    }
+  }
+)

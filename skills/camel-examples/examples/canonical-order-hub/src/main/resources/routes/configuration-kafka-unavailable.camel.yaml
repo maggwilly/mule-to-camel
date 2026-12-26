@@ -1,0 +1,42 @@
+- routeConfiguration:
+    id: kafka-unavailable
+    description: When Kafka cannot take the order, the shop is told to send the webhook again, which every shop platform does on its own for a while.
+    onException:
+      - onException:
+          id: on-kafka-down
+          exception:
+            - org.apache.kafka.common.KafkaException
+          handled:
+            constant:
+              expression: "true"
+          steps:
+            - log:
+                id: log-not-taken
+                loggingLevel: ERROR
+                message: '{"event":"order.not_taken","source":"${exchangeProperty.source}","orderId":"${exchangeProperty.orderId}","reason":"${exception.message}"}'
+            - removeHeaders:
+                id: no-headers-503
+                pattern: "*"
+            - setHeader:
+                id: status-503
+                name: CamelHttpResponseCode
+                expression:
+                  constant:
+                    expression: "503"
+            - setHeader:
+                id: retry-after
+                name: Retry-After
+                expression:
+                  constant:
+                    expression: "60"
+            - setHeader:
+                id: content-type-503
+                name: Content-Type
+                expression:
+                  constant:
+                    expression: application/json
+            - setBody:
+                id: body-503
+                expression:
+                  constant:
+                    expression: '{"error":"orders.unavailable","detail":"The order could not be taken now; send it again later."}'

@@ -1,0 +1,181 @@
+- route:
+    id: route-document
+    description: Reads the type of each XML document from its root element and namespace, and sends it to the topic of its type, keyed by the sender and the document number; the legacy order format is turned into UBL Order 2.1 on the way.
+    routeConfigurationId: routing-failures
+    from:
+      id: from-inbound-documents
+      uri: kafka:{{kafka.topic.inbound}}
+      parameters:
+        brokers: "{{kafka.brokers}}"
+        groupId: "{{kafka.group-id}}"
+        autoOffsetReset: earliest
+        breakOnFirstError: true
+      steps:
+        - convertBodyTo:
+            id: document-as-text
+            type: java.lang.String
+        - setProperty:
+            id: keep-document
+            name: document
+            expression:
+              simple:
+                expression: ${body}
+        - doTry:
+            id: try-read-root
+            steps:
+              - setProperty:
+                  id: keep-root-namespace
+                  name: rootNamespace
+                  expression:
+                    xpath:
+                      expression: namespace-uri(/*)
+                      resultType: java.lang.String
+              - setProperty:
+                  id: keep-root-name
+                  name: rootName
+                  expression:
+                    xpath:
+                      expression: local-name(/*)
+                      resultType: java.lang.String
+            doCatch:
+              - id: catch-not-xml
+                exception:
+                  - java.lang.Exception
+                steps:
+                  - setProperty:
+                      id: not-xml-reason
+                      name: reason
+                      expression:
+                        simple:
+                          expression: 'not well-formed XML: ${exception.message}'
+                  - to:
+                      id: to-unrouted-not-xml
+                      uri: direct:unrouted-document
+                  - stop:
+                      id: stop-not-xml
+        - choice:
+            id: by-document-type
+            when:
+              - id: when-ubl-order
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.rootNamespace} == 'urn:oasis:names:specification:ubl:schema:xsd:Order-2'
+                steps:
+                  - setProperty:
+                      id: order-topic
+                      name: topic
+                      expression:
+                        constant:
+                          expression: "{{kafka.topic.orders}}"
+              - id: when-ubl-despatch-advice
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.rootNamespace} == 'urn:oasis:names:specification:ubl:schema:xsd:DespatchAdvice-2'
+                steps:
+                  - setProperty:
+                      id: despatch-topic
+                      name: topic
+                      expression:
+                        constant:
+                          expression: "{{kafka.topic.despatch-advices}}"
+              - id: when-ubl-invoice
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.rootNamespace} == 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2'
+                steps:
+                  - setProperty:
+                      id: invoice-topic
+                      name: topic
+                      expression:
+                        constant:
+                          expression: "{{kafka.topic.invoices}}"
+              - id: when-legacy-order
+                description: The order format of the former ERP, still sent by some partners; converted so that consumers only know UBL.
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.rootNamespace} == 'urn:firefly:legacy:order:1' && ${exchangeProperty.rootName} == 'PurchaseOrder'
+                steps:
+                  - to:
+                      id: legacy-to-ubl-order
+                      uri: xslt-saxon:xslt/legacy-order-to-ubl-order.xsl
+                  - setProperty:
+                      id: converted-document
+                      name: document
+                      expression:
+                        simple:
+                          expression: ${bodyAs(String)}
+                  - setProperty:
+                      id: converted-namespace
+                      name: rootNamespace
+                      expression:
+                        constant:
+                          expression: urn:oasis:names:specification:ubl:schema:xsd:Order-2
+                  - setProperty:
+                      id: converted-name
+                      name: rootName
+                      expression:
+                        constant:
+                          expression: Order
+                  - setProperty:
+                      id: legacy-order-topic
+                      name: topic
+                      expression:
+                        constant:
+                          expression: "{{kafka.topic.orders}}"
+            otherwise:
+              id: otherwise-unknown
+              steps:
+                - setProperty:
+                    id: unknown-reason
+                    name: reason
+                    expression:
+                      simple:
+                        expression: 'unknown document type: {${exchangeProperty.rootNamespace}}${exchangeProperty.rootName}'
+                - to:
+                    id: to-unrouted
+                    uri: direct:unrouted-document
+                - stop:
+                    id: stop-unknown
+        - setBody:
+            id: document-to-send
+            expression:
+              simple:
+                expression: ${exchangeProperty.document}
+        - setProperty:
+            id: keep-sender
+            name: sender
+            expression:
+              xpath:
+                expression: /*/*[local-name() = 'SellerSupplierParty' or local-name() = 'DespatchSupplierParty' or local-name() = 'AccountingSupplierParty']//*[local-name() = 'EndpointID'][1]/text()
+                resultType: java.lang.String
+        - setProperty:
+            id: keep-document-id
+            name: documentId
+            expression:
+              xpath:
+                expression: /*/*[local-name() = 'ID']/text()
+                resultType: java.lang.String
+        - removeHeaders:
+            id: no-inbound-headers
+            pattern: "*"
+        - setHeader:
+            id: kafka-key
+            name: CamelKafkaKey
+            expression:
+              simple:
+                expression: ${exchangeProperty.sender}:${exchangeProperty.documentId}
+        - setHeader:
+            id: document-type-header
+            name: x-document-type
+            expression:
+              simple:
+                expression: ${exchangeProperty.rootName}
+        - toD:
+            id: to-type-topic
+            uri: kafka:${exchangeProperty.topic}
+            parameters:
+              brokers: "{{kafka.brokers}}"
+        - log:
+            id: log-routed
+            loggingLevel: INFO
+            message: '{"event":"document.routed","type":"${exchangeProperty.rootName}","id":"${exchangeProperty.documentId}","sender":"${exchangeProperty.sender}","topic":"${exchangeProperty.topic}"}'

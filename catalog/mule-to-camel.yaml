@@ -1,0 +1,130 @@
+# Mule 4 to Camel Quarkus mappings. The first matching pattern wins.
+#   match : regular expression on the namespace (http, db, ee/batch…) or on the Maven artifact
+#   camel : components, data formats or languages of the official catalogue (checked by refresh_catalog.py)
+#   type  : direct | adapt | workaround | none
+#   edition : EE when the module requires a Mule Enterprise runtime
+connectors:
+- {match: 'http|mule-http-connector', camel: [platform-http, http], ops: {listener: platform-http, listener-config: platform-http, request: http, request-config: http}, type: adapt, note: 'the Camel client raises an error outside 200-299; align okStatusCodeRange with response-validator and timeouts with responseTimeout'}
+- {match: 'mule-apikit|mule-apikit-module', camel: [rest-openapi, platform-http], type: adapt, note: 'direct:operationId routes; request validation; reproduce statuses and bodies of APIKIT errors'}
+- {match: 'apikit-soap|mule-soapkit-module', camel: [cxf], type: adapt, note: 'WSDL contract kept; SOAP faults to reproduce'}
+- {match: 'sockets|mule-sockets-connector', camel: [netty], type: adapt, note: 'message framing'}
+- {match: 'websocket|mule4?-websockets?-connector', camel: [vertx-websocket], type: adapt, note: 'subscription handling'}
+- {match: 'db|mule-db-connector', camel: [sql, sql-stored, jdbc], ops: {stored-procedure: sql-stored, bulk-insert: sql, execute-script: jdbc, execute-ddl: jdbc}, type: adapt, note: ':#name parameters; bulk inserts; generated keys; Agroal data source; transactions'}
+- {match: 'jms|mule-jms-connector', camel: [jms, sjms2, activemq6], type: direct, note: 'acknowledgement mode, transactions, correlation, number of consumers'}
+- {match: 'ibm-mq|mule-ibm-mq-connector', camel: [jms], type: adapt, edition: EE, note: 'IBM connection factory to provide'}
+- {match: 'amqp|mule-amqp-connector', camel: [spring-rabbitmq, amqp], type: adapt, edition: EE, note: 'AMQP 0.9.1: spring-rabbitmq; AMQP 1.0: amqp'}
+- {match: 'kafka|mule-kafka-connector', camel: [kafka], type: direct, edition: EE, note: 'manual offset commit, groups, serialisation'}
+- {match: 'anypoint-mq|anypoint-mq-connector', camel: [http, jms, aws2-sqs], type: workaround, edition: EE, note: 'no component: another broker, or the Anypoint MQ REST API'}
+- {match: 'vm|mule-vm-connector', camel: [direct, seda, disruptor], type: adapt, note: 'transient queue: seda; persistent: broker; publish-consume: InOut'}
+- {match: 'mqtt3?|mule4?-mqtt.*-connector', camel: [paho-mqtt5], type: adapt, edition: EE, note: 'the MQTT 3 component (paho) is deprecated: the broker must speak MQTT 5'}
+- {match: 'solace.*', camel: [jms, amqp], type: adapt, edition: EE, note: 'JMS or AMQP 1.0'}
+- {match: 'file|mule-file-connector', camel: [file], type: direct, note: 'lock, idempotency, move after reading, encoding'}
+- {match: 'sftp|mule-sftp-connector', camel: [sftp, mina-sftp], type: direct, note: 'keys, reconnection, temporary file'}
+- {match: 'ftps?|mule-ftps?-connector', camel: [ftp, ftps], type: direct, note: 'passive mode, reconnection'}
+- {match: 'email|mule-email-connector', camel: [smtp, imap, pop3], ops: {send: smtp, listener-imap: imap, listener-pop3: pop3, list-imap: imap, list-pop3: pop3}, type: direct, note: 'attachments, deletion after reading'}
+- {match: 'os|mule-objectstore-connector', camel: [infinispan, caffeine-cache, sql], type: workaround, note: 'time to live, persistence, sharing between instances; values only: cache; duplicates: idempotent repository'}
+- {match: 'wsc|mule-wsc-connector', camel: [cxf], type: adapt, note: 'WS-Security, MTOM, SOAP fault to error type'}
+- {match: 'ldap|mule-ldap-connector', camel: [ldap], type: adapt, note: 'search only; for writes, look for an HTTP or SCIM API of the directory before a small JNDI bean'}
+- {match: 'mongo(db)?|mule-mongodb-connector', camel: [mongodb, mongodb-gridfs], type: adapt, edition: EE, note: 'BSON types'}
+- {match: 'redis|mule-redis-connector', camel: [infinispan, sql], type: workaround, edition: EE, note: 'spring-redis exists without native support; it is fine in fast-jar'}
+- {match: 'cassandradb|mule-cassandradb-connector', camel: [cql], type: adapt, edition: EE, note: 'consistency level'}
+- {match: 'neo4j.*|mule-neo4j-connector', camel: [http], type: workaround, edition: EE, note: 'Neo4j HTTP API'}
+- {match: 'snowflake|mule-snowflake-connector', camel: [jdbc, sql], type: adapt, edition: EE, note: 'Snowflake JDBC driver'}
+- {match: 's3|mule-amazon-s3-connector', camel: [aws2-s3], type: direct, edition: EE, note: 'AWS identity, multipart upload'}
+- {match: 'sqs|mule-amazon-sqs-connector', camel: [aws2-sqs], type: direct, edition: EE, note: 'visibility timeout, deletion after success'}
+- {match: 'sns|mule-amazon-sns-connector', camel: [aws2-sns], type: direct, edition: EE, note: ''}
+- {match: 'dynamo-?db|mule-amazon-dynamodb-connector', camel: [aws2-ddb], type: adapt, edition: EE, note: 'attribute types'}
+- {match: 'lambda|mule-amazon-lambda-connector', camel: [aws2-lambda], type: direct, edition: EE, note: ''}
+- {match: 'ec2|mule-amazon-ec2-connector', camel: [aws2-ec2], type: direct, edition: EE, note: ''}
+- {match: 'kinesis|mule-amazon-kinesis.*', camel: [aws2-kinesis], type: direct, edition: EE, note: 'resume position'}
+- {match: '.*bedrock.*', camel: [aws-bedrock], type: adapt, edition: EE, note: ''}
+- {match: 'azure-service-bus.*|mule4?-azure-service-bus.*', camel: [azure-servicebus], type: direct, edition: EE, note: 'message lock, sessions'}
+- {match: '.*azure-event-hubs.*', camel: [azure-eventhubs], type: direct, edition: EE, note: 'checkpoint'}
+- {match: '.*azure.*(storage|blob|data-lake).*', camel: [azure-storage-blob, azure-storage-datalake], type: adapt, edition: EE, note: ''}
+- {match: '.*azure-key-vault.*', camel: [azure-key-vault], type: adapt, edition: EE, note: ''}
+- {match: '.*cosmos.*', camel: [azure-cosmosdb], type: adapt, edition: EE, note: ''}
+- {match: '.*google-pubsub.*|.*pub-?sub.*google.*', camel: [google-pubsub], type: direct, edition: EE, note: ''}
+- {match: '.*bigquery.*', camel: [google-bigquery, google-bigquery-sql], type: direct, edition: EE, note: ''}
+- {match: '.*google-sheets.*', camel: [google-sheets], type: direct, edition: EE, note: ''}
+- {match: '.*google-calendar.*', camel: [google-calendar], type: direct, edition: EE, note: ''}
+- {match: '.*google-drive.*', camel: [google-drive], type: direct, edition: EE, note: ''}
+- {match: '.*gmail.*', camel: [google-mail], type: direct, edition: EE, note: ''}
+- {match: '.*salesforce.*|.*sfdc.*', camel: [salesforce], type: adapt, edition: EE, note: 'authentication, bulk API, events; Marketing and Commerce Cloud: http'}
+- {match: '.*sap.*', camel: [sap-netweaver, http], type: workaround, edition: EE, note: 'IDoc and BAPI require a commercial component; OData: http'}
+- {match: '.*odata.*', camel: [http], type: workaround, note: 'olingo4 is deprecated: OData calls through http'}
+- {match: '.*servicenow.*', camel: [servicenow], type: adapt, edition: EE, note: ''}
+- {match: '.*workday.*', camel: [workday, cxf, http], type: adapt, edition: EE, note: 'component without native support; SOAP through cxf'}
+- {match: '.*netsuite.*', camel: [cxf, http], type: workaround, edition: EE, note: 'SuiteTalk SOAP or REST with OAuth signature'}
+- {match: '.*jira.*', camel: [jira], type: direct, edition: EE, note: ''}
+- {match: '.*slack.*', camel: [slack], type: direct, edition: EE, note: ''}
+- {match: '.*twilio.*', camel: [twilio], type: direct, edition: EE, note: ''}
+- {match: '.*zendesk.*', camel: [zendesk], type: direct, edition: EE, note: ''}
+- {match: '.*box.*', camel: [box], type: direct, edition: EE, note: ''}
+- {match: '.*dropbox.*', camel: [dropbox], type: direct, edition: EE, note: ''}
+- {match: '.*hdfs.*|.*hadoop.*', camel: [http], type: workaround, edition: EE, note: 'WebHDFS'}
+- {match: '.*grpc.*', camel: [grpc], type: adapt, edition: EE, note: 'proto files kept'}
+- {match: '.*graphql.*', camel: [graphql, platform-http], type: adapt, note: 'server side: Quarkus GraphQL extension'}
+- {match: '.*as2.*', camel: [as2], type: adapt, edition: EE, note: 'certificates, MDN receipts'}
+- {match: '.*(mllp).*', camel: [mllp], type: direct, edition: EE, note: ''}
+- {match: '.*hl7.*', camel: [hl7, mllp], type: adapt, edition: EE, note: ''}
+- {match: '.*(x12|edifact|tradacoms|rosettanet).*', camel: [smooks], type: workaround, edition: EE, note: 'extension in JVM mode only'}
+- {match: '.*fhir.*', camel: [fhir], type: adapt, note: ''}
+- {match: '.*hashicorp-vault.*', camel: [hashicorp-vault], type: adapt, edition: EE, note: ''}
+- {match: '.*secrets-manager.*', camel: [aws-secrets-manager], type: adapt, edition: EE, note: ''}
+- {match: '.*(openai|ai-chain|inference|einstein|vectors|mac-).*', camel: [openai, langchain4j-chat], type: adapt, note: ''}
+- {match: 'mcp|.*mcp-connector.*', camel: [http], type: workaround, note: 'Quarkus MCP extension'}
+- {match: '.*(sharepoint|onedrive|outlook|teams|excel-online|power-?bi|dynamics).*', camel: [http], type: workaround, edition: EE, note: 'Microsoft Graph or REST API with OAuth2'}
+- {match: '.*(shopify|stripe|docusign|marketo|xero|zuora|quickbooks|intercom|mailchimp|asana|trello|notion|zoom|smartsheet|pagerduty).*', camel: [http], type: adapt, edition: EE, note: 'REST API of the service'}
+# --- modules ---
+- {match: 'validation|mule-validation-module', camel: [bean-validator, simple], type: adapt, note: 'VALIDATION:* error types to keep'}
+- {match: 'json|mule-json-module', camel: [json-validator], type: direct, note: 'JSON schema version'}
+- {match: 'xml-module|mule-xml-module', camel: [xslt-saxon, validator, xpath, xquery], type: direct, note: ''}
+- {match: 'java|mule-java-module', camel: [bean], type: direct, note: 'look for a component first; otherwise reuse the class as is, see camel-project/references/java-beans.md'}
+- {match: 'scripting|mule-scripting-module', camel: [groovy, bean], type: adapt, note: 'JavaScript or Python engine: look for an expression or JSONata first, rewrite in groovy only if none fits'}
+- {match: 'spring|mule-spring-module', camel: [bean], type: adapt, note: 'Spring beans to CDI, only for those that no component replaces'}
+- {match: 'compression|mule-compression-module', camel: [gzipDeflater, zipFile], type: direct, note: ''}
+- {match: 'crypto|mule-cryptography-module', camel: [crypto, pgp, xmlSecurity], type: adapt, edition: EE, note: 'key stores'}
+- {match: 'oauth|mule-oauth-module', camel: [http], type: adapt, note: 'client_credentials token handled by http; authorisation code: quarkus-oidc-client'}
+- {match: 'oauth2-provider|mule-oauth2-provider-module', camel: [platform-http], type: workaround, edition: EE, note: 'hand over to an identity server'}
+- {match: 'aggregators|mule-aggregators-module', camel: [sql, infinispan], type: adapt, note: 'aggregate EIP with a persistent repository'}
+- {match: 'tracing|mule-tracing-module', camel: [log], type: adapt, note: 'MDC and OpenTelemetry'}
+- {match: 'wss|mule-wss-module', camel: [cxf], type: adapt, note: ''}
+- {match: 'secure-properties|mule-secure-configuration-property-module', camel: [], type: workaround, edition: EE, note: 'environment variables or vault; encrypted format not carried over'}
+- {match: 'api-gateway', camel: [], type: workaround, edition: EE, note: 'policies to move to the gateway; they are not in the code'}
+- {match: 'ee/batch|batch|mule-batch.*|mule-module-batch.*', camel: [seda, sql], type: workaround, edition: EE, note: 'streaming split + aggregate; phases, accept filters and resume to reproduce'}
+- {match: 'ee/tracking|tracking', camel: [log], type: adapt, edition: EE, note: 'business events in logs or traces'}
+- {match: 'munit.*|.*munit.*', camel: [], type: none, note: 'hint for the test cases'}
+- {match: 'documentation|studio|ee/dw|types|mule-module-file-extension-common|mule-.*-extension-common', camel: [], type: none, note: ''}
+- {match: 'ee/core', camel: [jsonata, xj, xslt-saxon, caffeine-cache], type: adapt, edition: EE, note: 'transform: dataweave-to-jsonata skill; cache: caffeine-cache with an identical key'}
+# --- core elements: taken one by one ---
+core:
+  flow: {camel: [direct], type: direct, note: 'route whose identifier is the flow name'}
+  sub-flow: {camel: [direct], type: direct, note: 'shares the caller''s error handler: errorHandler noErrorHandler'}
+  flow-ref: {camel: [direct], type: direct, note: 'dynamic name: toD with a closed list'}
+  choice: {camel: [simple, jsonpath], type: direct, note: ''}
+  scatter-gather: {camel: [], type: adapt, note: 'multicast parallelProcessing; indexed result; composite error MULE:COMPOSITE_ROUTING'}
+  first-successful: {camel: [], type: adapt, note: 'failover or chained doTry'}
+  round-robin: {camel: [], type: direct, note: 'loadBalance roundRobin; state lost on restart'}
+  foreach: {camel: [], type: adapt, note: 'split without aggregation; original payload returned; batchSize; counter'}
+  parallel-foreach: {camel: [], type: adapt, note: 'split parallelProcessing with ordered aggregation'}
+  until-successful: {camel: [], type: adapt, note: 'dedicated route: maximumRedeliveries = maxRetries, fixed redeliveryDelay; final error MULE:RETRY_EXHAUSTED'}
+  async: {camel: [seda], type: adapt, note: 'wireTap or seda; copy of the message; isolated errors'}
+  try: {camel: [], type: adapt, note: 'doTry or dedicated route; transactionalAction'}
+  scheduler: {camel: [timer, quartz], type: direct, note: 'cron time zone; a single active instance'}
+  logger: {camel: [log], type: direct, note: 'see mule-log-map'}
+  set-payload: {camel: [], type: direct, note: 'setBody'}
+  set-variable: {camel: [variable], type: direct, note: 'setVariable; flow scope'}
+  remove-variable: {camel: [], type: direct, note: 'removeVariable'}
+  raise-error: {camel: [], type: direct, note: 'muleErrorType property, then throwException'}
+  error-handler: {camel: [], type: adapt, note: 'onException in file order'}
+  on-error-continue: {camel: [], type: adapt, note: 'handled(true)'}
+  on-error-propagate: {camel: [], type: adapt, note: 'run the handler then raise again; error response at the edge'}
+  on-error: {camel: [], type: adapt, note: 'reference to a shared handler'}
+  parse-template: {camel: [qute, freemarker, velocity], type: adapt, note: '#[ ] expressions to convert'}
+  idempotent-message-validator: {camel: [sql, infinispan], type: adapt, note: 'idempotentConsumer; error MULE:DUPLICATE_MESSAGE'}
+  invoke: {camel: [bean], type: direct, note: 'look for a component first; otherwise reuse the class as is, see camel-project/references/java-beans.md'}
+  configuration-properties: {camel: [], type: adapt, note: 'application.properties and Quarkus profiles'}
+  global-property: {camel: [], type: direct, note: 'property'}
+  configuration: {camel: [], type: adapt, note: 'default handler, response timeout'}
+  import: {camel: [], type: none, note: ''}
+  custom-metadata: {camel: [], type: none, note: ''}

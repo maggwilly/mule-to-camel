@@ -1,0 +1,22 @@
+(
+  $p := person[0];
+  $m := manager[0];
+  {
+    "uid": $p.uid,
+    "displayName": $p.cn,
+    "firstName": $p.givenName,
+    "lastName": $p.sn,
+    "email": $p.mail,
+    "title": $p.title,
+    "department": $p.departmentNumber,
+    "employeeNumber": $p.employeeNumber,
+    "phone": $p.telephoneNumber,
+    "manager": $m ? {
+      "uid": $m.uid,
+      "displayName": $m.cn,
+      "email": $m.mail,
+      "title": $m.title
+    } : null,
+    "groups": [groups.cn]
+  }
+)

@@ -1,0 +1,43 @@
+- route:
+    id: get-legacy-customer
+    description: Answers a REST lookup by calling the legacy SOAP service, turning its envelope into JSON, and its SOAP faults into HTTP statuses.
+    from:
+      id: from-get-legacy-customer
+      uri: direct:get-legacy-customer
+      steps:
+        - choice:
+            id: is-the-id-valid
+            when:
+              - id: when-id-is-not-a-number
+                description: Checked before it is written into the envelope, so that nothing but digits reaches the legacy service.
+                expression:
+                  simple:
+                    expression: ${header.customerId} !regex '^[0-9]{1,12}$'
+                steps:
+                  - setHeader:
+                      id: set-status-bad-request
+                      name: CamelHttpResponseCode
+                      expression:
+                        constant:
+                          expression: "400"
+                  - setBody:
+                      id: body-bad-request
+                      expression:
+                        constant:
+                          expression: '{"error":"customer_id.invalid"}'
+            otherwise:
+              id: otherwise-call-legacy
+              steps:
+                - to:
+                    id: to-call-legacy
+                    uri: direct:call-legacy-service
+        - removeHeaders:
+            id: drop-headers
+            pattern: "*"
+            excludePattern: CamelHttpResponseCode
+        - setHeader:
+            id: set-content-type
+            name: Content-Type
+            expression:
+              constant:
+                expression: application/json

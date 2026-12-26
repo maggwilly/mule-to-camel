@@ -1,0 +1,72 @@
+- route:
+    id: kafka-to-https
+    description: Sends every record of the topic to the target service over HTTPS. A refusal (4xx) is parked at once, a failure (5xx or network) is retried first.
+    routeConfigurationId: delivery-failures
+    from:
+      id: from-kafka
+      uri: kafka:{{kafka.topic}}
+      parameters:
+        brokers: "{{kafka.brokers}}"
+        groupId: "{{kafka.group-id}}"
+        autoOffsetReset: earliest
+      steps:
+        - log:
+            id: log-received
+            loggingLevel: INFO
+            message: '{"event":"order.received","topic":"${header.CamelKafkaTopic}","partition":${header.CamelKafkaPartition},"offset":${header.CamelKafkaOffset},"key":"${header.CamelKafkaKey}"}'
+        - setProperty:
+            id: keep-position
+            name: position
+            expression:
+              simple:
+                expression: ${header.CamelKafkaPartition}/${header.CamelKafkaOffset}
+        - setProperty:
+            id: keep-order
+            description: The record as received, sent again on every attempt and parked as it came.
+            name: order
+            expression:
+              simple:
+                expression: ${bodyAs(String)}
+        - to:
+            id: deliver
+            description: Retried as a whole by the delivery-failures configuration.
+            uri: direct:deliver-order
+        - choice:
+            id: what-the-target-answered
+            when:
+              - id: when-accepted
+                expression:
+                  simple:
+                    expression: ${header.CamelHttpResponseCode} range '200..299'
+                steps:
+                  - log:
+                      id: log-delivered
+                      loggingLevel: INFO
+                      message: '{"event":"order.delivered","position":"${exchangeProperty.position}","status":${header.CamelHttpResponseCode},"answer":${body}}'
+            otherwise:
+              id: otherwise-refused
+              description: The target refused the order itself. Sending it again would get the same answer, so it is parked at once.
+              steps:
+                - log:
+                    id: log-refused
+                    loggingLevel: WARN
+                    message: '{"event":"order.refused","position":"${exchangeProperty.position}","status":${header.CamelHttpResponseCode},"answer":"${body}"}'
+                - setBody:
+                    id: back-to-the-order
+                    expression:
+                      simple:
+                        expression: ${exchangeProperty.order}
+                - removeHeaders:
+                    id: drop-http-answer-headers
+                    pattern: "*"
+                - setHeader:
+                    id: set-refusal-reason
+                    name: x-parking-reason
+                    expression:
+                      simple:
+                        expression: refused by the target with HTTP ${exchangeProperty.status}
+                - to:
+                    id: park-refused-order
+                    uri: kafka:{{kafka.dead-letter-topic}}
+                    parameters:
+                      brokers: "{{kafka.brokers}}"

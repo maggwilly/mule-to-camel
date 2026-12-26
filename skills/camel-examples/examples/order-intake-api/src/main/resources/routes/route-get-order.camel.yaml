@@ -1,0 +1,60 @@
+- route:
+    id: get-order
+    description: Gives back one stored order.
+    from:
+      id: from-get-order
+      uri: direct:getOrder
+      steps:
+        - choice:
+            id: is-the-id-a-uuid
+            when:
+              - id: when-id-is-a-uuid
+                expression:
+                  simple:
+                    expression: ${header.orderId} regex '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+                steps:
+                  - to:
+                      id: read-order
+                      uri: >-
+                        sql:select json_build_object('orderId', order_id, 'status', status, 'order', payload, 'receivedAt', received_at)::text
+                        from orders where order_id = cast(:#${header.orderId} as uuid)
+                      parameters:
+                        outputType: SelectOne
+        - choice:
+            id: found-or-not
+            when:
+              - id: when-found
+                expression:
+                  simple:
+                    expression: ${body} != null && ${body} != ''
+                steps:
+                  - setHeader:
+                      id: set-status-ok
+                      name: CamelHttpResponseCode
+                      expression:
+                        constant:
+                          expression: "200"
+            otherwise:
+              id: otherwise-not-found
+              steps:
+                - setHeader:
+                    id: set-status-not-found
+                    name: CamelHttpResponseCode
+                    expression:
+                      constant:
+                        expression: "404"
+                - setBody:
+                    id: body-not-found
+                    expression:
+                      simple:
+                        expression: '{"error":"order.not_found","detail":"${header.orderId}"}'
+        - removeHeaders:
+            id: drop-request-headers-of-get
+            pattern: "*"
+            excludePattern: CamelHttpResponseCode
+        - setHeader:
+            id: set-content-type-of-get
+            name: Content-Type
+            expression:
+              constant:
+                expression: application/json

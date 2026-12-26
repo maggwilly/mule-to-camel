@@ -1,0 +1,24 @@
+- route:
+    id: send-to-target
+    description: Writes the file on the target server under a temporary name, renamed once complete, so that nobody reads a half-written file.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-send-to-target
+      uri: direct:send-to-target
+      steps:
+        - toD:
+            id: upload
+            uri: sftp:{{target.host}}:{{target.port}}/{{target.directory}}/${exchangeProperty.subdirectory}
+            parameters:
+              username: "{{target.username}}"
+              password: RAW({{target.password}})
+              strictHostKeyChecking: "{{sftp.strict-host-key-checking}}"
+              knownHostsFile: "{{sftp.known-hosts-file}}"
+              useUserKnownHostsFile: false
+              tempFileName: ${file:name}.part
+              fileExist: Override
+              binary: true
+        - log:
+            id: log-delivered
+            loggingLevel: INFO
+            message: '{"event":"file.delivered","file":"${exchangeProperty.fileName}","directory":"{{target.directory}}/${exchangeProperty.subdirectory}"}'

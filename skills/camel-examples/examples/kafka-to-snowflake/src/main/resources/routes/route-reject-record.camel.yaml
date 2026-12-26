@@ -1,0 +1,38 @@
+- route:
+    id: reject-record
+    description: Puts a record whose value is not a JSON object on the rejected topic, as it came, with its position and the reason, so that it does not stop the loading of the others.
+    from:
+      id: from-reject-record
+      uri: direct:reject-record
+      steps:
+        - setProperty:
+            id: keep-rejected
+            name: rejected
+            expression:
+              simple:
+                expression: ${body}
+        - removeHeaders:
+            id: no-headers
+            pattern: "*"
+        - setHeader:
+            id: rejected-position
+            name: x-kafka-position
+            expression:
+              groovy:
+                expression: "\"${body.topic}-${body.kafka_partition}@${body.kafka_offset}\""
+        - setHeader:
+            id: rejected-reason
+            name: x-rejection-reason
+            expression:
+              groovy:
+                expression: body.reason
+        - setBody:
+            id: rejected-as-received
+            expression:
+              groovy:
+                expression: "body.payload ?: ''"
+        - to:
+            id: to-rejected-topic
+            uri: kafka:{{kafka.topic.rejected}}
+            parameters:
+              brokers: "{{kafka.brokers}}"

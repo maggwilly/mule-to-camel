@@ -1,0 +1,10 @@
+- rest:
+    id: invoices-api
+    description: Receives UBL 2.1 invoices, as a Peppol access point or a supplier portal delivers them.
+    post:
+      - id: receive-invoice-api
+        path: /api/invoices
+        consumes: application/xml
+        produces: application/json
+        to:
+          uri: direct:receive-invoice

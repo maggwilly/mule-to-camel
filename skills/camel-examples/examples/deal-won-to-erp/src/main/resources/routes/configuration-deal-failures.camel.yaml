@@ -1,0 +1,36 @@
+- routeConfiguration:
+    id: deal-failures
+    description: A refusal from the ERP or the CRM is parked at once, since sending it again would get the same answer; a failure is retried with an exponential back-off first. Either way the deal is parked as it was received, with the reason.
+    onException:
+      - onException:
+          id: on-refused
+          exception:
+            - java.lang.IllegalArgumentException
+          handled:
+            constant:
+              expression: "true"
+          useOriginalMessage: true
+          steps:
+            - to:
+                id: park-refused
+                uri: direct:park-deal
+      - onException:
+          id: on-failed
+          exception:
+            - java.lang.IllegalStateException
+            - java.io.IOException
+          redeliveryPolicy:
+            maximumRedeliveries: "{{deal.max-redeliveries}}"
+            redeliveryDelay: "{{deal.redelivery-delay}}"
+            useExponentialBackOff: true
+            backOffMultiplier: "2"
+            maximumRedeliveryDelay: "{{deal.max-redelivery-delay}}"
+            retryAttemptedLogLevel: WARN
+          handled:
+            constant:
+              expression: "true"
+          useOriginalMessage: true
+          steps:
+            - to:
+                id: park-failed
+                uri: direct:park-deal

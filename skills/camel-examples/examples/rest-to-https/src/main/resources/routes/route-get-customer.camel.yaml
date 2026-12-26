@@ -1,0 +1,48 @@
+- route:
+    id: get-customer
+    description: Answers a customer lookup by calling the customer system over HTTPS, behind a circuit breaker, and reshaping its answer.
+    from:
+      id: from-get-customer
+      uri: direct:get-customer
+      steps:
+        - log:
+            id: log-requested
+            loggingLevel: INFO
+            message: '{"event":"customer.requested","customerId":"${header.customerId}"}'
+        - choice:
+            id: is-the-id-valid
+            when:
+              - id: when-id-is-not-a-number
+                description: A malformed id is answered here, without calling the customer system.
+                expression:
+                  simple:
+                    expression: ${header.customerId} !regex '^[0-9]{1,10}$'
+                steps:
+                  - setHeader:
+                      id: set-status-bad-request
+                      name: CamelHttpResponseCode
+                      expression:
+                        constant:
+                          expression: "400"
+                  - setBody:
+                      id: body-bad-request
+                      expression:
+                        simple:
+                          expression: '{"error":"customer_id.invalid","customerId":"${header.customerId}"}'
+            otherwise:
+              id: otherwise-ask-the-customer-system
+              steps:
+                - to:
+                    id: look-up
+                    uri: direct:look-up-customer
+        - removeHeaders:
+            id: drop-customer-system-headers
+            description: Only the status and the content type go back to the caller.
+            pattern: "*"
+            excludePattern: CamelHttpResponseCode
+        - setHeader:
+            id: set-content-type
+            name: Content-Type
+            expression:
+              constant:
+                expression: application/json

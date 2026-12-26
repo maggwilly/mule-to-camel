@@ -1,0 +1,155 @@
+- route:
+    id: create-order
+    description: Validates the order against its schema and stores it with its event in one statement; a retry with the same Idempotency-Key gets the first answer again.
+    from:
+      id: from-create-order
+      uri: direct:createOrder
+      steps:
+        - setProperty:
+            id: keep-key
+            name: idempotencyKey
+            expression:
+              simple:
+                expression: ${header.Idempotency-Key}
+        - convertBodyTo:
+            id: read-order-body
+            type: java.lang.String
+        - setProperty:
+            id: keep-order
+            name: orderJson
+            expression:
+              simple:
+                expression: ${body}
+        - doTry:
+            id: take-the-order-in
+            steps:
+              - filter:
+                  id: when-no-key
+                  expression:
+                    simple:
+                      expression: ${exchangeProperty.idempotencyKey} == null || ${exchangeProperty.idempotencyKey} == ''
+                  steps:
+                    - throwException:
+                        id: refuse-without-key
+                        exceptionType: java.lang.IllegalArgumentException
+                        message: the Idempotency-Key header is required
+              - to:
+                  id: validate-order
+                  uri: json-validator:schema/order.schema.json
+              - to:
+                  id: store-order-and-event
+                  description: The order and its order.created event are written by one statement, so that neither exists without the other.
+                  uri: >-
+                    sql:with o as (insert into orders (idempotency_key, customer_id, payload)
+                    values (:#${exchangeProperty.idempotencyKey}, cast(:#${exchangeProperty.orderJson} as jsonb) ->> 'customerId', cast(:#${exchangeProperty.orderJson} as jsonb))
+                    returning order_id, payload, received_at),
+                    e as (insert into outbox (aggregate_id, event_type, payload)
+                    select order_id, 'order.created', jsonb_build_object('orderId', order_id, 'receivedAt', received_at) || payload from o)
+                    select order_id::text from o
+                  parameters:
+                    outputType: SelectOne
+              - log:
+                  id: log-accepted
+                  loggingLevel: INFO
+                  message: '{"event":"order.accepted","orderId":"${body}","key":"${exchangeProperty.idempotencyKey}"}'
+              - setHeader:
+                  id: set-status-created
+                  name: CamelHttpResponseCode
+                  expression:
+                    constant:
+                      expression: "201"
+              - setBody:
+                  id: body-created
+                  expression:
+                    simple:
+                      expression: '{"orderId":"${body}","status":"ACCEPTED"}'
+            doCatch:
+              - id: order-already-taken
+                description: The key was used before. The same order gets the same answer; another order under the same key is refused.
+                exception:
+                  - org.springframework.dao.DuplicateKeyException
+                steps:
+                  - to:
+                      id: find-first-answer
+                      uri: >-
+                        sql:select case when payload = cast(:#${exchangeProperty.orderJson} as jsonb) then order_id::text else 'conflict' end
+                        from orders where idempotency_key = :#${exchangeProperty.idempotencyKey}
+                      parameters:
+                        outputType: SelectOne
+                  - choice:
+                      id: same-order-or-not
+                      when:
+                        - id: when-another-order
+                          expression:
+                            simple:
+                              expression: ${body} == 'conflict'
+                          steps:
+                            - setHeader:
+                                id: set-status-conflict
+                                name: CamelHttpResponseCode
+                                expression:
+                                  constant:
+                                    expression: "422"
+                            - setBody:
+                                id: body-conflict
+                                expression:
+                                  constant:
+                                    expression: '{"error":"idempotency_key.reused","detail":"this key was used for another order"}'
+                      otherwise:
+                        id: otherwise-same-order
+                        steps:
+                          - setHeader:
+                              id: set-status-replayed
+                              name: CamelHttpResponseCode
+                              expression:
+                                constant:
+                                  expression: "200"
+                          - log:
+                              id: log-replayed
+                              loggingLevel: INFO
+                              message: '{"event":"order.replayed","orderId":"${body}","key":"${exchangeProperty.idempotencyKey}"}'
+                          - setBody:
+                              id: body-replayed
+                              expression:
+                                simple:
+                                  expression: '{"orderId":"${body}","status":"ACCEPTED"}'
+              - id: order-invalid
+                exception:
+                  - org.apache.camel.component.jsonvalidator.JsonValidationException
+                  - java.lang.IllegalArgumentException
+                steps:
+                  - setBody:
+                      id: reason-as-text
+                      expression:
+                        simple:
+                          expression: ${exception.message}
+                  - marshal:
+                      id: reason-as-json-string
+                      description: Written as a JSON string, so that quotes in the message cannot break the answer.
+                      json:
+                        library: Jackson
+                  - setBody:
+                      id: body-invalid
+                      expression:
+                        simple:
+                          expression: '{"error":"order.invalid","detail":${body}}'
+                  - setHeader:
+                      id: set-status-bad-request
+                      name: CamelHttpResponseCode
+                      expression:
+                        constant:
+                          expression: "400"
+                  - log:
+                      id: log-invalid
+                      loggingLevel: WARN
+                      message: '{"event":"order.invalid","key":"${exchangeProperty.idempotencyKey}"}'
+        - removeHeaders:
+            id: drop-request-headers
+            pattern: "*"
+            excludePattern: CamelHttpResponseCode
+        - setHeader:
+            id: set-content-type
+            name: Content-Type
+            expression:
+              constant:
+                expression: application/json

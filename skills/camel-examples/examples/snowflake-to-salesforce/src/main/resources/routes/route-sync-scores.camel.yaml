@@ -1,0 +1,90 @@
+- route:
+    id: sync-scores
+    description: On each run, reads in Snowflake the customer scores computed since the last position, upserts them on the Salesforce accounts in one Bulk API 2.0 job, records the rows Salesforce refused, then moves the position past the batch.
+    routeConfigurationId: sync-failures
+    from:
+      id: from-schedule
+      uri: quartz:snowflake/sync-scores
+      parameters:
+        cron: "{{sync.cron}}"
+        stateful: true
+      steps:
+        - to:
+            id: read-position
+            uri: sql:select WATERMARK, WATERMARK_ID from SYNC_STATE where NAME = 'salesforce-scores'
+            parameters:
+              outputType: SelectOne
+        - setProperty:
+            id: keep-watermark
+            name: watermark
+            expression:
+              jsonpath:
+                expression: $.WATERMARK
+        - setProperty:
+            id: keep-watermark-id
+            name: watermarkId
+            expression:
+              jsonpath:
+                expression: $.WATERMARK_ID
+        - to:
+            id: read-changed-scores
+            description: Column aliases are the API names of the Salesforce fields; ordered on (SCORED_AT, ERP_ID) and compared as a pair, written out since Snowflake has no row comparison.
+            uri: >-
+              sql:select ERP_ID as "ERP_Id__c", CHURN_RISK as "Churn_Risk__c", LIFETIME_VALUE as "Lifetime_Value__c",
+              SEGMENT as "Segment__c", SCORED_AT
+              from {{snowflake.scores-table}}
+              where SCORED_AT > :#${exchangeProperty.watermark}
+                 or (SCORED_AT = :#${exchangeProperty.watermark} and ERP_ID > :#${exchangeProperty.watermarkId})
+              order by SCORED_AT, ERP_ID limit {{sync.batch-size}}
+        - choice:
+            id: anything-changed
+            when:
+              - id: when-changes
+                expression:
+                  jsonpath:
+                    expression: $[0].ERP_Id__c
+                    suppressExceptions: true
+                steps:
+                  - setProperty:
+                      id: keep-last-updated-at
+                      name: lastUpdatedAt
+                      expression:
+                        jsonpath:
+                          expression: $[-1].SCORED_AT
+                  - setProperty:
+                      id: keep-last-id
+                      name: lastId
+                      expression:
+                        jsonpath:
+                          expression: $[-1].ERP_Id__c
+                  - setProperty:
+                      id: keep-count
+                      name: count
+                      expression:
+                        jsonpath:
+                          expression: $.length()
+                  - marshal:
+                      id: accounts-as-csv
+                      csv:
+                        header: ERP_Id__c,Churn_Risk__c,Lifetime_Value__c,Segment__c
+                        skipHeaderRecord: false
+                        recordSeparator: "\n"
+                  - to:
+                      id: to-bulk-upsert
+                      uri: direct:bulk-upsert
+                  - to:
+                      id: move-position
+                      uri: >-
+                        sql:update SYNC_STATE set WATERMARK = :#${exchangeProperty.lastUpdatedAt}, WATERMARK_ID = :#${exchangeProperty.lastId}
+                        where NAME = 'salesforce-scores'
+                  - log:
+                      id: log-synchronised
+                      loggingLevel: INFO
+                      message: '{"event":"scores.synchronised","job":"${exchangeProperty.jobId}","sent":${exchangeProperty.count},"processed":${exchangeProperty.processed},"failed":${exchangeProperty.failed},"upTo":"${exchangeProperty.lastUpdatedAt}"}'
+            otherwise:
+              id: otherwise-nothing
+              steps:
+                - log:
+                    id: log-nothing
+                    loggingLevel: DEBUG
+                    message: '{"event":"scores.unchanged"}'

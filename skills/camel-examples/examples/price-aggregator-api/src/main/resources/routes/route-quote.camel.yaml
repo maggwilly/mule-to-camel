@@ -1,0 +1,168 @@
+- route:
+    id: quote
+    description: Asks every supplier for its price at the same time, waits no longer than the timeout, and answers with the best available offer and the suppliers that did not answer in time.
+    from:
+      id: from-quote
+      uri: direct:quote
+      steps:
+        - choice:
+            id: is-the-sku-valid
+            when:
+              - id: when-sku-is-invalid
+                expression:
+                  simple:
+                    expression: ${header.sku} !regex '^[A-Z0-9-]{1,32}$'
+                steps:
+                  - setHeader:
+                      id: set-status-bad-request
+                      name: CamelHttpResponseCode
+                      expression:
+                        constant:
+                          expression: "400"
+                  - setBody:
+                      id: body-bad-request
+                      expression:
+                        constant:
+                          expression: '{"error":"sku.invalid"}'
+            otherwise:
+              id: otherwise-ask-suppliers
+              steps:
+                - multicast:
+                    id: ask-every-supplier
+                    description: The suppliers are asked in parallel; one that has not answered when the timeout falls is left out.
+                    parallelProcessing: true
+                    timeout: "{{suppliers.timeout}}"
+                    aggregationStrategy: "#class:org.apache.camel.processor.aggregate.GroupedBodyAggregationStrategy"
+                    steps:
+                      - pipeline:
+                          id: ask-northwind
+                          steps:
+                            - setProperty:
+                                id: supplier-northwind
+                                name: supplier
+                                expression:
+                                  constant:
+                                    expression: northwind
+                            - setProperty:
+                                id: url-northwind
+                                name: supplierUrl
+                                expression:
+                                  simple:
+                                    expression: "{{suppliers.northwind.url}}"
+                            - to:
+                                id: to-northwind
+                                uri: direct:ask-supplier
+                      - pipeline:
+                          id: ask-contoso
+                          steps:
+                            - setProperty:
+                                id: supplier-contoso
+                                name: supplier
+                                expression:
+                                  constant:
+                                    expression: contoso
+                            - setProperty:
+                                id: url-contoso
+                                name: supplierUrl
+                                expression:
+                                  simple:
+                                    expression: "{{suppliers.contoso.url}}"
+                            - to:
+                                id: to-contoso
+                                uri: direct:ask-supplier
+                      - pipeline:
+                          id: ask-fabrikam
+                          steps:
+                            - setProperty:
+                                id: supplier-fabrikam
+                                name: supplier
+                                expression:
+                                  constant:
+                                    expression: fabrikam
+                            - setProperty:
+                                id: url-fabrikam
+                                name: supplierUrl
+                                expression:
+                                  simple:
+                                    expression: "{{suppliers.fabrikam.url}}"
+                            - to:
+                                id: to-fabrikam
+                                uri: direct:ask-supplier
+                      - pipeline:
+                          id: ask-tailspin
+                          steps:
+                            - setProperty:
+                                id: supplier-tailspin
+                                name: supplier
+                                expression:
+                                  constant:
+                                    expression: tailspin
+                            - setProperty:
+                                id: url-tailspin
+                                name: supplierUrl
+                                expression:
+                                  simple:
+                                    expression: "{{suppliers.tailspin.url}}"
+                            - to:
+                                id: to-tailspin
+                                uri: direct:ask-supplier
+                - marshal:
+                    id: offers-as-json
+                    json:
+                      library: Jackson
+                - setProperty:
+                    id: expected-suppliers
+                    name: expectedSuppliers
+                    expression:
+                      simple:
+                        expression: "{{suppliers.names}}"
+                - setBody:
+                    id: offers-with-context
+                    expression:
+                      simple:
+                        expression: '{"sku":"${header.sku}","expected":"${exchangeProperty.expectedSuppliers}","offers":${body}}'
+                - to:
+                    id: pick-best-offer
+                    uri: jsonata:mapping/quote.jsonata
+                    parameters:
+                      inputType: JsonString
+                      outputType: JsonString
+                - choice:
+                    id: any-offer
+                    when:
+                      - id: when-an-offer
+                        expression:
+                          jsonpath:
+                            expression: $.best
+                            suppressExceptions: true
+                        steps:
+                          - setHeader:
+                              id: set-status-ok
+                              name: CamelHttpResponseCode
+                              expression:
+                                constant:
+                                  expression: "200"
+                    otherwise:
+                      id: otherwise-no-offer
+                      description: No supplier could sell it now. The answer still says who answered and who did not.
+                      steps:
+                        - setHeader:
+                            id: set-status-unavailable
+                            name: CamelHttpResponseCode
+                            expression:
+                              constant:
+                                expression: "503"
+                - log:
+                    id: log-quoted
+                    loggingLevel: INFO
+                    message: '{"event":"price.quoted","sku":"${header.sku}","status":${header.CamelHttpResponseCode},"quote":${body}}'
+        - removeHeaders:
+            id: drop-headers
+            pattern: "*"
+            excludePattern: CamelHttpResponseCode
+        - setHeader:
+            id: set-content-type
+            name: Content-Type
+            expression:
+              constant:
+                expression: application/json

@@ -1,0 +1,94 @@
+- route:
+    id: ensure-erp-customer
+    description: Finds the ERP customer of the CRM account, or creates it. Run again, it finds the customer created the first time.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-ensure-erp-customer
+      uri: direct:ensure-erp-customer
+      steps:
+        - setProperty:
+            id: find-method
+            name: httpMethod
+            expression:
+              constant:
+                expression: GET
+        - setProperty:
+            id: find-url
+            name: httpUrl
+            expression:
+              simple:
+                expression: "{{erp.url}}/customers"
+        - setProperty:
+            id: find-query
+            name: httpQuery
+            expression:
+              simple:
+                expression: crmAccountId=${exchangeProperty.accountId}
+        - setProperty:
+            id: find-token
+            name: httpToken
+            expression:
+              simple:
+                expression: "{{erp.token}}"
+        - setBody:
+            id: find-no-body
+            expression:
+              constant:
+                expression: ""
+        - to:
+            id: find-customer
+            uri: direct:http-call
+        - choice:
+            id: found-or-not
+            when:
+              - id: when-found
+                expression:
+                  jsonpath:
+                    expression: $.customers[0].id
+                    suppressExceptions: true
+                steps:
+                  - setProperty:
+                      id: keep-found-customer
+                      name: erpCustomerId
+                      expression:
+                        jsonpath:
+                          expression: $.customers[0].id
+            otherwise:
+              id: otherwise-create
+              steps:
+                - setProperty:
+                    id: create-method
+                    name: httpMethod
+                    expression:
+                      constant:
+                        expression: POST
+                - setProperty:
+                    id: create-url
+                    name: httpUrl
+                    expression:
+                      simple:
+                        expression: "{{erp.url}}/customers"
+                - setBody:
+                    id: create-body
+                    expression:
+                      jsonpath:
+                        expression: $.data
+                        source: exchangeProperty:event
+                - marshal:
+                    id: account-as-json
+                    json:
+                      library: Jackson
+                - setBody:
+                    id: customer-request
+                    expression:
+                      simple:
+                        expression: '{"crmAccountId":"${exchangeProperty.accountId}","account":${bodyAs(String)}}'
+                - to:
+                    id: create-customer
+                    uri: direct:http-call
+                - setProperty:
+                    id: keep-created-customer
+                    name: erpCustomerId
+                    expression:
+                      jsonpath:
+                        expression: $.id

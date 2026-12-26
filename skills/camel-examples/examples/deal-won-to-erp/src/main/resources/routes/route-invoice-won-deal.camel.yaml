@@ -1,0 +1,17 @@
+- route:
+    id: invoice-won-deal
+    description: The three steps of a won deal, in order.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-invoice-won-deal
+      uri: direct:invoice-won-deal
+      steps:
+        - to:
+            id: to-ensure-customer
+            uri: direct:ensure-erp-customer
+        - to:
+            id: to-create-invoice
+            uri: direct:create-erp-invoice
+        - to:
+            id: to-update-deal
+            uri: direct:write-invoice-on-deal

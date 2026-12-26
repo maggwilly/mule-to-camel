@@ -1,0 +1,9 @@
+- rest:
+    id: customers-api
+    path: /api/legacy-customers
+    get:
+      - id: get-legacy-customer
+        path: /{customerId}
+        produces: application/json
+        to:
+          uri: direct:get-legacy-customer

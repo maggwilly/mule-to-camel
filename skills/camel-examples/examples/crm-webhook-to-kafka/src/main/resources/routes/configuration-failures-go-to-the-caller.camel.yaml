@@ -1,0 +1,5 @@
+- routeConfiguration:
+    id: failures-go-to-the-caller
+    description: Publishing handles none of its errors, so that the receiving route sees a Kafka failure and answers 503.
+    errorHandler:
+      noErrorHandler: {}

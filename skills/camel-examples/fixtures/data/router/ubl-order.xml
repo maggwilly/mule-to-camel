@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Order xmlns="urn:oasis:names:specification:ubl:schema:xsd:Order-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:UBLVersionID>2.1</cbc:UBLVersionID>
+  <cbc:ID>PO-2026-5521</cbc:ID>
+  <cbc:IssueDate>2026-11-26</cbc:IssueDate>
+  <cac:BuyerCustomerParty><cac:Party><cbc:EndpointID schemeID="0088">3012345000010</cbc:EndpointID></cac:Party></cac:BuyerCustomerParty>
+  <cac:SellerSupplierParty><cac:Party><cbc:EndpointID schemeID="0088">3055555000019</cbc:EndpointID></cac:Party></cac:SellerSupplierParty>
+  <cac:OrderLine><cac:LineItem><cbc:ID>1</cbc:ID><cbc:Quantity unitCode="C62">4</cbc:Quantity><cac:Item><cbc:Name>Vanne DN50</cbc:Name></cac:Item></cac:LineItem></cac:OrderLine>
+</Order>

@@ -1,0 +1,15 @@
+- beans:
+    - name: ldapEnvironment
+      type: java.util.Hashtable
+      scriptLanguage: groovy
+      script: |
+        def environment = new Hashtable()
+        environment.put('java.naming.factory.initial', 'com.sun.jndi.ldap.LdapCtxFactory')
+        environment.put('java.naming.provider.url', '{{ldap.url}}')
+        environment.put('java.naming.security.authentication', 'simple')
+        environment.put('java.naming.security.principal', '{{ldap.bind-dn}}')
+        environment.put('java.naming.security.credentials', '{{ldap.bind-password}}')
+        environment.put('com.sun.jndi.ldap.connect.timeout', '{{ldap.connect-timeout}}')
+        environment.put('com.sun.jndi.ldap.read.timeout', '{{ldap.read-timeout}}')
+        environment.put('com.sun.jndi.ldap.connect.pool', 'true')
+        environment

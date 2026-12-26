@@ -1,0 +1,6 @@
+{
+  "name": "m2c",
+  "version": "0.2.0",
+  "description": "Migrates a MuleSoft 4 application to Apache Camel (Quarkus) and proves parity with one and the same Citrus suite.",
+  "license": "Apache-2.0"
+}

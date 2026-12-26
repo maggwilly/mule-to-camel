@@ -1,0 +1,151 @@
+- route:
+    id: receive-order
+    description: Maps the order of any known shop to the canonical order with the mapping of its source, checks the result against the canonical schema, and publishes it keyed by source and order.
+    routeConfigurationId: kafka-unavailable
+    from:
+      id: from-orders-webhooks
+      uri: direct:receive-order
+      steps:
+        - setProperty:
+            id: keep-source
+            name: source
+            expression:
+              simple:
+                expression: ${header.source}
+        - choice:
+            id: known-source
+            when:
+              - id: when-unknown-source
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.source} not in '{{hub.sources}}'
+                steps:
+                  - setHeader:
+                      id: status-404
+                      name: CamelHttpResponseCode
+                      expression:
+                        constant:
+                          expression: "404"
+                  - setHeader:
+                      id: content-type-404
+                      name: Content-Type
+                      expression:
+                        constant:
+                          expression: application/json
+                  - setBody:
+                      id: body-404
+                      expression:
+                        simple:
+                          expression: '{"error":"source.unknown","source":"${exchangeProperty.source}"}'
+                  - stop:
+                      id: stop-unknown-source
+        - convertBodyTo:
+            id: order-as-text
+            type: java.lang.String
+        - doTry:
+            id: try-map-and-check
+            steps:
+              - toD:
+                  id: map-with-source-mapping
+                  description: One JSONata file per source; adding a shop is adding its mapping and its name in hub.sources.
+                  uri: jsonata:mapping/${exchangeProperty.source}.jsonata
+                  parameters:
+                    inputType: JsonString
+                    outputType: JsonString
+              - to:
+                  id: check-canonical-order
+                  uri: json-validator:schema/canonical-order.schema.json
+            doCatch:
+              - id: catch-not-canonical
+                exception:
+                  - org.apache.camel.component.jsonvalidator.JsonValidationException
+                  - java.lang.Exception
+                steps:
+                  - setBody:
+                      id: reason-as-text
+                      expression:
+                        simple:
+                          expression: ${exception.message}
+                  - marshal:
+                      id: reason-as-json-string
+                      json:
+                        library: Jackson
+                  - removeHeaders:
+                      id: no-headers-422
+                      pattern: "*"
+                  - setHeader:
+                      id: status-422
+                      name: CamelHttpResponseCode
+                      expression:
+                        constant:
+                          expression: "422"
+                  - setHeader:
+                      id: content-type-422
+                      name: Content-Type
+                      expression:
+                        constant:
+                          expression: application/json
+                  - setBody:
+                      id: body-422
+                      expression:
+                        simple:
+                          expression: '{"error":"order.not_canonical","source":"${exchangeProperty.source}","detail":${body}}'
+                  - log:
+                      id: log-not-canonical
+                      loggingLevel: WARN
+                      message: '{"event":"order.not_canonical","source":"${exchangeProperty.source}"}'
+                  - stop:
+                      id: stop-not-canonical
+        - setProperty:
+            id: keep-order-id
+            name: orderId
+            expression:
+              jsonpath:
+                expression: $.orderId
+        - removeHeaders:
+            id: no-inbound-headers
+            pattern: "*"
+        - setHeader:
+            id: kafka-key
+            name: CamelKafkaKey
+            expression:
+              simple:
+                expression: ${exchangeProperty.orderId}
+        - setHeader:
+            id: source-header
+            name: x-order-source
+            expression:
+              simple:
+                expression: ${exchangeProperty.source}
+        - to:
+            id: to-canonical-orders
+            uri: kafka:{{kafka.topic}}
+            parameters:
+              brokers: "{{kafka.brokers}}"
+              maxBlockMs: "{{kafka.max-block-ms}}"
+              requestTimeoutMs: "{{kafka.request-timeout-ms}}"
+              deliveryTimeoutMs: "{{kafka.delivery-timeout-ms}}"
+        - log:
+            id: log-published
+            loggingLevel: INFO
+            message: '{"event":"order.published","orderId":"${exchangeProperty.orderId}","source":"${exchangeProperty.source}"}'
+        - removeHeaders:
+            id: no-kafka-headers
+            pattern: "*"
+        - setHeader:
+            id: status-202
+            name: CamelHttpResponseCode
+            expression:
+              constant:
+                expression: "202"
+        - setHeader:
+            id: content-type-202
+            name: Content-Type
+            expression:
+              constant:
+                expression: application/json
+        - setBody:
+            id: body-202
+            expression:
+              simple:
+                expression: '{"status":"accepted","orderId":"${exchangeProperty.orderId}"}'

@@ -1,0 +1,24 @@
+{
+  "name": "large-xml-feed-to-kafka",
+  "title": "Large XML Product Feed to Kafka",
+  "category": "XML and JSONata",
+  "type": "Route",
+  "generatePom": true,
+  "dependencies": [
+    "camel:opentelemetry2",
+    "camel:micrometer",
+    "mvn:io.quarkus:quarkus-micrometer-opentelemetry",
+    "mvn:io.quarkus:quarkus-logging-json",
+    "camel:observability-services",
+    "mvn:io.quarkus:quarkus-container-image-jib",
+    "camel:file",
+    "camel:stax",
+    "camel:jacksonxml",
+    "camel:jsonata",
+    "camel:jsonpath",
+    "camel:kafka"
+  ],
+  "defaultProperties": {
+    "quarkus.otel.metrics.enabled": "true"
+  }
+}

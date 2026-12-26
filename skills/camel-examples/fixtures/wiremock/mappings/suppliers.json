@@ -1,0 +1,33 @@
+{
+  "mappings": [
+    {
+      "request": { "method": "GET", "urlPathPattern": "/supplier-a/prices/[A-Z0-9-]+" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"sku\":\"{{request.pathSegments.[2]}}\",\"unitPrice\":12.5,\"currency\":\"EUR\",\"stock\":40}"
+      }
+    },
+    {
+      "request": { "method": "GET", "urlPathPattern": "/supplier-b/prices/[A-Z0-9-]+" },
+      "response": {
+        "status": 200,
+        "fixedDelayMilliseconds": 4000,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"item\":\"{{request.pathSegments.[2]}}\",\"price\":{\"amount\":11.9,\"currency\":\"EUR\"},\"available\":true}"
+      }
+    },
+    {
+      "request": { "method": "GET", "urlPathPattern": "/supplier-c/prices/[A-Z0-9-]+" },
+      "response": { "status": 500, "body": "internal error" }
+    },
+    {
+      "request": { "method": "GET", "urlPathPattern": "/supplier-d/prices/[A-Z0-9-]+" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"reference\":\"{{request.pathSegments.[2]}}\",\"netPrice\":13.1,\"currencyCode\":\"EUR\",\"inStock\":false}"
+      }
+    }
+  ]
+}

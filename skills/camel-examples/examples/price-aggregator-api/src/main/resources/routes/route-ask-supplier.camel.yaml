@@ -1,0 +1,72 @@
+- route:
+    id: ask-supplier
+    description: Asks one supplier and turns its answer, whatever its format, into an offer in the common format; a supplier that fails gives an offer marked unavailable rather than an error.
+    from:
+      id: from-ask-supplier
+      uri: direct:ask-supplier
+      steps:
+        - removeHeaders:
+            id: keep-only-the-sku
+            pattern: "*"
+            excludePattern: sku
+        - setHeader:
+            id: set-method-get
+            name: CamelHttpMethod
+            expression:
+              constant:
+                expression: GET
+        - setHeader:
+            id: set-accept-encoding
+            description: Asked for explicitly, or the HTTP client offers Brotli, which needs a native decoder the runtime may not have.
+            name: Accept-Encoding
+            expression:
+              constant:
+                expression: gzip
+        - doTry:
+            id: ask-or-mark-unavailable
+            steps:
+              - toD:
+                  id: get-price
+                  uri: ${exchangeProperty.supplierUrl}/prices/${header.sku}
+                  parameters:
+                    throwExceptionOnFailure: false
+              - convertBodyTo:
+                  id: read-answer
+                  type: java.lang.String
+              - choice:
+                  id: did-it-answer
+                  when:
+                    - id: when-priced
+                      expression:
+                        simple:
+                          expression: ${header.CamelHttpResponseCode} == 200
+                      steps:
+                        - toD:
+                            id: to-common-format
+                            uri: jsonata:mapping/supplier-${exchangeProperty.supplier}.jsonata
+                            parameters:
+                              inputType: JsonString
+                              outputType: JsonString
+                  otherwise:
+                    id: otherwise-refused
+                    steps:
+                      - setBody:
+                          id: offer-unavailable
+                          expression:
+                            simple:
+                              expression: '{"supplier":"${exchangeProperty.supplier}","status":"unavailable","httpStatus":${header.CamelHttpResponseCode}}'
+            doCatch:
+              - id: supplier-unreachable
+                exception:
+                  - java.io.IOException
+                steps:
+                  - setBody:
+                      id: offer-unreachable
+                      expression:
+                        simple:
+                          expression: '{"supplier":"${exchangeProperty.supplier}","status":"unreachable"}'
+        - unmarshal:
+            id: offer-as-map
+            json:
+              library: Jackson
+              unmarshalType: java.util.Map

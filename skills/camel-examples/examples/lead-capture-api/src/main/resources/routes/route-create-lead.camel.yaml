@@ -1,0 +1,22 @@
+- route:
+    id: create-lead
+    description: Records the lead in the CRM.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-create-lead
+      uri: direct:create-lead
+      steps:
+        - setProperty:
+            id: path-leads
+            name: crmPath
+            expression:
+              constant:
+                expression: /leads
+        - setBody:
+            id: lead-request
+            expression:
+              simple:
+                expression: ${exchangeProperty.lead}
+        - to:
+            id: post-to-crm
+            uri: direct:crm-call

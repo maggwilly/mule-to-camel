@@ -1,0 +1,14 @@
+- route:
+    id: record-sync-error
+    description: Keeps the contact that could not be sent, and why, for someone to look at and send again.
+    from:
+      id: from-record-sync-error
+      uri: direct:record-sync-error
+      steps:
+        - log:
+            id: log-failed
+            loggingLevel: WARN
+            message: '{"event":"contact.failed","externalId":"${exchangeProperty.externalId}","reason":"${exception.message}"}'
+        - to:
+            id: insert-sync-error
+            uri: sql:insert into sync_errors (external_id, reason, payload) values (:#${exchangeProperty.externalId}, :#${exception.message}, cast(:#${exchangeProperty.row} as jsonb))

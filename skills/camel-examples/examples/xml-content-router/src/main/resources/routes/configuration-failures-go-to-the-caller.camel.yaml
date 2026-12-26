@@ -1,0 +1,5 @@
+- routeConfiguration:
+    id: failures-go-to-the-caller
+    description: Setting a document aside handles none of its errors, so that a Kafka failure there is retried by the routing route like any other.
+    errorHandler:
+      noErrorHandler: {}

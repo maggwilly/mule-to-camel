@@ -1,0 +1,140 @@
+- route:
+    id: load-batch
+    description: Takes the records of Kafka by batches, stages the valid ones in Snowflake in one batch insert, merges them into the target table, then commits the offsets; a batch that cannot be loaded is read again from the same offsets.
+    routeConfigurationId: load-failures
+    from:
+      id: from-kafka-batches
+      uri: kafka:{{kafka.topic}}
+      parameters:
+        brokers: "{{kafka.brokers}}"
+        groupId: "{{kafka.group-id}}"
+        autoOffsetReset: earliest
+        batching: true
+        maxPollRecords: "{{batch.max-records}}"
+        batchingIntervalMs: "{{batch.interval-ms}}"
+        autoCommitEnable: false
+        allowManualCommit: true
+        breakOnFirstError: true
+      steps:
+        - setProperty:
+            id: keep-records
+            name: records
+            expression:
+              simple:
+                expression: ${body}
+        - setProperty:
+            id: keep-batch-id
+            name: batchId
+            expression:
+              simple:
+                expression: ${exchangeId}
+        - setProperty:
+            id: sort-records
+            name: sorted
+            description: Each record becomes a staging row, or a rejected record when its value is not JSON, which the MERGE could not parse.
+            expression:
+              groovy:
+                expression: |
+                  def slurper = new groovy.json.JsonSlurper()
+                  def batchId = exchange.getProperty('batchId')
+                  def rows = []
+                  def rejected = []
+                  body.each { record ->
+                    def message = record.message
+                    def payload = message.getBody(String)
+                    def row = [batch_id: batchId, topic: message.getHeader('CamelKafkaTopic'),
+                               kafka_partition: message.getHeader('CamelKafkaPartition'), kafka_offset: message.getHeader('CamelKafkaOffset'),
+                               record_key: message.getHeader('CamelKafkaKey')?.toString(), payload: payload]
+                    try { if (!(slurper.parseText(payload ?: '') instanceof Map)) throw new IllegalArgumentException('not a JSON object'); rows << row }
+                    catch (Exception e) { row.reason = 'value is not a JSON object: ' + (e.message?.readLines()?.find { it.trim() } ?: e.class.simpleName); rejected << row }
+                  }
+                  [rows: rows, rejected: rejected]
+        - setProperty:
+            id: keep-row-count
+            name: rowCount
+            expression:
+              groovy:
+                expression: exchange.getProperty('sorted').rows.size()
+        - choice:
+            id: any-rejected
+            when:
+              - id: when-rejected
+                expression:
+                  groovy:
+                    expression: exchange.getProperty('sorted').rejected.size() > 0
+                steps:
+                  - setBody:
+                      id: rejected-rows
+                      expression:
+                        groovy:
+                          expression: exchange.getProperty('sorted').rejected
+                  - split:
+                      id: one-rejected-record
+                      expression:
+                        simple:
+                          expression: ${body}
+                      steps:
+                        - to:
+                            id: to-reject-record
+                            uri: direct:reject-record
+        - choice:
+            id: any-row
+            when:
+              - id: when-rows
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.rowCount} > 0
+                steps:
+                  - setBody:
+                      id: staging-rows
+                      expression:
+                        groovy:
+                          expression: exchange.getProperty('sorted').rows
+                  - to:
+                      id: stage-rows
+                      description: One JDBC batch for the whole Kafka batch.
+                      uri: >-
+                        sql:insert into {{snowflake.staging-table}} (BATCH_ID, TOPIC, KAFKA_PARTITION, KAFKA_OFFSET, RECORD_KEY, PAYLOAD)
+                        values (:#batch_id, :#topic, :#kafka_partition, :#kafka_offset, :#record_key, :#payload)
+                      parameters:
+                        batch: true
+                  - to:
+                      id: merge-into-target
+                      description: The last version of each order in the batch wins; merging the same batch twice gives the same table.
+                      uri: >-
+                        sql:merge into {{snowflake.target-table}} t
+                        using (
+                          select parse_json(PAYLOAD) as DOC, RECORD_KEY, KAFKA_OFFSET from {{snowflake.staging-table}}
+                          where BATCH_ID = :#${exchangeProperty.batchId}
+                          qualify row_number() over (partition by coalesce(RECORD_KEY, DOC:orderId::string) order by KAFKA_OFFSET desc) = 1
+                        ) s
+                        on t.ORDER_ID = s.DOC:orderId::string
+                        when matched then update set
+                          SOURCE = s.DOC:source::string, ORDER_NUMBER = s.DOC:orderNumber::string, STATUS = s.DOC:status::string,
+                          CURRENCY = s.DOC:currency::string, GRAND_TOTAL = s.DOC:totals.grandTotal::number(14, 2),
+                          CUSTOMER_EMAIL = s.DOC:customer.email::string, CREATED_AT = s.DOC:createdAt::timestamp_tz,
+                          DOCUMENT = s.DOC, KAFKA_OFFSET = s.KAFKA_OFFSET, UPDATED_AT = current_timestamp()
+                        when not matched then insert
+                          (ORDER_ID, SOURCE, ORDER_NUMBER, STATUS, CURRENCY, GRAND_TOTAL, CUSTOMER_EMAIL, CREATED_AT, DOCUMENT, KAFKA_OFFSET, UPDATED_AT)
+                        values
+                          (s.DOC:orderId::string, s.DOC:source::string, s.DOC:orderNumber::string, s.DOC:status::string, s.DOC:currency::string,
+                           s.DOC:totals.grandTotal::number(14, 2), s.DOC:customer.email::string, s.DOC:createdAt::timestamp_tz, s.DOC,
+                           s.KAFKA_OFFSET, current_timestamp())
+                  - to:
+                      id: clear-staging
+                      uri: sql:delete from {{snowflake.staging-table}} where BATCH_ID = :#${exchangeProperty.batchId}
+        - setProperty:
+            id: commit-offsets
+            name: committed
+            description: Commits the offsets of the batch through the last record, once its rows are merged.
+            expression:
+              groovy:
+                expression: |
+                  def records = exchange.getProperty('records')
+                  def commit = records.last().message.getHeader('CamelKafkaManualCommit')
+                  commit.commit()
+                  true
+        - log:
+            id: log-loaded
+            loggingLevel: INFO
+            message: '{"event":"batch.loaded","batch":"${exchangeProperty.batchId}","rows":${exchangeProperty.rowCount}}'

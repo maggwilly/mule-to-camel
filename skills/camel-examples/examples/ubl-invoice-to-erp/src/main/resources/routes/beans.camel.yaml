@@ -1,0 +1,5 @@
+- beans:
+    - name: receivedInvoices
+      type: org.apache.camel.support.processor.idempotent.MemoryIdempotentRepository
+      properties:
+        cacheSize: 10000

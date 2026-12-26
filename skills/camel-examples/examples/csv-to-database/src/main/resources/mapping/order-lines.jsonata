@@ -1,0 +1,10 @@
+[
+  $.{
+    "orderId": orderId,
+    "customer": customer,
+    "sku": sku,
+    "quantity": $number(quantity),
+    "unitPrice": $number(unitPrice),
+    "amount": $round($number(quantity) * $number(unitPrice), 2)
+  }
+]

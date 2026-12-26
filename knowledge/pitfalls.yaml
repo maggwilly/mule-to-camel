@@ -1,0 +1,153 @@
+# Difficulties already met on the bench. One card = a recognisable symptom, its cause, its fix.
+#   match : regular expression searched in the logs    skill : where the fix is applied
+#   fixed : true when a script or a setting already handles it; false when an action remains
+- id: mulesoft-internal-maven-repository
+  match: 'my-maven-proxy-central|nexus-proxy\.repo\.local\.sfdc\.net'
+  cause: A POM published by MuleSoft points to an internal repository for org.everit.json.schema, a dependency of APIkit.
+  fix: Build with bench/mule-settings.xml, whose mirror targets MuleSoft's public repository.
+  skill: bench-env
+  fixed: true
+- id: java-version-not-declared
+  match: 'does not support the Java version\(s\) \[1\.8, 11\]|javaSpecificationVersions'
+  cause: Mule 4.9 requires Java 17 and mule-artifact.json does not declare it; 1.8 and 11 are then assumed.
+  fix: adapt.py adds javaSpecificationVersions [17] to the copy, from minMuleVersion 4.9.
+  skill: mule-ce-adapt
+  fixed: true
+- id: ee-transform-on-ce
+  match: 'mule-ee\.xsd|ee/core/current|Can.t resolve http://www\.mulesoft\.org/schema/mule/ee'
+  cause: The application contains an element of the Enterprise module, absent from Mule CE.
+  fix: Run adapt.py again and read ce-adaptations.json; an element without a rule is a blocker to deal with.
+  skill: mule-ce-adapt
+  fixed: true
+- id: enterprise-module
+  match: 'requires? (a )?(MULE_EE|Enterprise)|requiredProduct.{0,20}MULE_EE'
+  cause: A connector is reserved for Mule Enterprise.
+  fix: Replace the call with a simulated HTTP service if the protocol allows it, otherwise leave the application out of the CE batch.
+  skill: preflight
+  fixed: false
+- id: missing-property
+  match: 'Couldn.t find configuration property value for key|No resolver found.*property'
+  cause: A property expected at startup is not provided.
+  fix: inventory.py lists properties.undefined; provide it in the mule section of bench/bench.yaml.
+  skill: bench-env
+  fixed: false
+- id: stack-overflow-long-flow
+  match: 'StackOverflowError|MULE:CRITICAL'
+  cause: More than a hundred try blocks in a row in a single flow overflow Mule's stack.
+  fix: Split into short flows (30 blocks); in production, increase -Xss.
+  skill: dataweave-to-jsonata
+  fixed: true
+- id: logger-mixed-mime-types
+  match: 'java\.lang\.IllegalArgumentException.*(mime|MediaType)|Cannot coerce.*\bBinary\b.*String'
+  cause: Concatenating two values with different MIME types in a logger fails.
+  fix: Prefix the expression with output text/plain.
+  skill: mule-ce-adapt
+  fixed: false
+- id: broken-accents
+  match: 'Ã©|Ã¨|Ã |%C3%83%C2|�'
+  cause: The runtime or the tool reads UTF-8 with the system code page.
+  fix: file.encoding=UTF-8 is set in the images; never compare a run made outside these images.
+  skill: bench-env
+  fixed: true
+- id: number-format-depends-on-server
+  match: 'expected.{0,40}\d,\d{3}\.\d{2}|\d[  ]\d{3},\d{2}'
+  cause: DataWeave formats numbers according to the server language when the script does not set locale.
+  fix: The images set en-US. Check the language of the production server before freezing the baseline.
+  skill: bench-env
+  fixed: true
+- id: half-even-rounding
+  match: '\$round|amount.{0,40}differ'
+  cause: JSONata's $round rounds half to even, DataWeave rounds half up; floating point adds its own differences.
+  fix: Use $dwRound, $dwScale, $dwMul and $dwSum of M2cFunctions, which compute in BigDecimal.
+  skill: dataweave-to-jsonata
+  fixed: true
+- id: single-element-list
+  match: 'Expected.*(array|\[).*(object|but was)|not an array'
+  cause: JSONata returns the bare element when a filter or a projection keeps only one.
+  fix: Wrap the expression in square brackets, and test with zero, one and several elements.
+  skill: dataweave-to-jsonata
+  fixed: true
+- id: encodeurl-java
+  match: 'http%3A%2F%2F'
+  cause: $encodeUrl of the JSONata Java library 0.9.10 also encodes colons and slashes, contrary to the documentation.
+  fix: Use $dwUri.
+  skill: dataweave-to-jsonata
+  fixed: true
+- id: camel-http-raises-an-error
+  match: 'HttpOperationFailedException'
+  cause: The http component raises an error outside 200-299, whereas Mule follows its response-validator.
+  fix: Copy the range of success-status-code-validator into okStatusCodeRange.
+  skill: camel-project
+  fixed: false
+- id: external-xslt-sheet
+  match: 'accessExternalStylesheet|file:.*stylesheet.*(blocked|denied|not allowed)'
+  cause: Since Camel 4.22, xslt-saxon refuses by default a sheet read from disk.
+  fix: Put the sheet in the classpath.
+  skill: dataweave-to-jsonata
+  fixed: false
+- id: docker-stopped
+  match: 'Cannot connect to the Docker daemon|dockerDesktopLinuxEngine|open //\./pipe/docker'
+  cause: Docker Desktop is not running.
+  fix: Only bench/services.yaml needs it. Start it, or use a local database or queue and delete that file.
+  skill: bench-env
+  fixed: false
+- id: java-25-unknown-to-runtime
+  match: 'EnumConstantNotPresentException: org\.mule\.sdk\.api\.meta\.JavaVersion'
+  cause: A connector, often indirect (sockets 1.2.9 pulled in by HTTP), declares a Java version that this runtime does not know.
+  fix: build.py checks each module of the JAR, lowers the module that imposes it (HTTP 1.12.2 to 1.11.3) to its latest compatible version, and remembers it in knowledge/module-pins.json.
+  skill: mule-ce-adapt
+  fixed: true
+- id: citrus-java-21
+  match: 'cannot access org\.citrusframework|org/citrusframework/.*class file version 65'
+  cause: Citrus 5.2.1 classes are compiled for Java 21, even though the documentation announces Java 17.
+  fix: Build and run the tests with a JDK 21; Mule keeps its JDK 17. The m2c/maven image contains both.
+  skill: citrus-author
+  fixed: true
+- id: client-resends-on-503
+  match: 'Failed to receive message on endpoint: .HttpClient.'
+  cause: Apache HttpClient 5 resends by itself a request that gets 429 or 503; the application receives a ghost call that pollutes the next case.
+  fix: The Citrus launcher disables these retries. Check the same point for any HTTP client added to the bench or to Camel.
+  skill: citrus-author
+  fixed: true
+- id: content-type-charset
+  match: "header element 'Content-Type', expected"
+  cause: Mule adds "; charset=UTF-8" to the content type, other engines do not.
+  fix: The generator checks Content-Type only when the case specifies it.
+  skill: citrus-author
+  fixed: true
+- id: missing-camel-extension
+  match: 'No endpoint could be found for|NoSuchEndpointException|NoSuchLanguageException'
+  cause: The Camel Quarkus extension of the component or language is not in the POM.
+  fix: scaffold.py check compares each URI of the routes with the POM and names the extension to add.
+  skill: camel-project
+  fixed: true
+- id: jsonata-text-body-not-read
+  match: 'Cannot invoke "Object\.toString\(\)" because "n" is null|jsonata.{0,80}null'
+  cause: With inputType=Jackson, its default, the jsonata component does not parse a text or stream body; the expression sees an empty input, without an error.
+  fix: Set inputType=JsonString&outputType=JsonString on each jsonata URI; scaffold.py check verifies it.
+  skill: camel-project
+  fixed: true
+- id: field-absent-or-null
+  match: 'dataweave .*": null.*\n\s+jsonata'
+  cause: DataWeave writes null for a field absent from the input, JSONata omits the key.
+  fix: Put the $nn function at the top of the JSONata file, apply it to each optional field, and add a sample without that field to transformations.json.
+  skill: dataweave-to-jsonata
+  fixed: false
+- id: camel-http-double-call
+  match: 'never executed|Exhausted after delivery attempt: \d+ caught: java\.net\.SocketTimeoutException'
+  cause: Camel's http component resends by itself a request that gets 429 or 503, on top of the route's retries; the downstream system receives twice too many calls.
+  fix: camel.component.http.automaticRetriesDisabled=true, set in the base project and required by scaffold.py check.
+  skill: camel-project
+  fixed: true
+- id: caller-handler-silent
+  match: "DefaultErrorHandler.*Failed delivery for"
+  cause: A child route that handles or exhausts an error marks the exchange; the caller's handler no longer fires, unlike Mule.
+  fix: Set routeConfigurationId failures-go-to-the-caller (noErrorHandler) on sub-flows; around retries, capture with continued (not handled), then rethrow. See patterns.md.
+  skill: camel-project
+  fixed: false
+- id: freeze-without-coverage
+  match: 'coverage: not covered'
+  cause: A green suite can ignore branches; a first freeze went through with 29 obligations without a case.
+  fix: freeze.py lock checks the coverage itself. Link each case to its obligations (covers) or leave them out with a reason (waived).
+  skill: baseline-freeze
+  fixed: true

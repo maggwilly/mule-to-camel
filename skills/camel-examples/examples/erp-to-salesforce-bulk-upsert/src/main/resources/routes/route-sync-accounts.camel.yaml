@@ -1,0 +1,90 @@
+- route:
+    id: sync-accounts
+    description: On each run, reads the ERP accounts changed since the last position, upserts them in Salesforce in one Bulk API 2.0 job, records the rows Salesforce refused, then moves the position past the batch.
+    routeConfigurationId: sync-failures
+    from:
+      id: from-schedule
+      uri: quartz:erp/sync-accounts
+      parameters:
+        cron: "{{sync.cron}}"
+        stateful: true
+      steps:
+        - to:
+            id: read-position
+            uri: sql:select watermark, watermark_id from sync_state where name = 'salesforce-accounts'
+            parameters:
+              outputType: SelectOne
+        - setProperty:
+            id: keep-watermark
+            name: watermark
+            expression:
+              jsonpath:
+                expression: $.watermark
+        - setProperty:
+            id: keep-watermark-id
+            name: watermarkId
+            expression:
+              jsonpath:
+                expression: $.watermark_id
+        - to:
+            id: read-changed-accounts
+            description: Column aliases are the API names of the Salesforce fields; ordered and compared on (updated_at, erp_id) so that no account is skipped between two batches.
+            uri: >-
+              sql:select erp_id as "ERP_Id__c", name as "Name", vat_number as "VAT_Number__c",
+              street as "BillingStreet", city as "BillingCity", postal_code as "BillingPostalCode",
+              country as "BillingCountry", phone as "Phone", website as "Website", updated_at
+              from accounts
+              where (updated_at, erp_id) > (cast(:#${exchangeProperty.watermark} as timestamptz), :#${exchangeProperty.watermarkId})
+              order by updated_at, erp_id limit {{sync.batch-size}}
+        - choice:
+            id: anything-changed
+            when:
+              - id: when-changes
+                expression:
+                  jsonpath:
+                    expression: $[0].ERP_Id__c
+                    suppressExceptions: true
+                steps:
+                  - setProperty:
+                      id: keep-last-updated-at
+                      name: lastUpdatedAt
+                      expression:
+                        jsonpath:
+                          expression: $[-1].updated_at
+                  - setProperty:
+                      id: keep-last-id
+                      name: lastId
+                      expression:
+                        jsonpath:
+                          expression: $[-1].ERP_Id__c
+                  - setProperty:
+                      id: keep-count
+                      name: count
+                      expression:
+                        jsonpath:
+                          expression: $.length()
+                  - marshal:
+                      id: accounts-as-csv
+                      csv:
+                        header: ERP_Id__c,Name,VAT_Number__c,BillingStreet,BillingCity,BillingPostalCode,BillingCountry,Phone,Website
+                        skipHeaderRecord: false
+                        recordSeparator: "\n"
+                  - to:
+                      id: to-bulk-upsert
+                      uri: direct:bulk-upsert
+                  - to:
+                      id: move-position
+                      uri: >-
+                        sql:update sync_state set watermark = cast(:#${exchangeProperty.lastUpdatedAt} as timestamptz), watermark_id = :#${exchangeProperty.lastId}
+                        where name = 'salesforce-accounts'
+                  - log:
+                      id: log-synchronised
+                      loggingLevel: INFO
+                      message: '{"event":"accounts.synchronised","job":"${exchangeProperty.jobId}","sent":${exchangeProperty.count},"processed":${exchangeProperty.processed},"failed":${exchangeProperty.failed},"upTo":"${exchangeProperty.lastUpdatedAt}"}'
+            otherwise:
+              id: otherwise-nothing
+              steps:
+                - log:
+                    id: log-nothing
+                    loggingLevel: DEBUG
+                    message: '{"event":"accounts.unchanged"}'

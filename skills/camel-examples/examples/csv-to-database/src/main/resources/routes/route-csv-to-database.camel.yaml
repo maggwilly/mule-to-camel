@@ -1,0 +1,93 @@
+- route:
+    id: csv-to-database
+    description: Picks up each CSV order export, turns its rows into typed order lines and inserts them; a line the database refuses is set aside, a file that cannot be read is moved to .failed.
+    from:
+      id: from-csv-directory
+      uri: file:{{csv.input.dir}}
+      parameters:
+        include: '.*\.csv'
+        move: .done
+        moveFailed: .failed
+        readLock: changed
+        delay: "{{csv.poll.delay}}"
+      steps:
+        - log:
+            id: log-read
+            loggingLevel: INFO
+            message: '{"event":"csv.read","file":"${header.CamelFileName}"}'
+        - setProperty:
+            id: remember-file
+            name: sourceFile
+            expression:
+              simple:
+                expression: ${header.CamelFileName}
+        - unmarshal:
+            id: unmarshal-csv
+            description: Each row becomes a map keyed by the header line, every value a string.
+            csv:
+              useMaps: true
+        - marshal:
+            id: marshal-json
+            description: JSONata reads JSON, so the rows are written out as one.
+            json:
+              library: Jackson
+        - to:
+            id: rows-to-order-lines
+            description: Each row becomes an order line with numbers that are numbers, and its amount worked out. A value that is not a number fails the whole file before anything is inserted.
+            uri: jsonata:mapping/order-lines.jsonata
+            parameters:
+              inputType: JsonString
+              outputType: JsonString
+        - unmarshal:
+            id: read-order-lines
+            description: The order lines become a list of maps, the form the SQL component reads named parameters from.
+            json:
+              library: Jackson
+              unmarshalType: java.util.List
+        - split:
+            id: one-insert-per-line
+            expression:
+              simple:
+                expression: ${body}
+            steps:
+              - doTry:
+                  id: insert-or-set-aside
+                  steps:
+                    - to:
+                        id: insert-order-line
+                        uri: sql:insert into order_lines (order_id, customer, sku, quantity, unit_price, amount, source_file) values (:#orderId, :#customer, :#sku, :#quantity, :#unitPrice, :#amount, :#${exchangeProperty.sourceFile})
+                  doCatch:
+                    - id: line-refused-by-the-database
+                      exception:
+                        - org.springframework.dao.DataIntegrityViolationException
+                      steps:
+                        - marshal:
+                            id: line-as-json
+                            json:
+                              library: Jackson
+                        - log:
+                            id: log-rejected
+                            loggingLevel: WARN
+                            message: '{"event":"csv.line_rejected","file":"${exchangeProperty.sourceFile}","line":${body}}'
+                        - transform:
+                            id: line-as-json-lines
+                            expression:
+                              simple:
+                                expression: "${body}\n"
+                                trim: false
+                        - to:
+                            id: append-to-rejected-file
+                            uri: file:{{csv.rejected.dir}}
+                            parameters:
+                              fileName: ${exchangeProperty.sourceFile}.rejected.jsonl
+                              fileExist: Append
+              - filter:
+                  id: after-the-last-line
+                  expression:
+                    simple:
+                      expression: ${exchangeProperty.CamelSplitComplete} == true
+                  steps:
+                    - log:
+                        id: log-loaded
+                        loggingLevel: INFO
+                        message: '{"event":"csv.loaded","file":"${exchangeProperty.sourceFile}","lines":${exchangeProperty.CamelSplitSize}}'

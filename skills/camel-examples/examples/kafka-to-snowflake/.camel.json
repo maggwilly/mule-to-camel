@@ -1,0 +1,23 @@
+{
+  "name": "kafka-to-snowflake",
+  "title": "Kafka Events to Snowflake, Micro-Batches",
+  "category": "Data warehouse",
+  "type": "Route",
+  "generatePom": true,
+  "dependencies": [
+    "camel:opentelemetry2",
+    "camel:micrometer",
+    "mvn:io.quarkus:quarkus-micrometer-opentelemetry",
+    "mvn:io.quarkus:quarkus-logging-json",
+    "camel:observability-services",
+    "mvn:io.quarkus:quarkus-container-image-jib",
+    "camel:kafka",
+    "camel:sql",
+    "camel:groovy",
+    "mvn:io.quarkus:quarkus-agroal",
+    "mvn:net.snowflake:snowflake-jdbc:3.28.0"
+  ],
+  "defaultProperties": {
+    "quarkus.otel.metrics.enabled": "true"
+  }
+}

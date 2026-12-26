@@ -1,0 +1,33 @@
+- route:
+    id: search-results-to-json
+    description: Turns the LDAP search results into a JSON array, one object per entry with its DN and attributes, a list for multi-valued ones; the uid of a manager DN is read out on the way.
+    from:
+      id: from-search-results
+      uri: direct:search-results-to-json
+      steps:
+        - setBody:
+            id: results-as-maps
+            expression:
+              groovy:
+                expression: |
+                  body.collect { result ->
+                    def entry = [dn: result.nameInNamespace]
+                    def attributes = result.attributes.all
+                    while (attributes.hasMore()) {
+                      def attribute = attributes.next()
+                      def values = []
+                      def each = attribute.all
+                      while (each.hasMore()) values << each.next().toString()
+                      entry[attribute.ID] = values.size() == 1 ? values[0] : values
+                    }
+                    def manager = entry.manager instanceof String ? (entry.manager =~ /^uid=([^,]+),/) : null
+                    if (manager != null && manager.find()) entry.managerUid = manager.group(1)
+                    entry
+                  }
+        - marshal:
+            id: maps-as-json
+            json:
+              library: Jackson
+        - convertBodyTo:
+            id: json-as-text
+            type: java.lang.String

@@ -1,0 +1,5 @@
+- routeConfiguration:
+    id: failures-go-to-the-caller
+    description: The job steps handle none of their errors, so that the scheduled run sees a failure and keeps its position.
+    errorHandler:
+      noErrorHandler: {}

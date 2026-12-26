@@ -1,0 +1,31 @@
+- route:
+    id: capture-changes
+    description: Reads every insert, update and delete of the chosen tables from the PostgreSQL write-ahead log, and publishes each as an event on the topic of its table.
+    from:
+      id: from-postgres-log
+      uri: debezium-postgres:{{cdc.name}}
+      parameters:
+        databaseHostname: "{{cdc.database.host}}"
+        databasePort: "{{cdc.database.port}}"
+        databaseDbname: "{{cdc.database.name}}"
+        databaseUser: "{{cdc.database.user}}"
+        databasePassword: RAW({{cdc.database.password}})
+        topicPrefix: "{{cdc.topic-prefix}}"
+        tableIncludeList: "{{cdc.tables}}"
+        pluginName: pgoutput
+        slotName: "{{cdc.slot}}"
+        publicationName: "{{cdc.publication}}"
+        publicationAutocreateMode: filtered
+        snapshotMode: "{{cdc.snapshot-mode}}"
+        offsetStorageFileName: "{{cdc.offset-file}}"
+      steps:
+        - filter:
+            id: changes-only
+            description: Heartbeats and tombstones carry no operation and are not published.
+            expression:
+              simple:
+                expression: ${header.CamelDebeziumOperation} != null
+            steps:
+              - to:
+                  id: to-change-event
+                  uri: direct:change-event

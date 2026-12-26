@@ -1,0 +1,94 @@
+- route:
+    id: upsert-contact
+    description: Creates or updates one contact in the CRM, by its id in the customer database, so that sending it twice changes nothing.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-upsert-contact
+      uri: direct:upsert-contact
+      steps:
+        - setProperty:
+            id: keep-external-id
+            name: externalId
+            expression:
+              jsonpath:
+                expression: $.external_id
+        - marshal:
+            id: row-as-json
+            json:
+              library: Jackson
+        - setProperty:
+            id: keep-row
+            name: row
+            expression:
+              simple:
+                expression: ${bodyAs(String)}
+        - to:
+            id: to-crm-contact
+            uri: jsonata:mapping/crm-contact.jsonata
+            parameters:
+              inputType: JsonString
+              outputType: JsonString
+        - removeHeaders:
+            id: drop-headers
+            pattern: "*"
+        - setHeader:
+            id: method-put
+            name: CamelHttpMethod
+            expression:
+              constant:
+                expression: PUT
+        - setHeader:
+            id: content-type
+            name: Content-Type
+            expression:
+              constant:
+                expression: application/json
+        - setHeader:
+            id: authorization
+            name: Authorization
+            expression:
+              simple:
+                expression: Bearer {{crm.token}}
+        - setHeader:
+            id: accept-encoding
+            description: Asked for explicitly, or the HTTP client offers Brotli, which needs a native decoder the runtime may not have.
+            name: Accept-Encoding
+            expression:
+              constant:
+                expression: gzip
+        - toD:
+            id: put-contact
+            uri: "{{crm.url}}/contacts/external/${exchangeProperty.externalId}"
+            parameters:
+              throwExceptionOnFailure: false
+        - choice:
+            id: crm-status
+            when:
+              - id: when-busy
+                expression:
+                  simple:
+                    expression: ${header.CamelHttpResponseCode} == 429 || ${header.CamelHttpResponseCode} >= 500
+                steps:
+                  - throwException:
+                      id: crm-busy
+                      exceptionType: java.lang.IllegalStateException
+                      message: CRM answered HTTP ${header.CamelHttpResponseCode}
+              - id: when-refused
+                expression:
+                  simple:
+                    expression: ${header.CamelHttpResponseCode} >= 400
+                steps:
+                  - convertBodyTo:
+                      id: read-refusal
+                      type: java.lang.String
+                  - throwException:
+                      id: crm-refused
+                      exceptionType: java.lang.IllegalArgumentException
+                      message: CRM refused with HTTP ${header.CamelHttpResponseCode} ${body}
+            otherwise:
+              id: otherwise-done
+              steps:
+                - log:
+                    id: log-upserted
+                    loggingLevel: INFO
+                    message: '{"event":"contact.upserted","externalId":"${exchangeProperty.externalId}"}'

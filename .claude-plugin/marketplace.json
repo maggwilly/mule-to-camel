@@ -1,0 +1,8 @@
+{
+  "name": "m2c",
+  "description": "Mule to Camel migration bench",
+  "owner": { "name": "m2c maintainers" },
+  "plugins": [
+    { "name": "m2c", "source": "./", "description": "Migrates MuleSoft 4 applications to Apache Camel (Quarkus) and proves parity with one and the same Citrus suite." }
+  ]
+}

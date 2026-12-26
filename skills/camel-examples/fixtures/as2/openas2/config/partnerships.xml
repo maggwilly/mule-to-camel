@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<partnerships>
+    <partner as2_id="PartnerA_OID" email="as2@partnera.example" name="PartnerA" x509_alias="partnera"/>
+    <partner as2_id="CAMELX_OID" email="as2@camelx.example" name="CamelX" x509_alias="camelx"/>
+
+    <partnership name="PartnerA-to-CamelX">
+        <sender name="PartnerA"/>
+        <receiver name="CamelX"/>
+        <pollerConfig enabled="true" mimetype="application/EDIFACT"/>
+        <attribute name="protocol" value="as2"/>
+        <attribute name="content_transfer_encoding" value="binary"/>
+        <attribute name="subject" value="EDI $attributes.filename$ from PartnerA"/>
+        <attribute name="as2_url" value="http://host.docker.internal:18490/as2"/>
+        <attribute name="as2_mdn_to" value="as2@partnera.example"/>
+        <attribute name="as2_mdn_options" value="signed-receipt-protocol=optional, pkcs7-signature; signed-receipt-micalg=optional, $attribute.sign$"/>
+        <attribute name="encrypt" value="AES128"/>
+        <attribute name="sign" value="SHA-256"/>
+        <attribute name="resend_max_retries" value="2"/>
+        <attribute name="prevent_canonicalization_for_mic" value="false"/>
+        <attribute name="rename_digest_to_old_name" value="false"/>
+        <attribute name="remove_cms_algorithm_protection_attrib" value="false"/>
+    </partnership>
+
+    <partnership name="CamelX-to-PartnerA">
+        <sender name="CamelX"/>
+        <receiver name="PartnerA"/>
+        <pollerConfig enabled="false"/>
+        <attribute name="protocol" value="as2"/>
+        <attribute name="as2_mdn_options" value="signed-receipt-protocol=optional, pkcs7-signature; signed-receipt-micalg=optional, sha-256"/>
+        <attribute name="encrypt" value="AES128"/>
+        <attribute name="sign" value="SHA-256"/>
+        <attribute name="prevent_canonicalization_for_mic" value="false"/>
+        <attribute name="rename_digest_to_old_name" value="false"/>
+        <attribute name="remove_cms_algorithm_protection_attrib" value="false"/>
+    </partnership>
+</partnerships>

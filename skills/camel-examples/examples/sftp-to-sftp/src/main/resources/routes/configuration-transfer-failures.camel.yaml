@@ -1,0 +1,22 @@
+- routeConfiguration:
+    id: transfer-failures
+    description: A transfer that keeps failing is retried with an exponential back-off; the source file is then moved to .failed on the source server, where it can be put back once the cause is fixed.
+    onException:
+      - onException:
+          id: on-transfer-failure
+          exception:
+            - java.lang.Exception
+          redeliveryPolicy:
+            maximumRedeliveries: "{{transfer.max-redeliveries}}"
+            redeliveryDelay: "{{transfer.redelivery-delay}}"
+            useExponentialBackOff: true
+            backOffMultiplier: "2"
+            retryAttemptedLogLevel: WARN
+          handled:
+            constant:
+              expression: "false"
+          steps:
+            - log:
+                id: log-transfer-failed
+                loggingLevel: ERROR
+                message: '{"event":"file.failed","file":"${exchangeProperty.fileName}","reason":"${exception.message}"}'

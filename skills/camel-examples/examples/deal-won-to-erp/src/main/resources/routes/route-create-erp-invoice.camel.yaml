@@ -1,0 +1,56 @@
+- route:
+    id: create-erp-invoice
+    description: Creates the invoice of the deal. The deal id is sent as the Idempotency-Key, so that a deal retried after a later failure is not invoiced twice.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-create-erp-invoice
+      uri: direct:create-erp-invoice
+      steps:
+        - setBody:
+            id: deal-data
+            expression:
+              jsonpath:
+                expression: $.data
+                source: exchangeProperty:event
+        - marshal:
+            id: deal-as-json
+            json:
+              library: Jackson
+        - setBody:
+            id: deal-with-customer
+            expression:
+              simple:
+                expression: '{"erpCustomerId":"${exchangeProperty.erpCustomerId}","deal":${bodyAs(String)}}'
+        - to:
+            id: to-invoice-request
+            uri: jsonata:mapping/invoice.jsonata
+            parameters:
+              inputType: JsonString
+              outputType: JsonString
+        - setProperty:
+            id: invoice-method
+            name: httpMethod
+            expression:
+              constant:
+                expression: POST
+        - setProperty:
+            id: invoice-url
+            name: httpUrl
+            expression:
+              simple:
+                expression: "{{erp.url}}/invoices"
+        - setProperty:
+            id: invoice-key
+            name: idempotencyKey
+            expression:
+              simple:
+                expression: ${exchangeProperty.dealId}
+        - to:
+            id: create-invoice
+            uri: direct:http-call
+        - setProperty:
+            id: keep-invoice-number
+            name: invoiceNumber
+            expression:
+              jsonpath:
+                expression: $.invoiceNumber

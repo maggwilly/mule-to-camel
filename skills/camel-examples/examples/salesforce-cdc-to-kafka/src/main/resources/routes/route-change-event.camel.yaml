@@ -1,0 +1,97 @@
+- route:
+    id: change-event
+    description: Turns one change event into one record per changed Salesforce record, published to the topic of its object and keyed by the record id, then keeps the replay id of the event so that a restart resumes after it.
+    routeConfigurationId: change-failures
+    from:
+      id: from-change-event
+      uri: direct:change-event
+      steps:
+        - setProperty:
+            id: keep-replay-id
+            name: replayId
+            expression:
+              simple:
+                expression: ${header.CamelSalesforcePubSubReplayId}
+        - setProperty:
+            id: keep-topic-prefix
+            name: topicPrefix
+            expression:
+              constant:
+                expression: "{{kafka.topic-prefix}}"
+        - to:
+            id: to-records
+            description: A change event may carry several records changed by the same transaction; each becomes its own record.
+            uri: jsonata:mapping/change-event.jsonata
+            parameters:
+              inputType: JsonString
+              outputType: JsonString
+        - split:
+            id: one-record-at-a-time
+            expression:
+              jsonpath:
+                expression: $[*]
+            steps:
+              - setProperty:
+                  id: keep-object
+                  name: object
+                  expression:
+                    jsonpath:
+                      expression: $.object
+              - setProperty:
+                  id: keep-record-id
+                  name: recordId
+                  expression:
+                    jsonpath:
+                      expression: $.recordId
+              - setProperty:
+                  id: keep-operation
+                  name: operation
+                  expression:
+                    jsonpath:
+                      expression: $.operation
+              - setProperty:
+                  id: keep-topic
+                  name: topic
+                  expression:
+                    simple:
+                      expression: ${exchangeProperty.topicPrefix}.${exchangeProperty.object}
+              - marshal:
+                  id: record-as-json
+                  json:
+                    library: Jackson
+              - removeHeaders:
+                  id: no-headers
+                  pattern: "*"
+              - setHeader:
+                  id: kafka-key
+                  name: CamelKafkaKey
+                  expression:
+                    simple:
+                      expression: ${exchangeProperty.recordId}
+              - setHeader:
+                  id: replay-id-header
+                  name: sf-replay-id
+                  expression:
+                    simple:
+                      expression: ${exchangeProperty.replayId}
+              - setHeader:
+                  id: operation-header
+                  name: sf-change-type
+                  expression:
+                    simple:
+                      expression: ${exchangeProperty.operation}
+              - toD:
+                  id: to-object-topic
+                  uri: kafka:${exchangeProperty.topic}
+                  parameters:
+                    brokers: "{{kafka.brokers}}"
+                    maxBlockMs: "{{kafka.max-block-ms}}"
+                    requestTimeoutMs: "{{kafka.request-timeout-ms}}"
+                    deliveryTimeoutMs: "{{kafka.delivery-timeout-ms}}"
+              - log:
+                  id: log-published
+                  loggingLevel: INFO
+                  message: '{"event":"change.published","object":"${exchangeProperty.object}","recordId":"${exchangeProperty.recordId}","operation":"${exchangeProperty.operation}"}'
+        - to:
+            id: to-keep-position
+            uri: direct:keep-position

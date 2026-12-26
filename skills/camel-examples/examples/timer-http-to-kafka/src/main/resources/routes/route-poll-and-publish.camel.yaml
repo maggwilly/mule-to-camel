@@ -1,0 +1,113 @@
+- route:
+    id: poll-and-publish
+    description: Every minute, reads the source system over HTTPS, logs what it answered, and publishes each item it has not published yet to the topic of its state.
+    routeConfigurationId: poll-failures
+    from:
+      id: from-timer
+      uri: timer
+      parameters:
+        timerName: poll-source
+        period: "{{poll.period}}"
+        delay: "{{poll.delay}}"
+      steps:
+        - setBody:
+            id: describe-the-poll
+            description: What reaches the error topic when the source cannot be read.
+            expression:
+              simple:
+                expression: '{"event":"poll.failed","source":"{{source.api.url}}","at":"${date:now:yyyy-MM-dd''T''HH:mm:ssXXX}"}'
+        - setHeader:
+            id: set-method-get
+            name: CamelHttpMethod
+            expression:
+              constant:
+                expression: GET
+        - setHeader:
+            id: set-accept
+            name: Accept
+            expression:
+              constant:
+                expression: application/json
+        - setHeader:
+            id: set-accept-encoding
+            description: Asked for explicitly, or the HTTP client offers Brotli, which needs a native decoder the runtime may not have.
+            name: Accept-Encoding
+            expression:
+              constant:
+                expression: gzip
+        - to:
+            id: read-source-system
+            uri: "{{source.api.url}}"
+        - convertBodyTo:
+            id: read-answer
+            type: java.lang.String
+        - log:
+            id: log-polled
+            loggingLevel: INFO
+            message: '{"event":"source.polled","status":${header.CamelHttpResponseCode}}'
+        - removeHeaders:
+            id: drop-http-headers
+            description: The source system's HTTP headers are not carried into the Kafka records.
+            pattern: "*"
+        - split:
+            id: one-record-per-item
+            expression:
+              jsonpath:
+                expression: $[*]
+            steps:
+              - idempotentConsumer:
+                  id: publish-each-item-once
+                  description: An item already published is skipped. The memory is lost on restart, and holds the last 1000 ids.
+                  idempotentRepository: publishedTodos
+                  expression:
+                    jsonpath:
+                      expression: $.id
+                  steps:
+                    - setProperty:
+                        id: keep-item-id
+                        name: itemId
+                        expression:
+                          jsonpath:
+                            expression: $.id
+                    - setHeader:
+                        id: set-record-key
+                        name: CamelKafkaKey
+                        expression:
+                          simple:
+                            expression: ${exchangeProperty.itemId}
+                    - choice:
+                        id: by-state
+                        when:
+                          - id: when-completed
+                            expression:
+                              jsonpath:
+                                expression: $.completed
+                            steps:
+                              - setProperty:
+                                  id: topic-completed
+                                  name: topic
+                                  expression:
+                                    simple:
+                                      expression: "{{kafka.topic.completed}}"
+                        otherwise:
+                          id: otherwise-open
+                          steps:
+                            - setProperty:
+                                id: topic-open
+                                name: topic
+                                expression:
+                                  simple:
+                                    expression: "{{kafka.topic.open}}"
+                    - marshal:
+                        id: item-as-json
+                        json:
+                          library: Jackson
+                    - toD:
+                        id: publish-item
+                        uri: kafka:${exchangeProperty.topic}
+                        parameters:
+                          brokers: "{{kafka.brokers}}"
+                    - log:
+                        id: log-published
+                        loggingLevel: INFO
+                        message: '{"event":"item.published","topic":"${exchangeProperty.topic}","key":"${exchangeProperty.itemId}"}'

@@ -1,0 +1,26 @@
+- beans:
+    - name: ldapConnection
+      type: org.apache.directory.ldap.client.api.LdapConnection
+      scriptLanguage: groovy
+      script: |
+        def config = new org.apache.directory.ldap.client.api.LdapConnectionConfig()
+        config.ldapHost = '{{ldap.host}}'
+        config.ldapPort = '{{ldap.port}}' as int
+        config.useSsl = '{{ldap.use-ssl}}'.toBoolean()
+        config.name = '{{ldap.bind-dn}}'
+        config.credentials = '{{ldap.bind-password}}'
+        config.timeout = '{{ldap.timeout}}' as long
+        new org.apache.directory.ldap.client.api.LdapNetworkConnection(config)
+    - name: ldapEnvironment
+      type: java.util.Hashtable
+      scriptLanguage: groovy
+      script: |
+        def environment = new Hashtable()
+        environment.put('java.naming.factory.initial', 'com.sun.jndi.ldap.LdapCtxFactory')
+        environment.put('java.naming.provider.url', ('{{ldap.use-ssl}}' == 'true' ? 'ldaps://' : 'ldap://') + '{{ldap.host}}:{{ldap.port}}')
+        environment.put('java.naming.security.authentication', 'simple')
+        environment.put('java.naming.security.principal', '{{ldap.bind-dn}}')
+        environment.put('java.naming.security.credentials', '{{ldap.bind-password}}')
+        environment.put('com.sun.jndi.ldap.connect.timeout', '{{ldap.timeout}}')
+        environment.put('com.sun.jndi.ldap.read.timeout', '{{ldap.timeout}}')
+        environment

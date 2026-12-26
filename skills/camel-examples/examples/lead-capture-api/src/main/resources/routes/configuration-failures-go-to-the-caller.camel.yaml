@@ -1,0 +1,5 @@
+- routeConfiguration:
+    id: failures-go-to-the-caller
+    description: The CRM calls handle none of their errors, so that the lead route retries each call as a whole.
+    errorHandler:
+      noErrorHandler: {}

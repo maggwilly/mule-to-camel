@@ -1,0 +1,4 @@
+- rest:
+    id: orders-api
+    openApi:
+      specification: api/orders-api.yaml

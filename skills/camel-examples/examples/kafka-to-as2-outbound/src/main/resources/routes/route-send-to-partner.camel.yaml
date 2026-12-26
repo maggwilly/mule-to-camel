@@ -1,0 +1,34 @@
+- route:
+    id: send-to-partner
+    description: Sends each interchange of the outbound topic to the trading partner over AS2, signed and encrypted, and checks the signed MDN it answers with; a partner that refuses the message gets it parked, a partner that cannot be reached gets it again later.
+    routeConfigurationId: outbound-failures
+    from:
+      id: from-outbound-topic
+      uri: kafka:{{kafka.topic.outbound}}
+      parameters:
+        brokers: "{{kafka.brokers}}"
+        groupId: "{{kafka.group-id}}"
+        autoOffsetReset: earliest
+      steps:
+        - convertBodyTo:
+            id: interchange-as-text
+            type: java.lang.String
+        - setProperty:
+            id: keep-interchange
+            name: interchange
+            expression:
+              simple:
+                expression: ${body}
+        - setProperty:
+            id: keep-interchange-key
+            name: interchangeKey
+            expression:
+              simple:
+                expression: ${header.CamelKafkaKey}
+        - to:
+            id: to-send-as2
+            uri: direct:send-as2
+        - log:
+            id: log-delivered
+            loggingLevel: INFO
+            message: '{"event":"interchange.delivered","partner":"{{partner.as2-id}}","key":"${exchangeProperty.interchangeKey}","disposition":"${exchangeProperty.disposition}"}'

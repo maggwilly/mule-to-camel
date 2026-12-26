@@ -1,0 +1,33 @@
+- route:
+    id: park-event
+    description: Puts an HR event that could not be applied on the parked topic, as it came, with the reason and the LDIF that was tried, for the identity team to look at.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-park-event
+      uri: direct:park-event
+      steps:
+        - removeHeaders:
+            id: no-headers
+            pattern: "*"
+        - setHeader:
+            id: parking-reason
+            name: x-parking-reason
+            expression:
+              simple:
+                expression: ${exception.message}
+        - setHeader:
+            id: parking-uid
+            name: x-uid
+            expression:
+              simple:
+                expression: ${exchangeProperty.uid}
+        - setBody:
+            id: event-as-received
+            expression:
+              simple:
+                expression: ${exchangeProperty.received}
+        - to:
+            id: to-parked-topic
+            uri: kafka:{{kafka.topic.parked}}
+            parameters:
+              brokers: "{{kafka.brokers}}"

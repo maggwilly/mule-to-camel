@@ -1,0 +1,5 @@
+- routeConfiguration:
+    id: failures-go-to-the-caller
+    description: Delivering the file handles none of its errors, so that the batch route retries the delivery and keeps the file when it cannot.
+    errorHandler:
+      noErrorHandler: {}

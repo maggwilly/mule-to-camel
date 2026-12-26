@@ -1,0 +1,36 @@
+(
+  $e := event;
+  $dn := "uid=" & $e.uid & "," & bases.people;
+  $managerDn := $e.managerUid ? "uid=" & $e.managerUid & "," & bases.people : undefined;
+  $replaceAttribute := function($attribute, $value) { $value ? ["replace: " & $attribute, $attribute & ": " & $value, "-"] : [] };
+  $records :=
+    $e.eventType = "joiner" ? [
+      $join([
+        "dn: " & $dn,
+        "changetype: add",
+        "objectClass: inetOrgPerson",
+        "uid: " & $e.uid,
+        "cn: " & $e.firstName & " " & $e.lastName,
+        "givenName: " & $e.firstName,
+        "sn: " & $e.lastName,
+        "mail: " & $e.email,
+        "employeeNumber: " & $e.employeeId,
+        $e.title ? "title: " & $e.title : undefined,
+        $e.department ? "departmentNumber: " & $e.department : undefined,
+        $managerDn ? "manager: " & $managerDn : undefined
+      ], "\n")
+    ] :
+    $e.eventType = "mover" ? [
+      $join($append(["dn: " & $dn, "changetype: modify"],
+        $append($replaceAttribute("title", $e.title), $append($replaceAttribute("departmentNumber", $e.department), $replaceAttribute("manager", $managerDn)))), "\n")
+    ] :
+    $append(
+      [groups.(
+        members > 1
+          ? $join(["dn: " & dn, "changetype: modify", "delete: member", "member: " & $dn, "-"], "\n")
+          : $join(["dn: " & dn, "changetype: modify", "replace: member", "member: " & $$.placeholderMember, "-"], "\n")
+      )],
+      [$join(["dn: " & $dn, "changetype: moddn", "newrdn: uid=" & $e.uid, "deleteoldrdn: 1", "newsuperior: " & bases.formerPeople], "\n")]
+    );
+  "version: 1\n\n" & $join($records, "\n\n") & "\n"
+)

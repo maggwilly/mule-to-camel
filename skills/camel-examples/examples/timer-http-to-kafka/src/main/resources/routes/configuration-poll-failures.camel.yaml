@@ -1,0 +1,14 @@
+- routeConfiguration:
+    id: poll-failures
+    description: A poll that keeps failing, or an item that cannot be published, ends on the error topic with what was being done, after retries with an exponential back-off.
+    errorHandler:
+      deadLetterChannel:
+        deadLetterUri: kafka:{{kafka.error-topic}}?brokers={{kafka.brokers}}
+        deadLetterHandleNewException: true
+        redeliveryPolicy:
+          maximumRedeliveries: "{{poll.max-redeliveries}}"
+          redeliveryDelay: "{{poll.redelivery-delay}}"
+          useExponentialBackOff: true
+          backOffMultiplier: "2"
+          retryAttemptedLogLevel: WARN
+          retriesExhaustedLogLevel: ERROR

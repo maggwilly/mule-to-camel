@@ -1,0 +1,28 @@
+{
+  "mappings": [
+    {
+      "priority": 1,
+      "request": { "method": "GET", "urlPath": "/erp/v1/customers", "queryParameters": { "crmAccountId": { "equalTo": "ACC-EXISTING" } } },
+      "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": "{\"customers\":[{\"id\":\"ERP-100\",\"crmAccountId\":\"ACC-EXISTING\"}]}" }
+    },
+    {
+      "priority": 5,
+      "request": { "method": "GET", "urlPath": "/erp/v1/customers" },
+      "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": "{\"customers\":[]}" }
+    },
+    {
+      "request": { "method": "POST", "url": "/erp/v1/customers" },
+      "response": { "status": 201, "headers": { "Content-Type": "application/json" }, "body": "{\"id\":\"ERP-{{randomValue length=4 type='NUMERIC'}}\"}" }
+    },
+    {
+      "priority": 1,
+      "request": { "method": "POST", "url": "/erp/v1/invoices", "bodyPatterns": [ { "matchesJsonPath": "$[?(@.currency == 'XXX')]" } ] },
+      "response": { "status": 422, "headers": { "Content-Type": "application/json" }, "body": "{\"error\":\"currency XXX is not invoiceable\"}" }
+    },
+    {
+      "priority": 5,
+      "request": { "method": "POST", "url": "/erp/v1/invoices", "headers": { "Idempotency-Key": { "matches": ".+" } } },
+      "response": { "status": 201, "headers": { "Content-Type": "application/json" }, "body": "{\"invoiceNumber\":\"INV-{{request.headers.Idempotency-Key}}\"}" }
+    }
+  ]
+}

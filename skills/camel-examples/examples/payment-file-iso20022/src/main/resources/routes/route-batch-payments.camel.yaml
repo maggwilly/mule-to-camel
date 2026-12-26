@@ -1,0 +1,85 @@
+- route:
+    id: batch-payments
+    description: Gathers the payments of one execution date until the batch is full or its window ends, writes the pain.001 file, checks it against the ISO 20022 schema, and hands it to the bank.
+    routeConfigurationId: file-failures
+    from:
+      id: from-batch-payments
+      uri: direct:batch-payments
+      steps:
+        - aggregate:
+            id: batch-per-execution-date
+            aggregationStrategy: "#class:org.apache.camel.processor.aggregate.GroupedBodyAggregationStrategy"
+            completionSize: "{{batch.max-payments}}"
+            completionTimeout: "{{batch.window-ms}}"
+            correlationExpression:
+              jsonpath:
+                expression: $.executionDate
+            steps:
+              - setProperty:
+                  id: keep-execution-date
+                  name: executionDate
+                  expression:
+                    jsonpath:
+                      expression: $[0].executionDate
+              - setProperty:
+                  id: keep-message-id
+                  name: messageId
+                  expression:
+                    simple:
+                      expression: P${date:now:yyyyMMddHHmmssSSS}
+              - setProperty:
+                  id: keep-debtor-name
+                  name: debtorName
+                  expression:
+                    constant:
+                      expression: "{{debtor.name}}"
+              - setProperty:
+                  id: keep-debtor-iban
+                  name: debtorIban
+                  expression:
+                    constant:
+                      expression: "{{debtor.iban}}"
+              - setProperty:
+                  id: keep-debtor-bic
+                  name: debtorBic
+                  expression:
+                    constant:
+                      expression: "{{debtor.bic}}"
+              - marshal:
+                  id: payments-as-json
+                  json:
+                    library: Jackson
+              - setBody:
+                  id: batch-document
+                  expression:
+                    simple:
+                      expression: '{"messageId":"${exchangeProperty.messageId}","createdAt":"${date:now:yyyy-MM-dd''T''HH:mm:ss}","executionDate":"${exchangeProperty.executionDate}","debtor":{"name":"${exchangeProperty.debtorName}","iban":"${exchangeProperty.debtorIban}","bic":"${exchangeProperty.debtorBic}"},"payments":${body}}'
+              - setProperty:
+                  id: keep-batch
+                  name: batch
+                  expression:
+                    simple:
+                      expression: ${body}
+              - to:
+                  id: json-to-pain001
+                  description: xj turns the JSON into its own XML form, then the stylesheet writes pain.001 from it.
+                  uri: xj:xslt/batch-to-pain001.xsl
+                  parameters:
+                    transformDirection: JSON2XML
+              - to:
+                  id: validate-pain001
+                  description: The pain.001.001.09 schema as published by ISO 20022; a file the bank would refuse is never sent.
+                  uri: validator:xsd/pain.001.001.09.xsd
+              - setProperty:
+                  id: keep-file-name
+                  name: fileName
+                  expression:
+                    simple:
+                      expression: pain001-${exchangeProperty.executionDate}-${exchangeProperty.messageId}.xml
+              - to:
+                  id: to-bank
+                  uri: direct:deliver-to-bank
+              - log:
+                  id: log-delivered
+                  loggingLevel: INFO
+                  message: '{"event":"payment_file.delivered","file":"${exchangeProperty.fileName}","messageId":"${exchangeProperty.messageId}","executionDate":"${exchangeProperty.executionDate}"}'

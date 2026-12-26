@@ -1,0 +1,12 @@
+(
+  $offers := [offers];
+  $answered := $offers.supplier;
+  $sellable := $offers[status = "ok" and available = true];
+  $cheapest := $min($sellable.price);
+  {
+    "sku": sku,
+    "best": $count($sellable) > 0 ? $sellable[price = $cheapest][0] : null,
+    "offers": $offers,
+    "missing": [$split(expected, ",")[$not($ in $answered)]]
+  }
+)

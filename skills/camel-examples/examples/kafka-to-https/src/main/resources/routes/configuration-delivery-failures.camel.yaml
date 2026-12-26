@@ -1,0 +1,35 @@
+- routeConfiguration:
+    id: delivery-failures
+    description: A record whose delivery keeps failing is retried with an exponential back-off, then parked on the dead letter topic, so that it does not hold back the records behind it.
+    onException:
+      - onException:
+          id: on-delivery-failure
+          exception:
+            - java.lang.Exception
+          redeliveryPolicy:
+            maximumRedeliveries: "{{delivery.max-redeliveries}}"
+            redeliveryDelay: "{{delivery.redelivery-delay}}"
+            useExponentialBackOff: true
+            backOffMultiplier: "2"
+            maximumRedeliveryDelay: "{{delivery.max-redelivery-delay}}"
+            retryAttemptedLogLevel: WARN
+          handled:
+            constant:
+              expression: "true"
+          useOriginalMessage: true
+          steps:
+            - setHeader:
+                id: set-parking-reason
+                name: x-parking-reason
+                expression:
+                  simple:
+                    expression: ${exception.message}
+            - log:
+                id: log-parked
+                loggingLevel: ERROR
+                message: '{"event":"order.parked","position":"${exchangeProperty.position}","reason":"${exception.message}"}'
+            - to:
+                id: park-on-dead-letter-topic
+                uri: kafka:{{kafka.dead-letter-topic}}
+                parameters:
+                  brokers: "{{kafka.brokers}}"

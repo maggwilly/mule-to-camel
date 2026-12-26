@@ -1,0 +1,5 @@
+- routeConfiguration:
+    id: failures-go-to-the-caller
+    description: The steps of a deal handle none of their errors, so that the consuming route retries the deal as a whole.
+    errorHandler:
+      noErrorHandler: {}

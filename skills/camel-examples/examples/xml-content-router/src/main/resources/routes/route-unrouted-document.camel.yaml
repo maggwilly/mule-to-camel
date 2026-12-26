@@ -1,0 +1,31 @@
+- route:
+    id: unrouted-document
+    description: Sets aside a document that is not well-formed or of no known type, as it was received, with the reason, rather than guess where it should go.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-unrouted-document
+      uri: direct:unrouted-document
+      steps:
+        - log:
+            id: log-unrouted
+            loggingLevel: WARN
+            message: '{"event":"document.unrouted","reason":"${exchangeProperty.reason}"}'
+        - removeHeaders:
+            id: no-headers
+            pattern: "*"
+        - setHeader:
+            id: reason-header
+            name: x-rejection-reason
+            expression:
+              simple:
+                expression: ${exchangeProperty.reason}
+        - setBody:
+            id: as-received
+            expression:
+              simple:
+                expression: ${exchangeProperty.document}
+        - to:
+            id: to-unrouted-topic
+            uri: kafka:{{kafka.topic.unrouted}}
+            parameters:
+              brokers: "{{kafka.brokers}}"

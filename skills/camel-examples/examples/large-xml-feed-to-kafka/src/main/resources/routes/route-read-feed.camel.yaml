@@ -1,0 +1,45 @@
+- route:
+    id: read-feed
+    description: Reads each catalogue file dropped in the input directory and splits it product by product as it streams, so that a file of any size is read in constant memory.
+    routeConfigurationId: feed-failures
+    from:
+      id: from-feed-directory
+      uri: file:{{feed.input.dir}}
+      parameters:
+        include: .*\.xml
+        move: .done/${date:now:yyyyMMdd}/${file:name}
+        moveFailed: .failed/${file:name}
+        readLock: changed
+        readLockMinAge: "{{feed.read-lock-min-age}}"
+        delay: "{{feed.poll-delay}}"
+      steps:
+        - log:
+            id: log-feed-started
+            loggingLevel: INFO
+            message: '{"event":"feed.started","file":"${header.CamelFileName}","bytes":${header.CamelFileLength}}'
+        - setProperty:
+            id: keep-feed-file
+            name: feedFile
+            expression:
+              simple:
+                expression: ${header.CamelFileName}
+        - split:
+            id: one-product-at-a-time
+            description: StAX tokenizer on PRODUCT elements; each product keeps the namespaces of its ancestors.
+            streaming: true
+            stopOnException: true
+            expression:
+              xtokenize:
+                expression: //b:PRODUCT
+                mode: i
+                namespace:
+                  - key: b
+                    value: http://www.bmecat.org/bmecat/2005
+            steps:
+              - to:
+                  id: to-publish-product
+                  uri: direct:publish-product
+        - log:
+            id: log-feed-done
+            loggingLevel: INFO
+            message: '{"event":"feed.done","file":"${exchangeProperty.feedFile}"}'

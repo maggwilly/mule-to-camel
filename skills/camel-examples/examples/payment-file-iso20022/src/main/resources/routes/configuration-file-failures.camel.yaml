@@ -1,0 +1,68 @@
+- routeConfiguration:
+    id: file-failures
+    description: A file the schema refuses is never sent, its batch goes to the rejected batches topic; a bank server that cannot be reached is retried, then the complete file goes to the undelivered files topic to be sent again.
+    onException:
+      - onException:
+          id: on-schema-refused
+          exception:
+            - org.apache.camel.support.processor.validation.SchemaValidationException
+          handled:
+            constant:
+              expression: "true"
+          steps:
+            - log:
+                id: log-file-refused
+                loggingLevel: ERROR
+                message: '{"event":"payment_file.refused","messageId":"${exchangeProperty.messageId}","reason":"${exception.message}"}'
+            - removeHeaders:
+                id: no-headers-refused
+                pattern: "*"
+            - setHeader:
+                id: refused-reason
+                name: x-rejection-reason
+                expression:
+                  simple:
+                    expression: ${exception.message}
+            - setBody:
+                id: refused-batch
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.batch}
+            - to:
+                id: to-rejected-batches
+                uri: kafka:{{kafka.topic.rejected-batches}}
+                parameters:
+                  brokers: "{{kafka.brokers}}"
+      - onException:
+          id: on-bank-unreachable
+          exception:
+            - org.apache.camel.component.file.GenericFileOperationFailedException
+            - java.io.IOException
+          redeliveryPolicy:
+            maximumRedeliveries: "{{bank.max-redeliveries}}"
+            redeliveryDelay: "{{bank.redelivery-delay}}"
+            useExponentialBackOff: true
+            backOffMultiplier: "2"
+            retryAttemptedLogLevel: WARN
+          handled:
+            constant:
+              expression: "true"
+          steps:
+            - log:
+                id: log-file-undelivered
+                loggingLevel: ERROR
+                message: '{"event":"payment_file.undelivered","file":"${exchangeProperty.fileName}","reason":"${exception.message}"}'
+            - removeHeaders:
+                id: no-headers-undelivered
+                pattern: "*"
+            - setHeader:
+                id: undelivered-file-name
+                name: x-file-name
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.fileName}
+            - to:
+                id: to-undelivered-files
+                uri: kafka:{{kafka.topic.undelivered}}
+                parameters:
+                  brokers: "{{kafka.brokers}}"

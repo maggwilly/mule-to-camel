@@ -1,0 +1,38 @@
+(
+  $id := $string(id);
+  $id ? $id : $error("WooCommerce order without id");
+  {
+    "orderId": "woocommerce:" & $id,
+    "source": "woocommerce",
+    "sourceOrderId": $id,
+    "orderNumber": $string(number),
+    "status": status,
+    "createdAt": date_created_gmt ? date_created_gmt & "Z" : date_created,
+    "currency": currency,
+    "customer": {
+      "email": $lowercase($trim(billing.email)),
+      "firstName": billing.first_name,
+      "lastName": billing.last_name
+    },
+    "shippingAddress": shipping.address_1 ? {
+      "line1": shipping.address_1,
+      "line2": shipping.address_2 ? shipping.address_2 : undefined,
+      "city": shipping.city,
+      "postalCode": shipping.postcode,
+      "country": shipping.country
+    } : undefined,
+    "lines": [line_items.{
+      "sku": sku,
+      "name": name,
+      "quantity": quantity,
+      "unitPrice": $number(price),
+      "total": $number(total)
+    }],
+    "totals": {
+      "items": $sum(line_items.$number(subtotal)),
+      "shipping": $number(shipping_total),
+      "tax": $number(total_tax),
+      "grandTotal": $number(total)
+    }
+  }
+)

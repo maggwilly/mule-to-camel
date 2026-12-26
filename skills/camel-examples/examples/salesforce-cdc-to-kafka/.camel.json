@@ -1,0 +1,23 @@
+{
+  "name": "salesforce-cdc-to-kafka",
+  "title": "Salesforce Change Data Capture to Kafka",
+  "category": "Salesforce",
+  "type": "Route",
+  "generatePom": true,
+  "dependencies": [
+    "camel:opentelemetry2",
+    "camel:micrometer",
+    "mvn:io.quarkus:quarkus-micrometer-opentelemetry",
+    "mvn:io.quarkus:quarkus-logging-json",
+    "camel:observability-services",
+    "mvn:io.quarkus:quarkus-container-image-jib",
+    "camel:salesforce",
+    "camel:jsonpath",
+    "camel:jsonata",
+    "camel:kafka",
+    "camel:file"
+  ],
+  "defaultProperties": {
+    "quarkus.otel.metrics.enabled": "true"
+  }
+}

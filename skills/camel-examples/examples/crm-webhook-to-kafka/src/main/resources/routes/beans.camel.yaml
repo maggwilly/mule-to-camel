@@ -1,0 +1,3 @@
+- beans:
+    - name: receivedEvents
+      type: org.apache.camel.support.processor.idempotent.MemoryIdempotentRepository

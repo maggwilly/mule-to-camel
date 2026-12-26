@@ -1,0 +1,81 @@
+- routeConfiguration:
+    id: crm-unavailable
+    description: A CRM that limits the rate or fails is asked again with an exponential back-off; when it still cannot take the lead, the caller is told to come back later rather than the lead being lost silently.
+    onException:
+      - onException:
+          id: on-crm-busy
+          exception:
+            - java.lang.IllegalStateException
+            - java.io.IOException
+          redeliveryPolicy:
+            maximumRedeliveries: "{{crm.max-redeliveries}}"
+            redeliveryDelay: "{{crm.redelivery-delay}}"
+            useExponentialBackOff: true
+            backOffMultiplier: "2"
+            retryAttemptedLogLevel: WARN
+          handled:
+            constant:
+              expression: "true"
+          steps:
+            - log:
+                id: log-crm-unavailable
+                loggingLevel: ERROR
+                message: '{"event":"lead.not_taken","email":"${exchangeProperty.email}","reason":"${exception.message}"}'
+            - removeHeaders:
+                id: drop-headers-unavailable
+                pattern: "*"
+            - setHeader:
+                id: status-unavailable
+                name: CamelHttpResponseCode
+                expression:
+                  constant:
+                    expression: "503"
+            - setHeader:
+                id: retry-after
+                name: Retry-After
+                expression:
+                  constant:
+                    expression: "60"
+            - setHeader:
+                id: content-type-unavailable
+                name: Content-Type
+                expression:
+                  constant:
+                    expression: application/json
+            - setBody:
+                id: body-unavailable
+                expression:
+                  constant:
+                    expression: '{"error":"crm.unavailable","detail":"the lead was not recorded, send it again later"}'
+      - onException:
+          id: on-crm-refused
+          exception:
+            - java.lang.IllegalArgumentException
+          handled:
+            constant:
+              expression: "true"
+          steps:
+            - log:
+                id: log-crm-refused
+                loggingLevel: WARN
+                message: '{"event":"lead.refused_by_crm","email":"${exchangeProperty.email}","reason":"${exception.message}"}'
+            - removeHeaders:
+                id: drop-headers-refused
+                pattern: "*"
+            - setHeader:
+                id: status-refused
+                name: CamelHttpResponseCode
+                expression:
+                  constant:
+                    expression: "502"
+            - setHeader:
+                id: content-type-refused
+                name: Content-Type
+                expression:
+                  constant:
+                    expression: application/json
+            - setBody:
+                id: body-refused
+                expression:
+                  constant:
+                    expression: '{"error":"crm.refused"}'

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:validation="http://www.mulesoft.org/schema/mule/validation" xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties" xmlns:api-gateway="http://www.mulesoft.org/schema/mule/api-gateway" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+  <secure-properties:config name="sec" file="config/secure.yaml" key="${key}"/>
+  <api-gateway:autodiscovery apiId="1" flowRef="main"/>
+  <http:listener-config name="l"><http:listener-connection host="0.0.0.0" port="8081"/></http:listener-config>
+  <http:request-config name="r"><http:request-connection host="h" port="1"/></http:request-config>
+  <db:config name="d"><db:my-sql-connection host="h" port="1" user="${secure::db.user}" password="${secure::db.password}"/></db:config>
+  <flow name="main">
+    <http:listener config-ref="l" path="/x"/>
+    <ee:transform doc:name="two outputs, inline">
+      <ee:message>
+        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{a: payload.a, "accentué": "é"}]]></ee:set-payload>
+      </ee:message>
+      <ee:variables><ee:set-variable variableName="orig"><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-variable></ee:variables>
+    </ee:transform>
+    <ee:transform><ee:message><ee:set-payload resource="dw/user.dwl"/></ee:message></ee:transform>
+    <validation:is-not-null value="#[payload]"/>
+    <scatter-gather><route><http:request config-ref="r" method="GET" path="/a"><http:error-mapping xmlns:http="http://www.mulesoft.org/schema/mule/core" sourceType="HTTP:TIMEOUT" targetType="APP:SLOW"/></http:request></route><route><db:select config-ref="d"><db:sql>select 1</db:sql></db:select></route></scatter-gather>
+    <foreach collection="#[payload.items]"><flow-ref name="child"/></foreach>
+    <try><raise-error type="APP:BAD"/><error-handler><on-error-continue type="APP:BAD"><logger message="#[payload]"/></on-error-continue></error-handler></try>
+    <error-handler><on-error-propagate type="HTTP:TIMEOUT, APP:SLOW"><logger level="ERROR" message="x"/></on-error-propagate></error-handler>
+  </flow>
+  <sub-flow name="child"><until-successful maxRetries="2" millisBetweenRetries="1"><http:request config-ref="r" method="POST" path="/b" target="t"/></until-successful></sub-flow>
+  <flow name="dead"><logger message="never"/></flow>
+  <flow name="tick"><scheduler><scheduling-strategy><cron expression="0 0 * * * ?"/></scheduling-strategy></scheduler><async><flow-ref name="child"/></async></flow>
+</mule>

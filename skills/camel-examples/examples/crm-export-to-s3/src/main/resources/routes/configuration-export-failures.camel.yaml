@@ -1,0 +1,35 @@
+- routeConfiguration:
+    id: export-failures
+    description: A page the CRM cannot give now is asked again with an exponential back-off; when it still cannot, the export is abandoned and nothing is written, rather than a partial file.
+    onException:
+      - onException:
+          id: on-page-failed
+          exception:
+            - java.lang.IllegalStateException
+            - java.io.IOException
+          redeliveryPolicy:
+            maximumRedeliveries: "{{crm.max-redeliveries}}"
+            redeliveryDelay: "{{crm.redelivery-delay}}"
+            useExponentialBackOff: true
+            backOffMultiplier: "2"
+            retryAttemptedLogLevel: WARN
+          handled:
+            constant:
+              expression: "true"
+          steps:
+            - log:
+                id: log-export-failed
+                loggingLevel: ERROR
+                message: '{"event":"export.failed","page":${exchangeProperty.CamelLoopIndex},"reason":"${exception.message}"}'
+      - onException:
+          id: on-page-refused
+          exception:
+            - java.lang.IllegalArgumentException
+          handled:
+            constant:
+              expression: "true"
+          steps:
+            - log:
+                id: log-export-refused
+                loggingLevel: ERROR
+                message: '{"event":"export.failed","page":${exchangeProperty.CamelLoopIndex},"reason":"${exception.message}"}'

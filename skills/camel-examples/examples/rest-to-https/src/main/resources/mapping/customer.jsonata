@@ -1,0 +1,8 @@
+{
+  "customerId": $string(id),
+  "name": name,
+  "email": email,
+  "phone": phone,
+  "company": company.name,
+  "city": address.city
+}

@@ -1,0 +1,9 @@
+- rest:
+    id: leads-api
+    path: /api/leads
+    post:
+      - id: post-lead
+        consumes: application/json
+        produces: application/json
+        to:
+          uri: direct:capture-lead

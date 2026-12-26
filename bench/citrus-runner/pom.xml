@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>m2c</groupId>
+  <artifactId>citrus-runner</artifactId>
+  <version>1</version>
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <m2c.tests>tests</m2c.tests><m2c.reports>target/reports</m2c.reports><sut.url>http://localhost:8081</sut.url>
+    <citrus.version>5.2.1</citrus.version>
+  </properties>
+  <dependencies>
+    <dependency><groupId>org.citrusframework</groupId><artifactId>citrus-base</artifactId><version>${citrus.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.citrusframework</groupId><artifactId>citrus-junit-jupiter</artifactId><version>${citrus.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.citrusframework</groupId><artifactId>citrus-yaml</artifactId><version>${citrus.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.citrusframework</groupId><artifactId>citrus-http</artifactId><version>${citrus.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.citrusframework</groupId><artifactId>citrus-validation-json</artifactId><version>${citrus.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.citrusframework</groupId><artifactId>citrus-validation-xml</artifactId><version>${citrus.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.citrusframework</groupId><artifactId>citrus-validation-text</artifactId><version>${citrus.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.citrusframework</groupId><artifactId>citrus-validation-hamcrest</artifactId><version>${citrus.version}</version><scope>test</scope></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.14.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-failsafe-plugin</artifactId><version>3.5.3</version>
+        <configuration>
+          <statelessTestsetReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter"><usePhrasedTestCaseMethodName>true</usePhrasedTestCaseMethodName></statelessTestsetReporter>
+          <argLine>-Dfile.encoding=UTF-8 -Duser.language=en -Duser.country=US -Duser.timezone=UTC</argLine><systemPropertyVariables><m2c.tests>${m2c.tests}</m2c.tests><sut.url>${sut.url}</sut.url></systemPropertyVariables><reportsDirectory>${m2c.reports}</reportsDirectory><summaryFile>${m2c.reports}/failsafe-summary.xml</summaryFile></configuration>
+        <executions><execution><goals><goal>integration-test</goal><goal>verify</goal></goals></execution></executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

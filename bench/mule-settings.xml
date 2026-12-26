@@ -1,0 +1,24 @@
+<!-- Maven settings of the bench to build a Mule application without credentials.
+     The mirror replaces an internal repository named by POMs that MuleSoft published. -->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">
+  <mirrors>
+    <mirror>
+      <id>mulesoft-public</id>
+      <mirrorOf>my-maven-proxy-central</mirrorOf>
+      <url>https://repository.mulesoft.org/nexus/content/repositories/public</url>
+    </mirror>
+  </mirrors>
+  <profiles>
+    <profile>
+      <id>m2c</id>
+      <repositories>
+        <repository><id>mulesoft-public</id><url>https://repository.mulesoft.org/nexus/content/repositories/public</url></repository>
+        <repository><id>anypoint-exchange-v3</id><url>https://maven.anypoint.mulesoft.com/api/v3/maven</url></repository>
+      </repositories>
+      <pluginRepositories>
+        <pluginRepository><id>mulesoft-public</id><url>https://repository.mulesoft.org/nexus/content/repositories/public</url></pluginRepository>
+      </pluginRepositories>
+    </profile>
+  </profiles>
+  <activeProfiles><activeProfile>m2c</activeProfile></activeProfiles>
+</settings>

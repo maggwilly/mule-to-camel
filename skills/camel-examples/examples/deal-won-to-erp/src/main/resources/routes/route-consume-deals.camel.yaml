@@ -1,0 +1,48 @@
+- route:
+    id: consume-deals
+    description: Takes the won deals from the CRM events and turns each into a customer and an invoice in the ERP, then writes the invoice number back on the deal.
+    routeConfigurationId: deal-failures
+    from:
+      id: from-deals
+      uri: kafka:{{kafka.topic.deals}}
+      parameters:
+        brokers: "{{kafka.brokers}}"
+        groupId: "{{kafka.group-id}}"
+        autoOffsetReset: earliest
+      steps:
+        - filter:
+            id: won-deals-only
+            expression:
+              jsonpath:
+                expression: $[?(@.type == 'deal.won')]
+            steps:
+              - setProperty:
+                  id: keep-event
+                  name: event
+                  expression:
+                    simple:
+                      expression: ${bodyAs(String)}
+              - setProperty:
+                  id: keep-deal-id
+                  name: dealId
+                  expression:
+                    jsonpath:
+                      expression: $.data.id
+              - setProperty:
+                  id: keep-account-id
+                  name: accountId
+                  expression:
+                    jsonpath:
+                      expression: $.data.accountId
+              - log:
+                  id: log-won
+                  loggingLevel: INFO
+                  message: '{"event":"deal.won","dealId":"${exchangeProperty.dealId}","accountId":"${exchangeProperty.accountId}"}'
+              - to:
+                  id: to-invoice-deal
+                  description: Retried as a whole by deal-failures. Each step can be run again safely.
+                  uri: direct:invoice-won-deal
+              - log:
+                  id: log-invoiced
+                  loggingLevel: INFO
+                  message: '{"event":"deal.invoiced","dealId":"${exchangeProperty.dealId}","erpCustomerId":"${exchangeProperty.erpCustomerId}","invoiceNumber":"${exchangeProperty.invoiceNumber}"}'

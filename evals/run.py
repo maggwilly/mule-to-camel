@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Self-check of the toolbox, without network or Mule. Run it after any change to a script, the catalogue or a card."""
+import importlib.util, json, re, shutil, subprocess, sys, tempfile
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / 'lib'))
+from m2c import load_json, load_yaml, parse, mule_files
+S, FX = ROOT / 'skills', ROOT / 'evals/fixtures'; fails, n = [], 0
+
+
+def ok(name, cond, detail=''):
+    global n; n += 1
+    if not cond: fails.append(f'{name} {detail}')
+
+
+def run(code, script, *args):
+    r = subprocess.run([sys.executable, str(S / script), *map(str, args)], capture_output=True, text=True, encoding='utf-8')
+    ok(f'{Path(script).name} code {code}', r.returncode == code, f'-> {r.returncode} {(r.stdout + r.stderr)[-500:]}'); return r.stdout + r.stderr
+
+
+tmp = Path(tempfile.mkdtemp()); w = tmp / 'sink'; app = FX / 'kitchen-sink'
+try:
+    run(0, 'capitalize/scripts/pitfalls.py', 'check'); run(0, 'camel-dependency-map/scripts/refresh_catalog.py')
+    # analyse
+    run(0, 'mule-inventory/scripts/inventory.py', app, w); inv = load_json(w / 'analysis/inventory.json')
+    ok('dead flow found', inv['unreachable'] == ['dead'], inv['unreachable'])
+    ok('parameters attached', not any(e['kind'] in ('db:sql', 'http:listener-connection') for e in inv['elements']))
+    run(0, 'mule-flow-map/scripts/flow_map.py', w); br = {b['kind'] for b in load_json(w / 'analysis/branches.json')}
+    ok('branches', {'parallel', 'loop', 'retry', 'validation', 'async', 'read'} <= br, br)
+    run(0, 'mule-error-map/scripts/error_map.py', w); er = load_json(w / 'analysis/errors.json')['errors']; by = {e['type']: e for e in er}
+    ok('error-mapping', 'APP:SLOW' in by, list(by)); ok('try catches', [h['kind'] for h in by.get('APP:BAD', {}).get('handlers', [])] == ['on-error-continue'], by.get('APP:BAD'))
+    out = run(2, 'mule-log-map/scripts/log_map.py', app, w); ok('whole message flagged', 'whole message' in out, out)
+    run(0, 'camel-dependency-map/scripts/map_dependencies.py', w); ext = load_json(w / 'analysis/dependencies.json')['extensions']
+    ok('http, sql extensions', {'camel-quarkus-http', 'camel-quarkus-platform-http', 'camel-quarkus-sql'} <= set(ext), ext)
+    # obligations
+    run(0, 'test-case-design/scripts/obligations.py', 'list', w); (w / 'analysis/test-cases.yaml').write_text('servers: {b: {port: 1}}\ncases:\n- {id: TC-001, title: t, covers: ["main#nominal"], when: {method: GET, path: /x}, backend: [{server: b, method: GET, path: /a, respond: {status: 503}}], then: {status: 200, body: {a: 1}}}\n', encoding='utf-8')
+    run(2, 'test-case-design/scripts/obligations.py', 'check', w); run(0, 'citrus-author/scripts/generate.py', w)
+    t = load_yaml(w / 'tests/TC-001.citrus.yaml')['actions']; ok('fork', t[0]['http']['sendRequest']['fork'] is True); ok('Content-Type not enforced', 'contentType' not in t[-1]['http']['receiveResponse']['response'])
+    ok('YAML only', {f.suffix for f in (w / 'tests').rglob('*') if f.is_file()} == {'.yaml'})
+    ok('freeze refused without coverage', 'coverage: not covered' in run(2, 'baseline-freeze/scripts/freeze.py', 'lock', w))
+    # hand-written case: required, then kept
+    tc = w / 'analysis/test-cases.yaml'; tc.write_text(tc.read_text(encoding='utf-8') + '- {id: TC-900, title: m, covers: [x], manual: true}\n', encoding='utf-8')
+    run(2, 'citrus-author/scripts/generate.py', w); (w / 'tests/TC-900.citrus.yaml').write_text('name: m\n', encoding='utf-8')
+    run(0, 'citrus-author/scripts/generate.py', w); ok('manual case kept', (w / 'tests/TC-900.citrus.yaml').read_text(encoding='utf-8') == 'name: m\n')
+    # adaptation CE
+    run(0, 'mule-ce-adapt/scripts/adapt.py', app, w); ce = w / 'mule-ce'; xml = '\n'.join(f.read_text(encoding='utf-8') for f in mule_files(ce)); allt = xml + '\n'.join(f.read_text(encoding='utf-8') for f in (ce / 'src').rglob('*.dwl'))
+    for bad in ('ee:', 'api-gateway', 'secure-properties', 'secure::'): ok(f'leftover {bad}', bad not in allt)
+    for f in mule_files(ce): parse(f.read_bytes())
+    ok('accents preserved', 'accentué' in allt); ok('two outputs', xml.count('variableName="orig"') == 1 and xml.count('<set-payload') == 2, xml); ok('source untouched', 'ee:transform' in (app / 'src/main/mule/main.xml').read_text(encoding='utf-8'))
+    ok('Java 17', load_json(ce / 'mule-artifact.json').get('javaSpecificationVersions') == ['17'])
+    # set-attributes has no CE equivalent: reported as a blocker, never worked around silently
+    b = tmp / 'attr'; shutil.copytree(app, b); f = b / 'src/main/mule/main.xml'; f.write_text(f.read_text(encoding='utf-8').replace('</ee:set-payload>', '</ee:set-payload><ee:set-attributes><![CDATA[{}]]></ee:set-attributes>', 1), encoding='utf-8')
+    ok('set-attributes blocks', 'set-attributes' in run(2, 'mule-ce-adapt/scripts/adapt.py', b, tmp / 'attr-w'))
+    # RAML
+    run(0, 'raml-to-openapi/scripts/convert.py', S / 'raml-to-openapi/evals/files/orders.raml', w / 'contract/openapi.yaml'); d = load_yaml(w / 'contract/openapi.yaml'); o = d['components']['schemas']['Order']
+    ok('optional and nullable', 'note' not in o['required'] and 'nick' in o['required'] and o['properties']['nick']['nullable']); ok('yes/no', d['components']['schemas']['Status']['enum'] == ['yes', 'no', 'on'])
+    ok('operationId', d['paths']['/orders/{orderId}']['get']['operationId'] == 'getOrdersByOrderId'); ok('trait', any(p['name'] == 'page' for p in d['paths']['/orders']['get']['parameters']))
+    # projet Camel
+    run(0, 'camel-project/scripts/scaffold.py', 'init', w); r = w / 'camel/src/main/resources/routes/r.camel.yaml'
+    ok('HTTP retries disabled', 'automaticRetriesDisabled = true' in (r.parents[1] / 'application.properties').read_text(encoding='utf-8'))
+    r.write_text('- route: {id: a, from: {uri: "direct:a", steps: [{to: "kafka:x"}, {to: "jsonata:jsonata/n.jsonata"}, {to: "direct:nowhere"}]}}\n', encoding='utf-8'); out = run(2, 'camel-project/scripts/scaffold.py', 'check', w)
+    for x in ('pom.xml is not the generated one', 'inputType=JsonString', 'direct:nowhere', 'TRACE.yaml'): ok(f'check sees {x}', x in out, out)
+    # new projects start from the blank template
+    pom = (w / 'camel/pom.xml').read_text(encoding='utf-8'); ok('from blank', 'quarkus-camel-bom' in pom and 'camel-quarkus-observability-services' in pom and '<artifactId>kitchen-sink</artifactId>' in pom); parse(pom.encode())
+    ok('single version', set(re.findall(r'<version>(3\.[\d.]+)</version>', pom)) == {load_json(w / 'analysis/dependencies.json')['quarkus']}, re.findall(r'<version>([^<]+)', pom))
+    (r.parent / 'lost.yaml').write_text('[]', encoding='utf-8'); ok('ignored route file seen', 'lost.yaml: only' in run(2, 'camel-project/scripts/scaffold.py', 'check', w)); (r.parent / 'lost.yaml').unlink()
+    # the POM generator gives back the POM of every example, and finds in the routes what each one needs
+    sys.path.insert(0, str(S / 'camel-project/scripts')); import pom as g; cat = g.catalogue(); frame = (g.BLANK / 'pom.xml').read_text(encoding='utf-8')
+    for p in sorted((S / 'camel-examples/examples').iterdir()):
+        real = (p / 'pom.xml').read_text(encoding='utf-8'); d = [x for x in re.findall(r'<dependency>\s*<groupId>([^<]+)</groupId>\s*<artifactId>([^<]+)</artifactId>(?:\s*<version>([^<]+)</version>)?\s*</dependency>', real) if f'<artifactId>{x[1]}</artifactId>' not in frame]
+        comps = [x[1][14:] for x in d if x[1].startswith(g.CQ)]; libs = [(a, b, v or None) for a, b, v in d if not b.startswith(g.CQ)]
+        ok(f'POM of {p.name} regenerated', g.render(p.name, comps, libs, group='io.camelx.templates') == real)
+        got = {*g.components(p, cat)[0], *g.declared(load_json(p / '.camel.json'))[0]}; ok(f'extensions of {p.name}', not set(comps) - got - {'jackson', 'jsonpath'} and not got - set(comps) - {'xml-jaxp'}, set(comps) ^ got)
+    r.write_text('- route: {id: a, from: {uri: "direct:a", steps: [{to: "sql:select 1"}]}}\n', encoding='utf-8'); ok('driver missing', 'declare the driver' in run(2, 'camel-project/scripts/scaffold.py', 'pom', w))
+    # examples: every project passes our own route checks; the search finds the right part
+    sp = importlib.util.spec_from_file_location('scaffold', S / 'camel-project/scripts/scaffold.py'); sc = importlib.util.module_from_spec(sp); sp.loader.exec_module(sc)
+    cat = load_json(ROOT / 'catalog/camel-quarkus.json')['entries']; exs = [p for p in (S / 'camel-examples/examples').iterdir() if p.is_dir()]; ok('examples present', len(exs) >= 28, len(exs))
+    for p in exs: b = sc.check_routes(p, cat)[0]; ok(f'example {p.name}', not b and not list((p / 'src').rglob('*.java')), b)
+    first = lambda *q: run(0, 'camel-examples/scripts/find.py', 'search', *q).split('\n')[0]
+    for q, want in ((['multicast'], 'route-quote'), (['xj'], 'payment-file-iso20022'), (['ldap'], 'l'), (['csv', 'split'], 'camel.yaml'), (['idempotentconsumer', 'kafka'], 'route')): ok(f'search {q}', want in first(*q), first(*q))
+    out = run(0, 'camel-examples/scripts/find.py', 'for', w); ok('parts for an application', all(x in out for x in ('core:scatter-gather', 'route-quote', 'db:select')), out)
+    # Java is the last resort
+    chk = lambda: run(2, 'camel-project/scripts/scaffold.py', 'check', w); jd = w / 'camel/src/main/java/m2c'; jy = w / 'camel/JAVA.yaml'
+    ok('no function class without need', not (jd / 'M2cFunctions.java').exists())
+    bean = 'package m2c;\n@Named("digit")\npublic class Digit { public String of(String s) { return s; } }\n'; (jd / 'Digit.java').write_text(bean, encoding='utf-8')
+    ok('unjustified class refused', 'Digit.java: not justified' in chk())
+    jy.write_text('Digit: {need: check digit with weights 7-3-1 of the partner, considered: {jsonata: unreadable and wrong above 15 digits}}\n', encoding='utf-8'); ok('unused bean refused', 'no route uses the bean digit' in chk())
+    r.write_text('- route: {id: a, from: {uri: "direct:a", steps: [{to: "bean:digit"}]}}\n', encoding='utf-8'); ok('justified bean accepted', 'Digit' not in chk())
+    (jd / 'Digit.java').write_text(bean.replace('return s;', 'java.net.http.HttpClient.newHttpClient(); return s;'), encoding='utf-8'); ok('bean doing HTTP refused', 'does the work of a component: use http' in chk())
+    (jd / 'Digit.java').write_text(bean.replace('return s;', '\n'.join(['int x = 0;'] * 70) + 'return s;'), encoding='utf-8'); ok('large bean refused', 'without approvedBy' in chk())
+    jy.write_text('Digit: {need: scoring class called by java invoke, from: mule}\n', encoding='utf-8'); ok('false Mule class refused', 'has no such class' in chk()); (jd / 'Digit.java').unlink(); jy.unlink()
+    (jd / 'MuleError.java').write_text('package m2c;', encoding='utf-8'); ok('shared class protected', 'differs from its template' in chk())
+    # state: a stage cannot be skipped
+    run(0, 'migrate/scripts/state.py', 'init', w, app); run(1, 'migrate/scripts/state.py', 'done', w, 'map')
+    # well-formed skills, existing references
+    for d_ in sorted(p for p in S.iterdir() if p.is_dir()):
+        f = d_ / 'SKILL.md'; ok(f'{d_.name}/SKILL.md', f.exists())
+        if not f.exists(): continue
+        t = f.read_text(encoding='utf-8'); m = re.match(r'---\nname: (\S+)\ndescription: (.+)\n---\n', t); ok(f'{d_.name} frontmatter', m and m[1] == d_.name and len(m[2]) <= 1024)
+        for x in re.findall(r'\$\{CLAUDE_SKILL_DIR\}/(scripts/\w+\.py)', t) + re.findall(r'`(references/[\w.-]+)`', t): ok(f'{d_.name} quotes {x}', (d_ / x).exists())
+    # agents: valid header, existing skills, separation of roles
+    ag = {}
+    for f in sorted((ROOT / 'agents').glob('*.md')):
+        t = f.read_text(encoding='utf-8'); m = re.match(r'---\n(.*?)\n---\n', t, re.S); (tmp / 'h.yaml').write_text(m[1] if m else '', encoding='utf-8'); h = load_yaml(tmp / 'h.yaml') or {}; ag[f.stem] = h
+        ok(f'agent {f.stem} header', h.get('name') == f.stem and 0 < len(h.get('description', '')) <= 1024); ok(f'agent {f.stem} skills', h.get('skills') and all((S / x).is_dir() for x in h['skills']), h.get('skills'))
+        for x in re.findall(r'\$\{CLAUDE_PLUGIN_ROOT\}/([\w./-]+\.\w+)', t): ok(f'agent {f.stem} quotes {x}', (ROOT / x).exists())
+    ok('the judge cannot write', 'parity-judge' in ag and not {'Write', 'Edit'} & set(ag['parity-judge']['tools'].split(', ')))
+    lead = (S / 'migrate/SKILL.md').read_text(encoding='utf-8'); ok('every agent has a stage', all(re.search(rf'\| [^|]*{x}[^|]* \|', lead) for x in ag), list(ag)); ok('six agents', len(ag) == 6)
+    used = {x for h in ag.values() for x in h['skills']} | {'migrate', 'capitalize'}; ok('every skill has an owner', used == {p.name for p in S.iterdir() if p.is_dir()}, {p.name for p in S.iterdir() if p.is_dir()} ^ used)
+    # the toolbox is written in English
+    for f in [p for d_ in ('skills', 'agents', 'lib', 'catalog', 'knowledge', 'bench', '.claude-plugin') for p in (ROOT / d_).rglob('*') if p.suffix not in ('.pyc', '.png', '.p12', '.cer') and not re.search(r'camel-examples.(examples|docs|fixtures|upstream)|templates.blank', str(p)) and p.is_file()]:
+        t = f.read_text(encoding='utf-8'); fr = re.findall(r"\b(?:une|les|dans|avec|pour|aucune?|n'est|doit|qui|sont|fichier|erreur)\b", t); ok(f'{f.relative_to(ROOT).as_posix()} in English', len(fr) == 0, fr[:4])
+    ids = [x['fn'] for x in load_yaml(S / 'dataweave-to-jsonata/references/functions.yaml')['rules']]; ok('unique DataWeave rules', len(ids) == len(set(ids)), [i for i in ids if ids.count(i) > 1])
+finally: shutil.rmtree(tmp, ignore_errors=True)
+for f in fails: print('- ' + f)
+print(f'{n - len(fails)} checks passed out of {n}'); sys.exit(1 if fails else 0)

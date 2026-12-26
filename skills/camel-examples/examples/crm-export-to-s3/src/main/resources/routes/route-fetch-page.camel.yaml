@@ -1,0 +1,70 @@
+- route:
+    id: fetch-page
+    description: Reads one page of contacts. A rate limit or a failure becomes an IllegalStateException, retried; another refusal an IllegalArgumentException, which stops the export.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-fetch-page
+      uri: direct:fetch-page
+      steps:
+        - removeHeaders:
+            id: drop-headers
+            pattern: "*"
+        - setHeader:
+            id: method-get
+            name: CamelHttpMethod
+            expression:
+              constant:
+                expression: GET
+        - setHeader:
+            id: page-query
+            name: CamelHttpQuery
+            expression:
+              simple:
+                expression: page=${exchangeProperty.CamelLoopIndex}&size={{export.page-size}}
+        - setHeader:
+            id: authorization
+            name: Authorization
+            expression:
+              simple:
+                expression: Bearer {{crm.token}}
+        - setHeader:
+            id: accept-encoding
+            description: Asked for explicitly, or the HTTP client offers Brotli, which needs a native decoder the runtime may not have.
+            name: Accept-Encoding
+            expression:
+              constant:
+                expression: gzip
+        - setBody:
+            id: no-body
+            expression:
+              constant:
+                expression: ""
+        - to:
+            id: get-page
+            uri: "{{crm.url}}/contacts"
+            parameters:
+              throwExceptionOnFailure: false
+        - convertBodyTo:
+            id: read-page-answer
+            type: java.lang.String
+        - choice:
+            id: page-status
+            when:
+              - id: when-busy
+                expression:
+                  simple:
+                    expression: ${header.CamelHttpResponseCode} == 429 || ${header.CamelHttpResponseCode} >= 500
+                steps:
+                  - throwException:
+                      id: page-failed
+                      exceptionType: java.lang.IllegalStateException
+                      message: page ${exchangeProperty.CamelLoopIndex} answered HTTP ${header.CamelHttpResponseCode}
+              - id: when-refused
+                expression:
+                  simple:
+                    expression: ${header.CamelHttpResponseCode} >= 400
+                steps:
+                  - throwException:
+                      id: page-refused
+                      exceptionType: java.lang.IllegalArgumentException
+                      message: page ${exchangeProperty.CamelLoopIndex} refused with HTTP ${header.CamelHttpResponseCode}

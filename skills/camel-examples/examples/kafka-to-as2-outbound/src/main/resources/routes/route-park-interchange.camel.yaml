@@ -1,0 +1,33 @@
+- route:
+    id: park-interchange
+    description: Puts an interchange that could not be delivered on the parked topic, as it was, with the reason, for someone to look at and send again.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-park-interchange
+      uri: direct:park-interchange
+      steps:
+        - removeHeaders:
+            id: no-headers
+            pattern: "*"
+        - setHeader:
+            id: parked-key
+            name: CamelKafkaKey
+            expression:
+              simple:
+                expression: ${exchangeProperty.interchangeKey}
+        - setHeader:
+            id: parking-reason
+            name: x-parking-reason
+            expression:
+              simple:
+                expression: ${exception.message}
+        - setBody:
+            id: interchange-as-it-was
+            expression:
+              simple:
+                expression: ${exchangeProperty.interchange}
+        - to:
+            id: to-parked-topic
+            uri: kafka:{{kafka.topic.parked}}
+            parameters:
+              brokers: "{{kafka.brokers}}"

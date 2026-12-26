@@ -1,0 +1,24 @@
+{
+  "name": "contacts-db-to-crm",
+  "title": "Customer Database to CRM Sync",
+  "category": "CRM",
+  "type": "Route",
+  "generatePom": true,
+  "dependencies": [
+    "camel:opentelemetry2",
+    "camel:micrometer",
+    "mvn:io.quarkus:quarkus-micrometer-opentelemetry",
+    "mvn:io.quarkus:quarkus-logging-json",
+    "camel:observability-services",
+    "mvn:io.quarkus:quarkus-container-image-jib",
+    "camel:http",
+    "camel:jsonpath",
+    "camel:jackson",
+    "mvn:io.quarkus:quarkus-jdbc-postgresql",
+    "mvn:io.quarkus:quarkus-flyway",
+    "mvn:org.flywaydb:flyway-database-postgresql"
+  ],
+  "defaultProperties": {
+    "quarkus.otel.metrics.enabled": "true"
+  }
+}

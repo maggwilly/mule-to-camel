@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PurchaseOrder xmlns="urn:firefly:legacy:order:1" number="PO-778901" date="2026-11-26">
+  <Buyer gln="3012345000010">Firefly Industries</Buyer>
+  <Supplier gln="3098765000017">Ateliers Durand</Supplier>
+  <Currency>EUR</Currency>
+  <Line no="1" article="BR-INOX-DN50" qty="25" unit="PCE" price="45.00">Bride inox DN50</Line>
+  <Line no="2" article="TUBE-INOX-6M" qty="12" unit="ROULEAU" price="18.40">Tube inox 6 m</Line>
+</PurchaseOrder>

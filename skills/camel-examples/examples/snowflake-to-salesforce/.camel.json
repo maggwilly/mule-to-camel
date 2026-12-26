@@ -1,0 +1,25 @@
+{
+  "name": "snowflake-to-salesforce",
+  "title": "Snowflake Scores to Salesforce (Reverse ETL)",
+  "category": "Data warehouse",
+  "type": "Route",
+  "generatePom": true,
+  "dependencies": [
+    "camel:opentelemetry2",
+    "camel:micrometer",
+    "mvn:io.quarkus:quarkus-micrometer-opentelemetry",
+    "mvn:io.quarkus:quarkus-logging-json",
+    "camel:observability-services",
+    "mvn:io.quarkus:quarkus-container-image-jib",
+    "camel:quartz",
+    "camel:sql",
+    "camel:csv",
+    "camel:jsonpath",
+    "camel:salesforce",
+    "mvn:io.quarkus:quarkus-agroal",
+    "mvn:net.snowflake:snowflake-jdbc:3.28.0"
+  ],
+  "defaultProperties": {
+    "quarkus.otel.metrics.enabled": "true"
+  }
+}

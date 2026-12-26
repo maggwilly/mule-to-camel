@@ -1,0 +1,26 @@
+(
+  $sku := $trim(SUPPLIER_PID);
+  $sku ? $sku : $error("SUPPLIER_PID missing");
+  $details := PRODUCT_DETAILS;
+  $prices := PRODUCT_PRICE_DETAILS.PRODUCT_PRICE;
+  $list := $prices[price_type = "net_list"][0];
+  $amount := $number($list.PRICE_AMOUNT);
+  $amount >= 0 ? $amount : $error("net_list price missing or negative for " & $sku);
+  $gtin := $details.INTERNATIONAL_PID[type = "gtin"][0];
+  {
+    "sku": $sku,
+    "mode": mode ? mode : "new",
+    "name": $trim($details.DESCRIPTION_SHORT),
+    "description": $details.DESCRIPTION_LONG ? $trim($details.DESCRIPTION_LONG) : undefined,
+    "gtin": $gtin ? $lookup($gtin, "") : undefined,
+    "manufacturer": $details.MANUFACTURER_NAME,
+    "manufacturerPartNumber": $details.MANUFACTURER_PID,
+    "orderUnit": PRODUCT_ORDER_DETAILS.ORDER_UNIT,
+    "minimumQuantity": PRODUCT_ORDER_DETAILS.QUANTITY_MIN ? $number(PRODUCT_ORDER_DETAILS.QUANTITY_MIN) : 1,
+    "price": {
+      "amount": $amount,
+      "currency": $list.PRICE_CURRENCY,
+      "taxRate": $list.TAX ? $number($list.TAX) : undefined
+    }
+  }
+)

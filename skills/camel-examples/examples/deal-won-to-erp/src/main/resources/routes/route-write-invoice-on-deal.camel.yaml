@@ -1,0 +1,34 @@
+- route:
+    id: write-invoice-on-deal
+    description: Writes the invoice number on the CRM deal. Writing the same number twice changes nothing.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-write-invoice-on-deal
+      uri: direct:write-invoice-on-deal
+      steps:
+        - setProperty:
+            id: patch-method
+            name: httpMethod
+            expression:
+              constant:
+                expression: PATCH
+        - setProperty:
+            id: patch-url
+            name: httpUrl
+            expression:
+              simple:
+                expression: "{{crm.url}}/deals/${exchangeProperty.dealId}"
+        - setProperty:
+            id: patch-token
+            name: httpToken
+            expression:
+              simple:
+                expression: "{{crm.token}}"
+        - setBody:
+            id: patch-body
+            expression:
+              simple:
+                expression: '{"invoiceNumber":"${exchangeProperty.invoiceNumber}","stage":"invoiced"}'
+        - to:
+            id: patch-deal
+            uri: direct:http-call

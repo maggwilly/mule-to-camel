@@ -1,0 +1,32 @@
+- routeConfiguration:
+    id: routing-failures
+    description: Kafka unreachable is retried, then left unhandled, so that the consumer stops on the document and reads it again rather than commit past it; a conversion that fails sets the document aside.
+    onException:
+      - onException:
+          id: on-kafka-down
+          exception:
+            - org.apache.kafka.common.KafkaException
+          redeliveryPolicy:
+            maximumRedeliveries: "{{kafka.max-redeliveries}}"
+            redeliveryDelay: "{{kafka.redelivery-delay}}"
+            useExponentialBackOff: true
+            backOffMultiplier: "2"
+            retryAttemptedLogLevel: WARN
+      - onException:
+          id: on-conversion-failed
+          exception:
+            - net.sf.saxon.trans.XPathException
+            - javax.xml.transform.TransformerException
+          handled:
+            constant:
+              expression: "true"
+          steps:
+            - setProperty:
+                id: conversion-reason
+                name: reason
+                expression:
+                  simple:
+                    expression: 'conversion failed: ${exception.message}'
+            - to:
+                id: to-unrouted-after-conversion
+                uri: direct:unrouted-document

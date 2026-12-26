@@ -1,0 +1,22 @@
+{
+  "name": "rest-to-https",
+  "title": "REST API over an HTTPS Backend",
+  "category": "APIs",
+  "type": "Route",
+  "generatePom": true,
+  "dependencies": [
+    "camel:opentelemetry2",
+    "camel:micrometer",
+    "mvn:io.quarkus:quarkus-micrometer-opentelemetry",
+    "mvn:io.quarkus:quarkus-logging-json",
+    "camel:observability-services",
+    "mvn:io.quarkus:quarkus-container-image-jib",
+    "camel:rest",
+    "camel:platform-http",
+    "camel:http",
+    "camel:microprofile-fault-tolerance"
+  ],
+  "defaultProperties": {
+    "quarkus.otel.metrics.enabled": "true"
+  }
+}

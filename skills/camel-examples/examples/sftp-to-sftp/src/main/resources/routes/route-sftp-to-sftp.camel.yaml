@@ -1,0 +1,84 @@
+- route:
+    id: sftp-to-sftp
+    description: Moves each file dropped on the source server to the target server, sorted into a directory by type; an empty file is not sent.
+    routeConfigurationId: transfer-failures
+    from:
+      id: from-source-server
+      uri: sftp:{{source.host}}:{{source.port}}/{{source.directory}}
+      parameters:
+        username: "{{source.username}}"
+        password: RAW({{source.password}})
+        strictHostKeyChecking: "{{sftp.strict-host-key-checking}}"
+        knownHostsFile: "{{sftp.known-hosts-file}}"
+        useUserKnownHostsFile: false
+        move: .done
+        moveFailed: .failed
+        readLock: changed
+        readLockCheckInterval: "2000"
+        readLockMinLength: "0"
+        delay: "{{source.poll.delay}}"
+        binary: true
+      steps:
+        - setProperty:
+            id: keep-file-name
+            name: fileName
+            expression:
+              simple:
+                expression: ${header.CamelFileName}
+        - log:
+            id: log-received
+            loggingLevel: INFO
+            message: '{"event":"file.received","file":"${header.CamelFileName}","bytes":${header.CamelFileLength}}'
+        - choice:
+            id: what-kind-of-file
+            when:
+              - id: when-empty
+                description: An empty file is most often a transfer that went wrong upstream. It is left in .done, not sent.
+                expression:
+                  simple:
+                    expression: ${header.CamelFileLength} == 0
+                steps:
+                  - log:
+                      id: log-empty
+                      loggingLevel: WARN
+                      message: '{"event":"file.empty","file":"${header.CamelFileName}"}'
+              - id: when-tabular
+                expression:
+                  simple:
+                    expression: ${file:ext} == 'csv'
+                steps:
+                  - setProperty:
+                      id: into-csv
+                      name: subdirectory
+                      expression:
+                        constant:
+                          expression: csv
+                  - to:
+                      id: send-csv
+                      uri: direct:send-to-target
+              - id: when-structured
+                expression:
+                  simple:
+                    expression: ${file:ext} in 'xml,json'
+                steps:
+                  - setProperty:
+                      id: into-documents
+                      name: subdirectory
+                      expression:
+                        constant:
+                          expression: documents
+                  - to:
+                      id: send-document
+                      uri: direct:send-to-target
+            otherwise:
+              id: otherwise-other
+              steps:
+                - setProperty:
+                    id: into-other
+                    name: subdirectory
+                    expression:
+                      constant:
+                        expression: other
+                - to:
+                    id: send-other
+                    uri: direct:send-to-target

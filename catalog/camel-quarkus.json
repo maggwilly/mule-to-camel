@@ -1,0 +1,3172 @@
+{
+  "version": "3.40.1",
+  "source": "https://repo1.maven.org/maven2/org/apache/camel/quarkus/camel-quarkus-catalog/3.40.1/camel-quarkus-catalog-3.40.1.jar",
+  "entries": {
+    "a2a": {
+      "kind": "component",
+      "artifact": "camel-quarkus-a2a",
+      "title": "A2A",
+      "native": true,
+      "deprecated": false
+    },
+    "activemq": {
+      "kind": "component",
+      "artifact": "camel-quarkus-activemq",
+      "title": "ActiveMQ 5.x",
+      "native": true,
+      "deprecated": false
+    },
+    "activemq6": {
+      "kind": "component",
+      "artifact": "camel-quarkus-activemq6",
+      "title": "ActiveMQ 6.x",
+      "native": true,
+      "deprecated": false
+    },
+    "ai-tool": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ai-tool",
+      "title": "AI Tool",
+      "native": true,
+      "deprecated": false
+    },
+    "amqp": {
+      "kind": "component",
+      "artifact": "camel-quarkus-amqp",
+      "title": "AMQP",
+      "native": true,
+      "deprecated": false
+    },
+    "arangodb": {
+      "kind": "component",
+      "artifact": "camel-quarkus-arangodb",
+      "title": "ArangoDb",
+      "native": true,
+      "deprecated": false
+    },
+    "as2": {
+      "kind": "component",
+      "artifact": "camel-quarkus-as2",
+      "title": "AS2",
+      "native": true,
+      "deprecated": false
+    },
+    "asterisk": {
+      "kind": "component",
+      "artifact": "camel-quarkus-asterisk",
+      "title": "Asterisk",
+      "native": false,
+      "deprecated": false
+    },
+    "atom": {
+      "kind": "component",
+      "artifact": "camel-quarkus-atom",
+      "title": "Atom",
+      "native": true,
+      "deprecated": false
+    },
+    "aws-bedrock-agent-runtime": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws-bedrock",
+      "title": "AWS Bedrock Agent Runtime",
+      "native": true,
+      "deprecated": false
+    },
+    "aws-bedrock-agent": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws-bedrock",
+      "title": "AWS Bedrock Agent",
+      "native": true,
+      "deprecated": false
+    },
+    "aws-bedrock": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws-bedrock",
+      "title": "AWS Bedrock",
+      "native": true,
+      "deprecated": false
+    },
+    "aws-cloudtrail": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws-cloudtrail",
+      "title": "AWS CloudTrail",
+      "native": true,
+      "deprecated": false
+    },
+    "aws-secrets-manager": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws-secrets-manager",
+      "title": "AWS Secrets Manager",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-athena": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-athena",
+      "title": "AWS Athena",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-cw": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-cw",
+      "title": "AWS CloudWatch",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-ddb": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-ddb",
+      "title": "AWS DynamoDB",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-ddbstream": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-ddb",
+      "title": "AWS DynamoDB Streams",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-ec2": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-ec2",
+      "title": "AWS Elastic Compute Cloud (EC2)",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-ecs": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-ecs",
+      "title": "AWS Elastic Container Service (ECS)",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-eks": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-eks",
+      "title": "AWS Elastic Kubernetes Service (EKS)",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-eventbridge": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-eventbridge",
+      "title": "AWS Eventbridge",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-iam": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-iam",
+      "title": "AWS Identity and Access Management (IAM)",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-kinesis-firehose": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-kinesis",
+      "title": "AWS Kinesis Firehose",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-kinesis": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-kinesis",
+      "title": "AWS Kinesis",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-kms": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-kms",
+      "title": "AWS Key Management Service (KMS)",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-lambda": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-lambda",
+      "title": "AWS Lambda",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-mq": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-mq",
+      "title": "AWS MQ",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-msk": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-msk",
+      "title": "AWS Managed Streaming for Apache Kafka (MSK)",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-s3": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-s3",
+      "title": "AWS S3 Storage Service",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-ses": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-ses",
+      "title": "AWS Simple Email Service (SES)",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-sns": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-sns",
+      "title": "AWS Simple Notification System (SNS)",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-sqs": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-sqs",
+      "title": "AWS Simple Queue Service (SQS)",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-sts": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-sts",
+      "title": "AWS Security Token Service (STS)",
+      "native": true,
+      "deprecated": false
+    },
+    "aws2-translate": {
+      "kind": "component",
+      "artifact": "camel-quarkus-aws2-translate",
+      "title": "AWS Translate",
+      "native": true,
+      "deprecated": false
+    },
+    "azure-cosmosdb": {
+      "kind": "component",
+      "artifact": "camel-quarkus-azure-cosmosdb",
+      "title": "Azure CosmosDB",
+      "native": false,
+      "deprecated": false
+    },
+    "azure-eventhubs": {
+      "kind": "component",
+      "artifact": "camel-quarkus-azure-eventhubs",
+      "title": "Azure Event Hubs",
+      "native": true,
+      "deprecated": false
+    },
+    "azure-files": {
+      "kind": "component",
+      "artifact": "camel-quarkus-azure-files",
+      "title": "Azure Files",
+      "native": false,
+      "deprecated": false
+    },
+    "azure-key-vault": {
+      "kind": "component",
+      "artifact": "camel-quarkus-azure-key-vault",
+      "title": "Azure Key Vault",
+      "native": true,
+      "deprecated": false
+    },
+    "azure-servicebus": {
+      "kind": "component",
+      "artifact": "camel-quarkus-azure-servicebus",
+      "title": "Azure ServiceBus",
+      "native": true,
+      "deprecated": false
+    },
+    "azure-storage-blob": {
+      "kind": "component",
+      "artifact": "camel-quarkus-azure-storage-blob",
+      "title": "Azure Storage Blob Service",
+      "native": true,
+      "deprecated": false
+    },
+    "azure-storage-datalake": {
+      "kind": "component",
+      "artifact": "camel-quarkus-azure-storage-datalake",
+      "title": "Azure Storage Data Lake Service",
+      "native": true,
+      "deprecated": false
+    },
+    "azure-storage-queue": {
+      "kind": "component",
+      "artifact": "camel-quarkus-azure-storage-queue",
+      "title": "Azure Storage Queue Service",
+      "native": true,
+      "deprecated": false
+    },
+    "bean-validator": {
+      "kind": "component",
+      "artifact": "camel-quarkus-bean-validator",
+      "title": "Bean Validator",
+      "native": true,
+      "deprecated": false
+    },
+    "bean": {
+      "kind": "component",
+      "artifact": "camel-quarkus-bean",
+      "title": "Bean",
+      "native": true,
+      "deprecated": false
+    },
+    "bonita": {
+      "kind": "component",
+      "artifact": "camel-quarkus-bonita",
+      "title": "Bonita",
+      "native": false,
+      "deprecated": false
+    },
+    "box": {
+      "kind": "component",
+      "artifact": "camel-quarkus-box",
+      "title": "Box",
+      "native": true,
+      "deprecated": false
+    },
+    "braintree": {
+      "kind": "component",
+      "artifact": "camel-quarkus-braintree",
+      "title": "Braintree",
+      "native": true,
+      "deprecated": false
+    },
+    "browse": {
+      "kind": "component",
+      "artifact": "camel-quarkus-browse",
+      "title": "Browse",
+      "native": true,
+      "deprecated": false
+    },
+    "caffeine-cache": {
+      "kind": "component",
+      "artifact": "camel-quarkus-caffeine",
+      "title": "Caffeine Cache",
+      "native": true,
+      "deprecated": false
+    },
+    "caffeine-loadcache": {
+      "kind": "component",
+      "artifact": "camel-quarkus-caffeine",
+      "title": "Caffeine LoadCache",
+      "native": true,
+      "deprecated": false
+    },
+    "chatscript": {
+      "kind": "component",
+      "artifact": "camel-quarkus-chatscript",
+      "title": "ChatScript",
+      "native": false,
+      "deprecated": false
+    },
+    "chunk": {
+      "kind": "component",
+      "artifact": "camel-quarkus-chunk",
+      "title": "Chunk",
+      "native": false,
+      "deprecated": false
+    },
+    "class": {
+      "kind": "component",
+      "artifact": "camel-quarkus-bean",
+      "title": "Class",
+      "native": true,
+      "deprecated": false
+    },
+    "cm-sms": {
+      "kind": "component",
+      "artifact": "camel-quarkus-cm-sms",
+      "title": "CM SMS Gateway",
+      "native": false,
+      "deprecated": false
+    },
+    "coap+tcp": {
+      "kind": "component",
+      "artifact": "camel-quarkus-coap",
+      "title": "CoAP",
+      "native": false,
+      "deprecated": false
+    },
+    "coap": {
+      "kind": "component",
+      "artifact": "camel-quarkus-coap",
+      "title": "CoAP",
+      "native": false,
+      "deprecated": false
+    },
+    "coaps+tcp": {
+      "kind": "component",
+      "artifact": "camel-quarkus-coap",
+      "title": "CoAP",
+      "native": false,
+      "deprecated": false
+    },
+    "coaps": {
+      "kind": "component",
+      "artifact": "camel-quarkus-coap",
+      "title": "CoAP (Secure)",
+      "native": false,
+      "deprecated": false
+    },
+    "cometd": {
+      "kind": "component",
+      "artifact": "camel-quarkus-cometd",
+      "title": "CometD",
+      "native": false,
+      "deprecated": false
+    },
+    "cometds": {
+      "kind": "component",
+      "artifact": "camel-quarkus-cometd",
+      "title": "CometD (Secure)",
+      "native": false,
+      "deprecated": false
+    },
+    "consul": {
+      "kind": "component",
+      "artifact": "camel-quarkus-consul",
+      "title": "Consul",
+      "native": true,
+      "deprecated": false
+    },
+    "controlbus": {
+      "kind": "component",
+      "artifact": "camel-quarkus-controlbus",
+      "title": "Control Bus",
+      "native": true,
+      "deprecated": false
+    },
+    "couchbase": {
+      "kind": "component",
+      "artifact": "camel-quarkus-couchbase",
+      "title": "Couchbase",
+      "native": false,
+      "deprecated": false
+    },
+    "couchdb": {
+      "kind": "component",
+      "artifact": "camel-quarkus-couchdb",
+      "title": "CouchDB",
+      "native": true,
+      "deprecated": false
+    },
+    "cql": {
+      "kind": "component",
+      "artifact": "camel-quarkus-cassandraql",
+      "title": "Cassandra CQL",
+      "native": true,
+      "deprecated": false
+    },
+    "cron": {
+      "kind": "component",
+      "artifact": "camel-quarkus-cron",
+      "title": "Cron",
+      "native": true,
+      "deprecated": false
+    },
+    "crypto": {
+      "kind": "component",
+      "artifact": "camel-quarkus-crypto",
+      "title": "Crypto (JCE)",
+      "native": true,
+      "deprecated": false
+    },
+    "cxf": {
+      "kind": "component",
+      "artifact": "camel-quarkus-cxf-soap",
+      "title": "CXF",
+      "native": true,
+      "deprecated": false
+    },
+    "cyberark-vault": {
+      "kind": "component",
+      "artifact": "camel-quarkus-cyberark-vault",
+      "title": "CyberArk Vault",
+      "native": true,
+      "deprecated": false
+    },
+    "dataformat": {
+      "kind": "component",
+      "artifact": "camel-quarkus-dataformat",
+      "title": "Data Format",
+      "native": true,
+      "deprecated": false
+    },
+    "dataset-test": {
+      "kind": "component",
+      "artifact": "camel-quarkus-dataset",
+      "title": "DataSet Test",
+      "native": true,
+      "deprecated": false
+    },
+    "dataset": {
+      "kind": "component",
+      "artifact": "camel-quarkus-dataset",
+      "title": "Dataset",
+      "native": true,
+      "deprecated": false
+    },
+    "debezium-mongodb": {
+      "kind": "component",
+      "artifact": "camel-quarkus-debezium-mongodb",
+      "title": "Debezium MongoDB Connector",
+      "native": true,
+      "deprecated": false
+    },
+    "debezium-mysql": {
+      "kind": "component",
+      "artifact": "camel-quarkus-debezium-mysql",
+      "title": "Debezium MySQL Connector",
+      "native": true,
+      "deprecated": false
+    },
+    "debezium-oracle": {
+      "kind": "component",
+      "artifact": "camel-quarkus-debezium-oracle",
+      "title": "Debezium Oracle Connector",
+      "native": true,
+      "deprecated": false
+    },
+    "debezium-postgres": {
+      "kind": "component",
+      "artifact": "camel-quarkus-debezium-postgres",
+      "title": "Debezium PostgreSQL Connector",
+      "native": true,
+      "deprecated": false
+    },
+    "debezium-sqlserver": {
+      "kind": "component",
+      "artifact": "camel-quarkus-debezium-sqlserver",
+      "title": "Debezium SQL Server Connector",
+      "native": true,
+      "deprecated": false
+    },
+    "dfdl": {
+      "kind": "component",
+      "artifact": "camel-quarkus-dfdl",
+      "title": "DFDL",
+      "native": false,
+      "deprecated": false
+    },
+    "digitalocean": {
+      "kind": "component",
+      "artifact": "camel-quarkus-digitalocean",
+      "title": "DigitalOcean",
+      "native": true,
+      "deprecated": true
+    },
+    "direct": {
+      "kind": "component",
+      "artifact": "camel-quarkus-direct",
+      "title": "Direct",
+      "native": true,
+      "deprecated": false
+    },
+    "disruptor-vm": {
+      "kind": "component",
+      "artifact": "camel-quarkus-disruptor",
+      "title": "Disruptor VM",
+      "native": true,
+      "deprecated": false
+    },
+    "disruptor": {
+      "kind": "component",
+      "artifact": "camel-quarkus-disruptor",
+      "title": "Disruptor",
+      "native": true,
+      "deprecated": false
+    },
+    "djl": {
+      "kind": "component",
+      "artifact": "camel-quarkus-djl",
+      "title": "Deep Java Library",
+      "native": false,
+      "deprecated": false
+    },
+    "dns": {
+      "kind": "component",
+      "artifact": "camel-quarkus-dns",
+      "title": "DNS",
+      "native": false,
+      "deprecated": false
+    },
+    "docling": {
+      "kind": "component",
+      "artifact": "camel-quarkus-docling",
+      "title": "Docling",
+      "native": true,
+      "deprecated": false
+    },
+    "drill": {
+      "kind": "component",
+      "artifact": "camel-quarkus-drill",
+      "title": "Drill",
+      "native": false,
+      "deprecated": false
+    },
+    "dropbox": {
+      "kind": "component",
+      "artifact": "camel-quarkus-dropbox",
+      "title": "Dropbox",
+      "native": true,
+      "deprecated": false
+    },
+    "ehcache": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ehcache",
+      "title": "Ehcache",
+      "native": false,
+      "deprecated": false
+    },
+    "elasticsearch-rest-client": {
+      "kind": "component",
+      "artifact": "camel-quarkus-elasticsearch-rest-client",
+      "title": "Elasticsearch Low level Rest Client",
+      "native": true,
+      "deprecated": false
+    },
+    "elasticsearch": {
+      "kind": "component",
+      "artifact": "camel-quarkus-elasticsearch",
+      "title": "Elasticsearch",
+      "native": true,
+      "deprecated": false
+    },
+    "exec": {
+      "kind": "component",
+      "artifact": "camel-quarkus-exec",
+      "title": "Exec",
+      "native": true,
+      "deprecated": false
+    },
+    "fhir": {
+      "kind": "component",
+      "artifact": "camel-quarkus-fhir",
+      "title": "FHIR",
+      "native": true,
+      "deprecated": false
+    },
+    "file-watch": {
+      "kind": "component",
+      "artifact": "camel-quarkus-file-watch",
+      "title": "File Watch",
+      "native": true,
+      "deprecated": false
+    },
+    "file": {
+      "kind": "component",
+      "artifact": "camel-quarkus-file",
+      "title": "File",
+      "native": true,
+      "deprecated": false
+    },
+    "flatpack": {
+      "kind": "component",
+      "artifact": "camel-quarkus-flatpack",
+      "title": "Flatpack",
+      "native": true,
+      "deprecated": false
+    },
+    "flink": {
+      "kind": "component",
+      "artifact": "camel-quarkus-flink",
+      "title": "Flink",
+      "native": false,
+      "deprecated": false
+    },
+    "fop": {
+      "kind": "component",
+      "artifact": "camel-quarkus-fop",
+      "title": "FOP",
+      "native": true,
+      "deprecated": false
+    },
+    "freemarker": {
+      "kind": "component",
+      "artifact": "camel-quarkus-freemarker",
+      "title": "Freemarker",
+      "native": true,
+      "deprecated": false
+    },
+    "ftp": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ftp",
+      "title": "FTP",
+      "native": true,
+      "deprecated": false
+    },
+    "ftps": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ftp",
+      "title": "FTPS",
+      "native": true,
+      "deprecated": false
+    },
+    "geocoder": {
+      "kind": "component",
+      "artifact": "camel-quarkus-geocoder",
+      "title": "Geocoder",
+      "native": true,
+      "deprecated": false
+    },
+    "git": {
+      "kind": "component",
+      "artifact": "camel-quarkus-git",
+      "title": "Git",
+      "native": true,
+      "deprecated": false
+    },
+    "github2": {
+      "kind": "component",
+      "artifact": "camel-quarkus-github2",
+      "title": "GitHub2",
+      "native": true,
+      "deprecated": false
+    },
+    "google-bigquery-sql": {
+      "kind": "component",
+      "artifact": "camel-quarkus-google-bigquery",
+      "title": "Google BigQuery Standard SQL",
+      "native": true,
+      "deprecated": false
+    },
+    "google-bigquery": {
+      "kind": "component",
+      "artifact": "camel-quarkus-google-bigquery",
+      "title": "Google BigQuery",
+      "native": true,
+      "deprecated": false
+    },
+    "google-calendar-stream": {
+      "kind": "component",
+      "artifact": "camel-quarkus-google-calendar",
+      "title": "Google Calendar Stream",
+      "native": true,
+      "deprecated": false
+    },
+    "google-calendar": {
+      "kind": "component",
+      "artifact": "camel-quarkus-google-calendar",
+      "title": "Google Calendar",
+      "native": true,
+      "deprecated": false
+    },
+    "google-drive": {
+      "kind": "component",
+      "artifact": "camel-quarkus-google-drive",
+      "title": "Google Drive",
+      "native": true,
+      "deprecated": false
+    },
+    "google-functions": {
+      "kind": "component",
+      "artifact": "camel-quarkus-google-functions",
+      "title": "Google Cloud Functions",
+      "native": false,
+      "deprecated": false
+    },
+    "google-mail-stream": {
+      "kind": "component",
+      "artifact": "camel-quarkus-google-mail",
+      "title": "Google Mail Stream",
+      "native": true,
+      "deprecated": false
+    },
+    "google-mail": {
+      "kind": "component",
+      "artifact": "camel-quarkus-google-mail",
+      "title": "Google Mail",
+      "native": true,
+      "deprecated": false
+    },
+    "google-pubsub": {
+      "kind": "component",
+      "artifact": "camel-quarkus-google-pubsub",
+      "title": "Google Pubsub",
+      "native": true,
+      "deprecated": false
+    },
+    "google-secret-manager": {
+      "kind": "component",
+      "artifact": "camel-quarkus-google-secret-manager",
+      "title": "Google Secret Manager",
+      "native": true,
+      "deprecated": false
+    },
+    "google-sheets-stream": {
+      "kind": "component",
+      "artifact": "camel-quarkus-google-sheets",
+      "title": "Google Sheets Stream",
+      "native": true,
+      "deprecated": false
+    },
+    "google-sheets": {
+      "kind": "component",
+      "artifact": "camel-quarkus-google-sheets",
+      "title": "Google Sheets",
+      "native": true,
+      "deprecated": false
+    },
+    "google-storage": {
+      "kind": "component",
+      "artifact": "camel-quarkus-google-storage",
+      "title": "Google Storage",
+      "native": true,
+      "deprecated": false
+    },
+    "graphql": {
+      "kind": "component",
+      "artifact": "camel-quarkus-graphql",
+      "title": "GraphQL",
+      "native": true,
+      "deprecated": false
+    },
+    "grpc": {
+      "kind": "component",
+      "artifact": "camel-quarkus-grpc",
+      "title": "gRPC",
+      "native": true,
+      "deprecated": false
+    },
+    "hashicorp-vault": {
+      "kind": "component",
+      "artifact": "camel-quarkus-hashicorp-vault",
+      "title": "HashiCorp Vault",
+      "native": true,
+      "deprecated": false
+    },
+    "hazelcast-atomicvalue": {
+      "kind": "component",
+      "artifact": "camel-quarkus-hazelcast",
+      "title": "Hazelcast Atomic Number",
+      "native": true,
+      "deprecated": true
+    },
+    "hazelcast-instance": {
+      "kind": "component",
+      "artifact": "camel-quarkus-hazelcast",
+      "title": "Hazelcast Instance",
+      "native": true,
+      "deprecated": false
+    },
+    "hazelcast-list": {
+      "kind": "component",
+      "artifact": "camel-quarkus-hazelcast",
+      "title": "Hazelcast List",
+      "native": true,
+      "deprecated": false
+    },
+    "hazelcast-map": {
+      "kind": "component",
+      "artifact": "camel-quarkus-hazelcast",
+      "title": "Hazelcast Map",
+      "native": true,
+      "deprecated": false
+    },
+    "hazelcast-multimap": {
+      "kind": "component",
+      "artifact": "camel-quarkus-hazelcast",
+      "title": "Hazelcast Multimap",
+      "native": true,
+      "deprecated": false
+    },
+    "hazelcast-pncounter": {
+      "kind": "component",
+      "artifact": "camel-quarkus-hazelcast",
+      "title": "Hazelcast PN Counter",
+      "native": true,
+      "deprecated": false
+    },
+    "hazelcast-queue": {
+      "kind": "component",
+      "artifact": "camel-quarkus-hazelcast",
+      "title": "Hazelcast Queue",
+      "native": true,
+      "deprecated": false
+    },
+    "hazelcast-replicatedmap": {
+      "kind": "component",
+      "artifact": "camel-quarkus-hazelcast",
+      "title": "Hazelcast Replicated Map",
+      "native": true,
+      "deprecated": false
+    },
+    "hazelcast-ringbuffer": {
+      "kind": "component",
+      "artifact": "camel-quarkus-hazelcast",
+      "title": "Hazelcast Ringbuffer",
+      "native": true,
+      "deprecated": false
+    },
+    "hazelcast-seda": {
+      "kind": "component",
+      "artifact": "camel-quarkus-hazelcast",
+      "title": "Hazelcast SEDA",
+      "native": true,
+      "deprecated": false
+    },
+    "hazelcast-set": {
+      "kind": "component",
+      "artifact": "camel-quarkus-hazelcast",
+      "title": "Hazelcast Set",
+      "native": true,
+      "deprecated": false
+    },
+    "hazelcast-topic": {
+      "kind": "component",
+      "artifact": "camel-quarkus-hazelcast",
+      "title": "Hazelcast Topic",
+      "native": true,
+      "deprecated": false
+    },
+    "http": {
+      "kind": "component",
+      "artifact": "camel-quarkus-http",
+      "title": "HTTP",
+      "native": true,
+      "deprecated": false
+    },
+    "https": {
+      "kind": "component",
+      "artifact": "camel-quarkus-http",
+      "title": "HTTPS (Secure)",
+      "native": true,
+      "deprecated": false
+    },
+    "hwcloud-smn": {
+      "kind": "component",
+      "artifact": "camel-quarkus-huaweicloud-smn",
+      "title": "Huawei Simple Message Notification (SMN)",
+      "native": false,
+      "deprecated": false
+    },
+    "ibm-cos": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ibm-cos",
+      "title": "IBM Cloud Object Storage",
+      "native": true,
+      "deprecated": false
+    },
+    "ibm-secrets-manager": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ibm-secrets-manager",
+      "title": "IBM Secrets Manager",
+      "native": false,
+      "deprecated": false
+    },
+    "ibm-watson-discovery": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ibm-watson-discovery",
+      "title": "IBM Watson Discovery",
+      "native": true,
+      "deprecated": false
+    },
+    "ibm-watson-language": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ibm-watson-language",
+      "title": "IBM Watson Language",
+      "native": true,
+      "deprecated": false
+    },
+    "iec60870-client": {
+      "kind": "component",
+      "artifact": "camel-quarkus-iec60870",
+      "title": "IEC 60870 Client",
+      "native": false,
+      "deprecated": true
+    },
+    "iec60870-server": {
+      "kind": "component",
+      "artifact": "camel-quarkus-iec60870",
+      "title": "IEC 60870 Server",
+      "native": false,
+      "deprecated": true
+    },
+    "ignite-cache": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ignite",
+      "title": "Ignite Cache",
+      "native": false,
+      "deprecated": false
+    },
+    "ignite-compute": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ignite",
+      "title": "Ignite Compute",
+      "native": false,
+      "deprecated": false
+    },
+    "ignite-events": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ignite",
+      "title": "Ignite Events",
+      "native": false,
+      "deprecated": false
+    },
+    "ignite-idgen": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ignite",
+      "title": "Ignite ID Generator",
+      "native": false,
+      "deprecated": false
+    },
+    "ignite-messaging": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ignite",
+      "title": "Ignite Messaging",
+      "native": false,
+      "deprecated": false
+    },
+    "ignite-queue": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ignite",
+      "title": "Ignite Queues",
+      "native": false,
+      "deprecated": false
+    },
+    "ignite-set": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ignite",
+      "title": "Ignite Sets",
+      "native": false,
+      "deprecated": false
+    },
+    "imap": {
+      "kind": "component",
+      "artifact": "camel-quarkus-mail",
+      "title": "IMAP",
+      "native": true,
+      "deprecated": false
+    },
+    "imaps": {
+      "kind": "component",
+      "artifact": "camel-quarkus-mail",
+      "title": "IMAPS (Secure)",
+      "native": true,
+      "deprecated": false
+    },
+    "infinispan": {
+      "kind": "component",
+      "artifact": "camel-quarkus-infinispan",
+      "title": "Infinispan",
+      "native": true,
+      "deprecated": false
+    },
+    "influxdb": {
+      "kind": "component",
+      "artifact": "camel-quarkus-influxdb",
+      "title": "InfluxDB",
+      "native": true,
+      "deprecated": false
+    },
+    "irc": {
+      "kind": "component",
+      "artifact": "camel-quarkus-irc",
+      "title": "IRC",
+      "native": false,
+      "deprecated": true
+    },
+    "jcache": {
+      "kind": "component",
+      "artifact": "camel-quarkus-jcache",
+      "title": "JCache",
+      "native": true,
+      "deprecated": false
+    },
+    "jcr": {
+      "kind": "component",
+      "artifact": "camel-quarkus-jcr",
+      "title": "JCR",
+      "native": false,
+      "deprecated": false
+    },
+    "jdbc": {
+      "kind": "component",
+      "artifact": "camel-quarkus-jdbc",
+      "title": "JDBC",
+      "native": true,
+      "deprecated": false
+    },
+    "jgroups-raft": {
+      "kind": "component",
+      "artifact": "camel-quarkus-jgroups-raft",
+      "title": "JGroups raft",
+      "native": false,
+      "deprecated": false
+    },
+    "jgroups": {
+      "kind": "component",
+      "artifact": "camel-quarkus-jgroups",
+      "title": "JGroups",
+      "native": false,
+      "deprecated": false
+    },
+    "jira": {
+      "kind": "component",
+      "artifact": "camel-quarkus-jira",
+      "title": "Jira",
+      "native": true,
+      "deprecated": false
+    },
+    "jms": {
+      "kind": "component",
+      "artifact": "camel-quarkus-jms",
+      "title": "JMS",
+      "native": true,
+      "deprecated": false
+    },
+    "jolt": {
+      "kind": "component",
+      "artifact": "camel-quarkus-jolt",
+      "title": "JOLT",
+      "native": true,
+      "deprecated": false
+    },
+    "jooq": {
+      "kind": "component",
+      "artifact": "camel-quarkus-jooq",
+      "title": "JOOQ",
+      "native": false,
+      "deprecated": false
+    },
+    "jpa": {
+      "kind": "component",
+      "artifact": "camel-quarkus-jpa",
+      "title": "JPA",
+      "native": true,
+      "deprecated": false
+    },
+    "jslt": {
+      "kind": "component",
+      "artifact": "camel-quarkus-jslt",
+      "title": "JSLT",
+      "native": true,
+      "deprecated": false
+    },
+    "json-patch": {
+      "kind": "component",
+      "artifact": "camel-quarkus-json-patch",
+      "title": "JsonPatch",
+      "native": false,
+      "deprecated": true
+    },
+    "json-validator": {
+      "kind": "component",
+      "artifact": "camel-quarkus-json-validator",
+      "title": "JSON Schema Validator",
+      "native": true,
+      "deprecated": false
+    },
+    "jsonata": {
+      "kind": "component",
+      "artifact": "camel-quarkus-jsonata",
+      "title": "JSONata",
+      "native": true,
+      "deprecated": false
+    },
+    "jt400": {
+      "kind": "component",
+      "artifact": "camel-quarkus-jt400",
+      "title": "JT400",
+      "native": true,
+      "deprecated": false
+    },
+    "kafka": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kafka",
+      "title": "Kafka",
+      "native": true,
+      "deprecated": false
+    },
+    "kamelet": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kamelet",
+      "title": "Kamelet",
+      "native": true,
+      "deprecated": false
+    },
+    "keycloak": {
+      "kind": "component",
+      "artifact": "camel-quarkus-keycloak",
+      "title": "Keycloak",
+      "native": true,
+      "deprecated": false
+    },
+    "knative": {
+      "kind": "component",
+      "artifact": "camel-quarkus-knative",
+      "title": "Knative",
+      "native": true,
+      "deprecated": false
+    },
+    "kubernetes-config-maps": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "Kubernetes ConfigMap",
+      "native": true,
+      "deprecated": false
+    },
+    "kubernetes-cronjob": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "Kubernetes Cronjob",
+      "native": true,
+      "deprecated": false
+    },
+    "kubernetes-custom-resources": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "Kubernetes Custom Resources",
+      "native": true,
+      "deprecated": false
+    },
+    "kubernetes-deployments": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "Kubernetes Deployments",
+      "native": true,
+      "deprecated": false
+    },
+    "kubernetes-events": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "Kubernetes Event",
+      "native": true,
+      "deprecated": false
+    },
+    "kubernetes-hpa": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "Kubernetes HPA",
+      "native": true,
+      "deprecated": false
+    },
+    "kubernetes-job": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "Kubernetes Job",
+      "native": true,
+      "deprecated": false
+    },
+    "kubernetes-namespaces": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "Kubernetes Namespaces",
+      "native": true,
+      "deprecated": false
+    },
+    "kubernetes-nodes": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "Kubernetes Nodes",
+      "native": true,
+      "deprecated": false
+    },
+    "kubernetes-persistent-volumes-claims": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "Kubernetes Persistent Volume Claim",
+      "native": true,
+      "deprecated": false
+    },
+    "kubernetes-persistent-volumes": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "Kubernetes Persistent Volume",
+      "native": true,
+      "deprecated": false
+    },
+    "kubernetes-pods": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "Kubernetes Pods",
+      "native": true,
+      "deprecated": false
+    },
+    "kubernetes-replication-controllers": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "Kubernetes Replication Controller",
+      "native": true,
+      "deprecated": false
+    },
+    "kubernetes-resources-quota": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "Kubernetes Resources Quota",
+      "native": true,
+      "deprecated": false
+    },
+    "kubernetes-secrets": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "Kubernetes Secrets",
+      "native": true,
+      "deprecated": false
+    },
+    "kubernetes-service-accounts": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "Kubernetes Service Account",
+      "native": true,
+      "deprecated": false
+    },
+    "kubernetes-services": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "Kubernetes Services",
+      "native": true,
+      "deprecated": false
+    },
+    "kudu": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kudu",
+      "title": "Kudu",
+      "native": true,
+      "deprecated": false
+    },
+    "langchain4j-agent": {
+      "kind": "component",
+      "artifact": "camel-quarkus-langchain4j-agent",
+      "title": "LangChain4j Agent",
+      "native": true,
+      "deprecated": false
+    },
+    "langchain4j-chat": {
+      "kind": "component",
+      "artifact": "camel-quarkus-langchain4j-chat",
+      "title": "LangChain4j Chat",
+      "native": true,
+      "deprecated": false
+    },
+    "langchain4j-embeddings": {
+      "kind": "component",
+      "artifact": "camel-quarkus-langchain4j-embeddings",
+      "title": "LangChain4j Embeddings",
+      "native": true,
+      "deprecated": false
+    },
+    "langchain4j-embeddingstore": {
+      "kind": "component",
+      "artifact": "camel-quarkus-langchain4j-embeddingstore",
+      "title": "LangChain4j Embedding Store",
+      "native": true,
+      "deprecated": false
+    },
+    "langchain4j-tools": {
+      "kind": "component",
+      "artifact": "camel-quarkus-langchain4j-tools",
+      "title": "LangChain4j Tools",
+      "native": true,
+      "deprecated": true
+    },
+    "langchain4j-web-search": {
+      "kind": "component",
+      "artifact": "camel-quarkus-langchain4j-web-search",
+      "title": "LangChain4j Web Search",
+      "native": true,
+      "deprecated": false
+    },
+    "language": {
+      "kind": "component",
+      "artifact": "camel-quarkus-language",
+      "title": "Language",
+      "native": true,
+      "deprecated": false
+    },
+    "ldap": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ldap",
+      "title": "LDAP",
+      "native": true,
+      "deprecated": false
+    },
+    "ldif": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ldif",
+      "title": "LDIF",
+      "native": false,
+      "deprecated": false
+    },
+    "log": {
+      "kind": "component",
+      "artifact": "camel-quarkus-log",
+      "title": "Log Data",
+      "native": true,
+      "deprecated": false
+    },
+    "lpr": {
+      "kind": "component",
+      "artifact": "camel-quarkus-printer",
+      "title": "Printer",
+      "native": false,
+      "deprecated": false
+    },
+    "lucene": {
+      "kind": "component",
+      "artifact": "camel-quarkus-lucene",
+      "title": "Lucene",
+      "native": false,
+      "deprecated": false
+    },
+    "lumberjack": {
+      "kind": "component",
+      "artifact": "camel-quarkus-lumberjack",
+      "title": "Lumberjack",
+      "native": true,
+      "deprecated": false
+    },
+    "mapstruct": {
+      "kind": "component",
+      "artifact": "camel-quarkus-mapstruct",
+      "title": "MapStruct",
+      "native": true,
+      "deprecated": false
+    },
+    "master": {
+      "kind": "component",
+      "artifact": "camel-quarkus-master",
+      "title": "Master",
+      "native": true,
+      "deprecated": false
+    },
+    "micrometer": {
+      "kind": "component",
+      "artifact": "camel-quarkus-micrometer",
+      "title": "Micrometer",
+      "native": true,
+      "deprecated": false
+    },
+    "milo-browse": {
+      "kind": "component",
+      "artifact": "camel-quarkus-milo",
+      "title": "OPC UA Browser",
+      "native": true,
+      "deprecated": false
+    },
+    "milo-client": {
+      "kind": "component",
+      "artifact": "camel-quarkus-milo",
+      "title": "OPC UA Client",
+      "native": true,
+      "deprecated": false
+    },
+    "milo-server": {
+      "kind": "component",
+      "artifact": "camel-quarkus-milo",
+      "title": "OPC UA Server",
+      "native": true,
+      "deprecated": false
+    },
+    "milvus": {
+      "kind": "component",
+      "artifact": "camel-quarkus-milvus",
+      "title": "Milvus",
+      "native": true,
+      "deprecated": false
+    },
+    "mina-sftp": {
+      "kind": "component",
+      "artifact": "camel-quarkus-mina-sftp",
+      "title": "MINA SFTP",
+      "native": true,
+      "deprecated": false
+    },
+    "minio": {
+      "kind": "component",
+      "artifact": "camel-quarkus-minio",
+      "title": "Minio",
+      "native": true,
+      "deprecated": false
+    },
+    "mllp": {
+      "kind": "component",
+      "artifact": "camel-quarkus-mllp",
+      "title": "MLLP",
+      "native": true,
+      "deprecated": false
+    },
+    "mock": {
+      "kind": "component",
+      "artifact": "camel-quarkus-mock",
+      "title": "Mock",
+      "native": true,
+      "deprecated": false
+    },
+    "mongodb-gridfs": {
+      "kind": "component",
+      "artifact": "camel-quarkus-mongodb-gridfs",
+      "title": "MongoDB GridFS",
+      "native": true,
+      "deprecated": false
+    },
+    "mongodb": {
+      "kind": "component",
+      "artifact": "camel-quarkus-mongodb",
+      "title": "MongoDB",
+      "native": true,
+      "deprecated": false
+    },
+    "mustache": {
+      "kind": "component",
+      "artifact": "camel-quarkus-mustache",
+      "title": "Mustache",
+      "native": true,
+      "deprecated": false
+    },
+    "mvel": {
+      "kind": "component",
+      "artifact": "camel-quarkus-mvel",
+      "title": "MVEL",
+      "native": false,
+      "deprecated": false
+    },
+    "mybatis-bean": {
+      "kind": "component",
+      "artifact": "camel-quarkus-mybatis",
+      "title": "MyBatis Bean",
+      "native": true,
+      "deprecated": false
+    },
+    "mybatis": {
+      "kind": "component",
+      "artifact": "camel-quarkus-mybatis",
+      "title": "MyBatis",
+      "native": true,
+      "deprecated": false
+    },
+    "nats": {
+      "kind": "component",
+      "artifact": "camel-quarkus-nats",
+      "title": "Nats",
+      "native": true,
+      "deprecated": false
+    },
+    "netty-http": {
+      "kind": "component",
+      "artifact": "camel-quarkus-netty-http",
+      "title": "Netty HTTP",
+      "native": true,
+      "deprecated": false
+    },
+    "netty": {
+      "kind": "component",
+      "artifact": "camel-quarkus-netty",
+      "title": "Netty",
+      "native": true,
+      "deprecated": false
+    },
+    "oaipmh": {
+      "kind": "component",
+      "artifact": "camel-quarkus-oaipmh",
+      "title": "OAI-PMH",
+      "native": true,
+      "deprecated": false
+    },
+    "olingo4": {
+      "kind": "component",
+      "artifact": "camel-quarkus-olingo4",
+      "title": "Olingo4",
+      "native": true,
+      "deprecated": true
+    },
+    "once": {
+      "kind": "component",
+      "artifact": "camel-quarkus-once",
+      "title": "Once",
+      "native": true,
+      "deprecated": false
+    },
+    "openai": {
+      "kind": "component",
+      "artifact": "camel-quarkus-openai",
+      "title": "OpenAI",
+      "native": true,
+      "deprecated": false
+    },
+    "opensearch": {
+      "kind": "component",
+      "artifact": "camel-quarkus-opensearch",
+      "title": "OpenSearch",
+      "native": false,
+      "deprecated": false
+    },
+    "openshift-build-configs": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "OpenShift Build Config",
+      "native": true,
+      "deprecated": false
+    },
+    "openshift-builds": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "OpenShift Builds",
+      "native": true,
+      "deprecated": false
+    },
+    "openshift-deploymentconfigs": {
+      "kind": "component",
+      "artifact": "camel-quarkus-kubernetes",
+      "title": "OpenShift Deployment Configs",
+      "native": true,
+      "deprecated": false
+    },
+    "openstack-cinder": {
+      "kind": "component",
+      "artifact": "camel-quarkus-openstack",
+      "title": "OpenStack Cinder",
+      "native": true,
+      "deprecated": false
+    },
+    "openstack-glance": {
+      "kind": "component",
+      "artifact": "camel-quarkus-openstack",
+      "title": "OpenStack Glance",
+      "native": true,
+      "deprecated": false
+    },
+    "openstack-keystone": {
+      "kind": "component",
+      "artifact": "camel-quarkus-openstack",
+      "title": "OpenStack Keystone",
+      "native": true,
+      "deprecated": false
+    },
+    "openstack-neutron": {
+      "kind": "component",
+      "artifact": "camel-quarkus-openstack",
+      "title": "OpenStack Neutron",
+      "native": true,
+      "deprecated": false
+    },
+    "openstack-nova": {
+      "kind": "component",
+      "artifact": "camel-quarkus-openstack",
+      "title": "OpenStack Nova",
+      "native": true,
+      "deprecated": false
+    },
+    "openstack-swift": {
+      "kind": "component",
+      "artifact": "camel-quarkus-openstack",
+      "title": "OpenStack Swift",
+      "native": true,
+      "deprecated": false
+    },
+    "optaplanner": {
+      "kind": "component",
+      "artifact": "camel-quarkus-optaplanner",
+      "title": "OptaPlanner",
+      "native": false,
+      "deprecated": false
+    },
+    "paho-mqtt5": {
+      "kind": "component",
+      "artifact": "camel-quarkus-paho-mqtt5",
+      "title": "Paho MQTT 5",
+      "native": true,
+      "deprecated": false
+    },
+    "paho": {
+      "kind": "component",
+      "artifact": "camel-quarkus-paho",
+      "title": "Paho",
+      "native": true,
+      "deprecated": true
+    },
+    "pdf": {
+      "kind": "component",
+      "artifact": "camel-quarkus-pdf",
+      "title": "PDF",
+      "native": true,
+      "deprecated": false
+    },
+    "pg-replication-slot": {
+      "kind": "component",
+      "artifact": "camel-quarkus-pg-replication-slot",
+      "title": "PostgreSQL Replication Slot",
+      "native": true,
+      "deprecated": false
+    },
+    "pgevent": {
+      "kind": "component",
+      "artifact": "camel-quarkus-pgevent",
+      "title": "PostgreSQL Event",
+      "native": true,
+      "deprecated": false
+    },
+    "pinecone": {
+      "kind": "component",
+      "artifact": "camel-quarkus-pinecone",
+      "title": "Pinecone",
+      "native": true,
+      "deprecated": false
+    },
+    "platform-http": {
+      "kind": "component",
+      "artifact": "camel-quarkus-platform-http",
+      "title": "Platform HTTP",
+      "native": true,
+      "deprecated": false
+    },
+    "pop3": {
+      "kind": "component",
+      "artifact": "camel-quarkus-mail",
+      "title": "POP3",
+      "native": true,
+      "deprecated": false
+    },
+    "pop3s": {
+      "kind": "component",
+      "artifact": "camel-quarkus-mail",
+      "title": "POP3S",
+      "native": true,
+      "deprecated": false
+    },
+    "pqc": {
+      "kind": "component",
+      "artifact": "camel-quarkus-pqc",
+      "title": "PQC Algorithms",
+      "native": true,
+      "deprecated": false
+    },
+    "pubnub": {
+      "kind": "component",
+      "artifact": "camel-quarkus-pubnub",
+      "title": "PubNub",
+      "native": true,
+      "deprecated": false
+    },
+    "pulsar": {
+      "kind": "component",
+      "artifact": "camel-quarkus-pulsar",
+      "title": "Pulsar",
+      "native": false,
+      "deprecated": false
+    },
+    "qdrant": {
+      "kind": "component",
+      "artifact": "camel-quarkus-qdrant",
+      "title": "Qdrant",
+      "native": true,
+      "deprecated": false
+    },
+    "quartz": {
+      "kind": "component",
+      "artifact": "camel-quarkus-quartz",
+      "title": "Quartz",
+      "native": true,
+      "deprecated": false
+    },
+    "quickfix": {
+      "kind": "component",
+      "artifact": "camel-quarkus-quickfix",
+      "title": "QuickFix",
+      "native": false,
+      "deprecated": false
+    },
+    "qute": {
+      "kind": "component",
+      "artifact": "camel-quarkus-qute",
+      "title": "Qute",
+      "native": true,
+      "deprecated": false
+    },
+    "reactive-streams": {
+      "kind": "component",
+      "artifact": "camel-quarkus-reactive-streams",
+      "title": "Reactive Streams",
+      "native": true,
+      "deprecated": false
+    },
+    "ref": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ref",
+      "title": "Ref",
+      "native": true,
+      "deprecated": false
+    },
+    "rest-api": {
+      "kind": "component",
+      "artifact": "camel-quarkus-rest",
+      "title": "REST API",
+      "native": true,
+      "deprecated": false
+    },
+    "rest-openapi": {
+      "kind": "component",
+      "artifact": "camel-quarkus-rest-openapi",
+      "title": "REST OpenApi",
+      "native": true,
+      "deprecated": false
+    },
+    "rest": {
+      "kind": "component",
+      "artifact": "camel-quarkus-rest",
+      "title": "REST",
+      "native": true,
+      "deprecated": false
+    },
+    "robotframework": {
+      "kind": "component",
+      "artifact": "camel-quarkus-robotframework",
+      "title": "Robot Framework",
+      "native": false,
+      "deprecated": false
+    },
+    "rocketmq": {
+      "kind": "component",
+      "artifact": "camel-quarkus-rocketmq",
+      "title": "RocketMQ",
+      "native": true,
+      "deprecated": false
+    },
+    "rss": {
+      "kind": "component",
+      "artifact": "camel-quarkus-rss",
+      "title": "RSS",
+      "native": true,
+      "deprecated": false
+    },
+    "saga": {
+      "kind": "component",
+      "artifact": "camel-quarkus-saga",
+      "title": "Saga",
+      "native": true,
+      "deprecated": false
+    },
+    "salesforce": {
+      "kind": "component",
+      "artifact": "camel-quarkus-salesforce",
+      "title": "Salesforce",
+      "native": true,
+      "deprecated": false
+    },
+    "sap-netweaver": {
+      "kind": "component",
+      "artifact": "camel-quarkus-sap-netweaver",
+      "title": "SAP NetWeaver",
+      "native": true,
+      "deprecated": false
+    },
+    "scheduler": {
+      "kind": "component",
+      "artifact": "camel-quarkus-scheduler",
+      "title": "Scheduler",
+      "native": true,
+      "deprecated": false
+    },
+    "schematron": {
+      "kind": "component",
+      "artifact": "camel-quarkus-schematron",
+      "title": "Schematron",
+      "native": false,
+      "deprecated": false
+    },
+    "scp": {
+      "kind": "component",
+      "artifact": "camel-quarkus-jsch",
+      "title": "SCP",
+      "native": true,
+      "deprecated": false
+    },
+    "seda": {
+      "kind": "component",
+      "artifact": "camel-quarkus-seda",
+      "title": "SEDA",
+      "native": true,
+      "deprecated": false
+    },
+    "servicenow": {
+      "kind": "component",
+      "artifact": "camel-quarkus-servicenow",
+      "title": "ServiceNow",
+      "native": true,
+      "deprecated": false
+    },
+    "servlet": {
+      "kind": "component",
+      "artifact": "camel-quarkus-servlet",
+      "title": "Servlet",
+      "native": true,
+      "deprecated": false
+    },
+    "sftp": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ftp",
+      "title": "SFTP",
+      "native": true,
+      "deprecated": false
+    },
+    "sjms": {
+      "kind": "component",
+      "artifact": "camel-quarkus-sjms",
+      "title": "Simple JMS",
+      "native": true,
+      "deprecated": false
+    },
+    "sjms2": {
+      "kind": "component",
+      "artifact": "camel-quarkus-sjms2",
+      "title": "Simple JMS2",
+      "native": true,
+      "deprecated": false
+    },
+    "slack": {
+      "kind": "component",
+      "artifact": "camel-quarkus-slack",
+      "title": "Slack",
+      "native": true,
+      "deprecated": false
+    },
+    "smb": {
+      "kind": "component",
+      "artifact": "camel-quarkus-smb",
+      "title": "SMB",
+      "native": true,
+      "deprecated": false
+    },
+    "smooks": {
+      "kind": "component",
+      "artifact": "camel-quarkus-smooks",
+      "title": "Smooks",
+      "native": false,
+      "deprecated": false
+    },
+    "smpp": {
+      "kind": "component",
+      "artifact": "camel-quarkus-smpp",
+      "title": "SMPP",
+      "native": false,
+      "deprecated": false
+    },
+    "smpps": {
+      "kind": "component",
+      "artifact": "camel-quarkus-smpp",
+      "title": "SMPP (Secure)",
+      "native": false,
+      "deprecated": false
+    },
+    "smtp": {
+      "kind": "component",
+      "artifact": "camel-quarkus-mail",
+      "title": "SMTP",
+      "native": true,
+      "deprecated": false
+    },
+    "smtps": {
+      "kind": "component",
+      "artifact": "camel-quarkus-mail",
+      "title": "SMTPS",
+      "native": true,
+      "deprecated": false
+    },
+    "snmp": {
+      "kind": "component",
+      "artifact": "camel-quarkus-snmp",
+      "title": "SNMP",
+      "native": false,
+      "deprecated": false
+    },
+    "solr": {
+      "kind": "component",
+      "artifact": "camel-quarkus-solr",
+      "title": "Solr",
+      "native": true,
+      "deprecated": false
+    },
+    "splunk-hec": {
+      "kind": "component",
+      "artifact": "camel-quarkus-splunk-hec",
+      "title": "Splunk HEC",
+      "native": true,
+      "deprecated": false
+    },
+    "splunk": {
+      "kind": "component",
+      "artifact": "camel-quarkus-splunk",
+      "title": "Splunk",
+      "native": true,
+      "deprecated": true
+    },
+    "spring-rabbitmq": {
+      "kind": "component",
+      "artifact": "camel-quarkus-spring-rabbitmq",
+      "title": "Spring RabbitMQ",
+      "native": true,
+      "deprecated": false
+    },
+    "spring-redis": {
+      "kind": "component",
+      "artifact": "camel-quarkus-spring-redis",
+      "title": "Spring Redis",
+      "native": false,
+      "deprecated": false
+    },
+    "sql-stored": {
+      "kind": "component",
+      "artifact": "camel-quarkus-sql",
+      "title": "SQL Stored Procedure",
+      "native": true,
+      "deprecated": false
+    },
+    "sql": {
+      "kind": "component",
+      "artifact": "camel-quarkus-sql",
+      "title": "SQL",
+      "native": true,
+      "deprecated": false
+    },
+    "ssh": {
+      "kind": "component",
+      "artifact": "camel-quarkus-ssh",
+      "title": "SSH",
+      "native": true,
+      "deprecated": false
+    },
+    "stax": {
+      "kind": "component",
+      "artifact": "camel-quarkus-stax",
+      "title": "StAX",
+      "native": true,
+      "deprecated": false
+    },
+    "stitch": {
+      "kind": "component",
+      "artifact": "camel-quarkus-stitch",
+      "title": "Stitch",
+      "native": false,
+      "deprecated": false
+    },
+    "stream": {
+      "kind": "component",
+      "artifact": "camel-quarkus-stream",
+      "title": "Stream",
+      "native": true,
+      "deprecated": false
+    },
+    "string-template": {
+      "kind": "component",
+      "artifact": "camel-quarkus-stringtemplate",
+      "title": "String Template",
+      "native": true,
+      "deprecated": false
+    },
+    "stub": {
+      "kind": "component",
+      "artifact": "camel-quarkus-stub",
+      "title": "Stub",
+      "native": false,
+      "deprecated": false
+    },
+    "telegram": {
+      "kind": "component",
+      "artifact": "camel-quarkus-telegram",
+      "title": "Telegram",
+      "native": true,
+      "deprecated": false
+    },
+    "thrift": {
+      "kind": "component",
+      "artifact": "camel-quarkus-thrift",
+      "title": "Thrift",
+      "native": false,
+      "deprecated": false
+    },
+    "tika": {
+      "kind": "component",
+      "artifact": "camel-quarkus-tika",
+      "title": "Tika",
+      "native": true,
+      "deprecated": false
+    },
+    "timer": {
+      "kind": "component",
+      "artifact": "camel-quarkus-timer",
+      "title": "Timer",
+      "native": true,
+      "deprecated": false
+    },
+    "twilio": {
+      "kind": "component",
+      "artifact": "camel-quarkus-twilio",
+      "title": "Twilio",
+      "native": true,
+      "deprecated": false
+    },
+    "twitter-directmessage": {
+      "kind": "component",
+      "artifact": "camel-quarkus-twitter",
+      "title": "Twitter Direct Message",
+      "native": true,
+      "deprecated": false
+    },
+    "twitter-search": {
+      "kind": "component",
+      "artifact": "camel-quarkus-twitter",
+      "title": "Twitter Search",
+      "native": true,
+      "deprecated": false
+    },
+    "twitter-timeline": {
+      "kind": "component",
+      "artifact": "camel-quarkus-twitter",
+      "title": "Twitter Timeline",
+      "native": true,
+      "deprecated": false
+    },
+    "validator": {
+      "kind": "component",
+      "artifact": "camel-quarkus-validator",
+      "title": "Validator",
+      "native": true,
+      "deprecated": false
+    },
+    "velocity": {
+      "kind": "component",
+      "artifact": "camel-quarkus-velocity",
+      "title": "Velocity",
+      "native": true,
+      "deprecated": false
+    },
+    "vertx-http": {
+      "kind": "component",
+      "artifact": "camel-quarkus-vertx-http",
+      "title": "Vert.x HTTP Client",
+      "native": true,
+      "deprecated": false
+    },
+    "vertx-websocket": {
+      "kind": "component",
+      "artifact": "camel-quarkus-vertx-websocket",
+      "title": "Vert.x WebSocket",
+      "native": true,
+      "deprecated": false
+    },
+    "vertx": {
+      "kind": "component",
+      "artifact": "camel-quarkus-vertx",
+      "title": "Vert.x",
+      "native": true,
+      "deprecated": false
+    },
+    "wasm": {
+      "kind": "component",
+      "artifact": "camel-quarkus-wasm",
+      "title": "Wasm",
+      "native": true,
+      "deprecated": false
+    },
+    "weather": {
+      "kind": "component",
+      "artifact": "camel-quarkus-weather",
+      "title": "Weather",
+      "native": true,
+      "deprecated": false
+    },
+    "weaviate": {
+      "kind": "component",
+      "artifact": "camel-quarkus-weaviate",
+      "title": "weaviate",
+      "native": true,
+      "deprecated": false
+    },
+    "web3j": {
+      "kind": "component",
+      "artifact": "camel-quarkus-web3j",
+      "title": "Web3j Ethereum Blockchain",
+      "native": false,
+      "deprecated": false
+    },
+    "wordpress": {
+      "kind": "component",
+      "artifact": "camel-quarkus-wordpress",
+      "title": "WordPress",
+      "native": false,
+      "deprecated": false
+    },
+    "workday": {
+      "kind": "component",
+      "artifact": "camel-quarkus-workday",
+      "title": "Workday",
+      "native": false,
+      "deprecated": false
+    },
+    "xchange": {
+      "kind": "component",
+      "artifact": "camel-quarkus-xchange",
+      "title": "XChange",
+      "native": true,
+      "deprecated": false
+    },
+    "xj": {
+      "kind": "component",
+      "artifact": "camel-quarkus-xj",
+      "title": "XJ",
+      "native": true,
+      "deprecated": false
+    },
+    "xmlsecurity-sign": {
+      "kind": "component",
+      "artifact": "camel-quarkus-xmlsecurity",
+      "title": "XML Security Sign",
+      "native": true,
+      "deprecated": false
+    },
+    "xmlsecurity-verify": {
+      "kind": "component",
+      "artifact": "camel-quarkus-xmlsecurity",
+      "title": "XML Security Verify",
+      "native": true,
+      "deprecated": false
+    },
+    "xmpp": {
+      "kind": "component",
+      "artifact": "camel-quarkus-xmpp",
+      "title": "XMPP",
+      "native": false,
+      "deprecated": false
+    },
+    "xquery": {
+      "kind": "component",
+      "artifact": "camel-quarkus-saxon",
+      "title": "XQuery",
+      "native": true,
+      "deprecated": false
+    },
+    "xslt-saxon": {
+      "kind": "component",
+      "artifact": "camel-quarkus-xslt-saxon",
+      "title": "XSLT Saxon",
+      "native": true,
+      "deprecated": false
+    },
+    "xslt": {
+      "kind": "component",
+      "artifact": "camel-quarkus-xslt",
+      "title": "XSLT",
+      "native": true,
+      "deprecated": false
+    },
+    "zendesk": {
+      "kind": "component",
+      "artifact": "camel-quarkus-zendesk",
+      "title": "Zendesk",
+      "native": true,
+      "deprecated": false
+    },
+    "zookeeper-master": {
+      "kind": "component",
+      "artifact": "camel-quarkus-zookeeper-master",
+      "title": "ZooKeeper Master",
+      "native": false,
+      "deprecated": false
+    },
+    "zookeeper": {
+      "kind": "component",
+      "artifact": "camel-quarkus-zookeeper",
+      "title": "ZooKeeper",
+      "native": false,
+      "deprecated": false
+    },
+    "asn1": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-asn1",
+      "title": "ASN.1 File",
+      "native": false,
+      "deprecated": false
+    },
+    "avro": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-avro",
+      "title": "Avro",
+      "native": true,
+      "deprecated": false
+    },
+    "avroJackson": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-jackson-avro",
+      "title": "Avro Jackson",
+      "native": true,
+      "deprecated": false
+    },
+    "barcode": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-barcode",
+      "title": "Barcode",
+      "native": false,
+      "deprecated": false
+    },
+    "base64": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-base64",
+      "title": "Base64",
+      "native": true,
+      "deprecated": false
+    },
+    "beanio": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-beanio",
+      "title": "BeanIO",
+      "native": true,
+      "deprecated": false
+    },
+    "bindyCsv": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-bindy",
+      "title": "Bindy CSV",
+      "native": true,
+      "deprecated": false
+    },
+    "bindyFixed": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-bindy",
+      "title": "Bindy Fixed Length",
+      "native": true,
+      "deprecated": false
+    },
+    "bindyKvp": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-bindy",
+      "title": "Bindy Key Value Pair",
+      "native": true,
+      "deprecated": false
+    },
+    "cbor": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-cbor",
+      "title": "CBOR",
+      "native": true,
+      "deprecated": false
+    },
+    "dataformats:crypto": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-crypto",
+      "title": "Crypto (Java Cryptographic Extension)",
+      "native": true,
+      "deprecated": false
+    },
+    "csv": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-csv",
+      "title": "CSV",
+      "native": true,
+      "deprecated": false
+    },
+    "dataformats:dfdl": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-dfdl",
+      "title": "DFDL",
+      "native": false,
+      "deprecated": false
+    },
+    "fastjson": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-fastjson",
+      "title": "JSON Fastjson",
+      "native": false,
+      "deprecated": false
+    },
+    "fhirJson": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-fhir",
+      "title": "FHIR JSon",
+      "native": true,
+      "deprecated": false
+    },
+    "fhirXml": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-fhir",
+      "title": "FHIR XML",
+      "native": true,
+      "deprecated": false
+    },
+    "dataformats:flatpack": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-flatpack",
+      "title": "Flatpack",
+      "native": true,
+      "deprecated": false
+    },
+    "fory": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-fory",
+      "title": "Fory",
+      "native": true,
+      "deprecated": false
+    },
+    "grok": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-grok",
+      "title": "Grok",
+      "native": true,
+      "deprecated": false
+    },
+    "groovyJson": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-groovy",
+      "title": "Groovy JSon",
+      "native": true,
+      "deprecated": false
+    },
+    "groovyXml": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-groovy",
+      "title": "Groovy XML",
+      "native": true,
+      "deprecated": false
+    },
+    "gson": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-gson",
+      "title": "JSON Gson",
+      "native": true,
+      "deprecated": false
+    },
+    "gzipDeflater": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-zip-deflater",
+      "title": "GZip Deflater",
+      "native": true,
+      "deprecated": false
+    },
+    "hl7": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-hl7",
+      "title": "HL7",
+      "native": true,
+      "deprecated": false
+    },
+    "ical": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-ical",
+      "title": "iCal",
+      "native": true,
+      "deprecated": false
+    },
+    "iso8583": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-iso8583",
+      "title": "ISO-8583",
+      "native": true,
+      "deprecated": false
+    },
+    "jackson": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-jackson",
+      "title": "JSON Jackson",
+      "native": true,
+      "deprecated": false
+    },
+    "jacksonXml": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-jacksonxml",
+      "title": "Jackson XML",
+      "native": true,
+      "deprecated": false
+    },
+    "jaxb": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-jaxb",
+      "title": "JAXB",
+      "native": true,
+      "deprecated": false
+    },
+    "jsonApi": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-jsonapi",
+      "title": "JSonApi",
+      "native": false,
+      "deprecated": false
+    },
+    "jsonb": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-jsonb",
+      "title": "JSON JSON-B",
+      "native": true,
+      "deprecated": false
+    },
+    "lzf": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-lzf",
+      "title": "LZF Deflate Compression",
+      "native": true,
+      "deprecated": false
+    },
+    "mimeMultipart": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-mail",
+      "title": "MIME Multipart",
+      "native": true,
+      "deprecated": false
+    },
+    "ocsf": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-ocsf",
+      "title": "OCSF",
+      "native": true,
+      "deprecated": false
+    },
+    "pgp": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-crypto-pgp",
+      "title": "PGP (Pretty Good Privacy Cryptographic)",
+      "native": true,
+      "deprecated": false
+    },
+    "dataformats:pqc": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-pqc",
+      "title": "PQC (Post-Quantum Cryptography)",
+      "native": true,
+      "deprecated": false
+    },
+    "protobuf": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-protobuf",
+      "title": "Protobuf",
+      "native": true,
+      "deprecated": false
+    },
+    "protobufJackson": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-jackson-protobuf",
+      "title": "Protobuf Jackson",
+      "native": true,
+      "deprecated": false
+    },
+    "dataformats:rss": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-rss",
+      "title": "RSS",
+      "native": true,
+      "deprecated": false
+    },
+    "dataformats:smooks": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-smooks",
+      "title": "Smooks",
+      "native": false,
+      "deprecated": false
+    },
+    "snakeYaml": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-snakeyaml",
+      "title": "YAML SnakeYAML",
+      "native": true,
+      "deprecated": false
+    },
+    "soap": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-soap",
+      "title": "SOAP",
+      "native": true,
+      "deprecated": false
+    },
+    "swiftMt": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-swift",
+      "title": "SWIFT MT",
+      "native": true,
+      "deprecated": false
+    },
+    "swiftMx": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-swift",
+      "title": "SWIFT MX",
+      "native": true,
+      "deprecated": false
+    },
+    "syslog": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-syslog",
+      "title": "Syslog",
+      "native": true,
+      "deprecated": false
+    },
+    "tarFile": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-tarfile",
+      "title": "Tar File",
+      "native": true,
+      "deprecated": false
+    },
+    "dataformats:thrift": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-thrift",
+      "title": "Thrift",
+      "native": false,
+      "deprecated": false
+    },
+    "univocityCsv": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-univocity-parsers",
+      "title": "uniVocity CSV",
+      "native": true,
+      "deprecated": false
+    },
+    "univocityFixed": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-univocity-parsers",
+      "title": "uniVocity Fixed Length",
+      "native": true,
+      "deprecated": false
+    },
+    "univocityTsv": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-univocity-parsers",
+      "title": "uniVocity TSV",
+      "native": true,
+      "deprecated": false
+    },
+    "xmlSecurity": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-xmlsecurity",
+      "title": "XML Security",
+      "native": true,
+      "deprecated": false
+    },
+    "zipDeflater": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-zip-deflater",
+      "title": "Zip Deflater",
+      "native": true,
+      "deprecated": false
+    },
+    "zipFile": {
+      "kind": "dataformat",
+      "artifact": "camel-quarkus-zipfile",
+      "title": "Zip File",
+      "native": true,
+      "deprecated": false
+    },
+    "languages:bean": {
+      "kind": "language",
+      "artifact": "camel-quarkus-bean",
+      "title": "Bean Method",
+      "native": true,
+      "deprecated": false
+    },
+    "constant": {
+      "kind": "language",
+      "artifact": "camel-quarkus-core",
+      "title": "Constant",
+      "native": true,
+      "deprecated": false
+    },
+    "csimple": {
+      "kind": "language",
+      "artifact": "camel-quarkus-csimple",
+      "title": "CSimple",
+      "native": true,
+      "deprecated": true
+    },
+    "datasonnet": {
+      "kind": "language",
+      "artifact": "camel-quarkus-datasonnet",
+      "title": "DataSonnet",
+      "native": true,
+      "deprecated": false
+    },
+    "exchangeProperty": {
+      "kind": "language",
+      "artifact": "camel-quarkus-core",
+      "title": "ExchangeProperty",
+      "native": true,
+      "deprecated": false
+    },
+    "languages:file": {
+      "kind": "language",
+      "artifact": "camel-quarkus-core",
+      "title": "File",
+      "native": true,
+      "deprecated": false
+    },
+    "groovy": {
+      "kind": "language",
+      "artifact": "camel-quarkus-groovy",
+      "title": "Groovy",
+      "native": true,
+      "deprecated": false
+    },
+    "header": {
+      "kind": "language",
+      "artifact": "camel-quarkus-core",
+      "title": "Header",
+      "native": true,
+      "deprecated": false
+    },
+    "hl7terser": {
+      "kind": "language",
+      "artifact": "camel-quarkus-hl7",
+      "title": "HL7 Terser",
+      "native": true,
+      "deprecated": false
+    },
+    "java": {
+      "kind": "language",
+      "artifact": "camel-quarkus-joor",
+      "title": "Java",
+      "native": true,
+      "deprecated": false
+    },
+    "joor": {
+      "kind": "language",
+      "artifact": "camel-quarkus-joor",
+      "title": "jOOR",
+      "native": true,
+      "deprecated": true
+    },
+    "jq": {
+      "kind": "language",
+      "artifact": "camel-quarkus-jq",
+      "title": "JQ",
+      "native": true,
+      "deprecated": false
+    },
+    "js": {
+      "kind": "language",
+      "artifact": "camel-quarkus-javascript",
+      "title": "JavaScript",
+      "native": false,
+      "deprecated": false
+    },
+    "jsonpath": {
+      "kind": "language",
+      "artifact": "camel-quarkus-jsonpath",
+      "title": "JSONPath",
+      "native": true,
+      "deprecated": false
+    },
+    "languages:mvel": {
+      "kind": "language",
+      "artifact": "camel-quarkus-mvel",
+      "title": "MVEL",
+      "native": false,
+      "deprecated": false
+    },
+    "ognl": {
+      "kind": "language",
+      "artifact": "camel-quarkus-ognl",
+      "title": "OGNL",
+      "native": true,
+      "deprecated": true
+    },
+    "python": {
+      "kind": "language",
+      "artifact": "camel-quarkus-python",
+      "title": "Python",
+      "native": false,
+      "deprecated": false
+    },
+    "languages:ref": {
+      "kind": "language",
+      "artifact": "camel-quarkus-core",
+      "title": "Ref",
+      "native": true,
+      "deprecated": false
+    },
+    "simple": {
+      "kind": "language",
+      "artifact": "camel-quarkus-core",
+      "title": "Simple",
+      "native": true,
+      "deprecated": false
+    },
+    "tokenize": {
+      "kind": "language",
+      "artifact": "camel-quarkus-core",
+      "title": "Tokenize",
+      "native": true,
+      "deprecated": false
+    },
+    "variable": {
+      "kind": "language",
+      "artifact": "camel-quarkus-core",
+      "title": "Variable",
+      "native": true,
+      "deprecated": false
+    },
+    "languages:wasm": {
+      "kind": "language",
+      "artifact": "camel-quarkus-wasm",
+      "title": "Wasm",
+      "native": true,
+      "deprecated": false
+    },
+    "xpath": {
+      "kind": "language",
+      "artifact": "camel-quarkus-xpath",
+      "title": "XPath",
+      "native": true,
+      "deprecated": false
+    },
+    "languages:xquery": {
+      "kind": "language",
+      "artifact": "camel-quarkus-saxon",
+      "title": "XQuery",
+      "native": true,
+      "deprecated": false
+    },
+    "xtokenize": {
+      "kind": "language",
+      "artifact": "camel-quarkus-stax",
+      "title": "XML Tokenize",
+      "native": true,
+      "deprecated": false
+    },
+    "attachments": {
+      "kind": "other",
+      "artifact": "camel-quarkus-attachments",
+      "title": "Attachments",
+      "native": true,
+      "deprecated": false
+    },
+    "cli-connector": {
+      "kind": "other",
+      "artifact": "camel-quarkus-cli-connector",
+      "title": "CLI Connector",
+      "native": false,
+      "deprecated": false
+    },
+    "cli-debug": {
+      "kind": "other",
+      "artifact": "camel-quarkus-cli-debug",
+      "title": "CLI Debug",
+      "native": false,
+      "deprecated": false
+    },
+    "cloudevents": {
+      "kind": "other",
+      "artifact": "camel-quarkus-cloudevents",
+      "title": "Cloudevents",
+      "native": true,
+      "deprecated": false
+    },
+    "console": {
+      "kind": "other",
+      "artifact": "camel-quarkus-console",
+      "title": "Console",
+      "native": false,
+      "deprecated": false
+    },
+    "debug": {
+      "kind": "other",
+      "artifact": "camel-quarkus-debug",
+      "title": "Debug",
+      "native": true,
+      "deprecated": false
+    },
+    "diagram": {
+      "kind": "other",
+      "artifact": "camel-quarkus-diagram",
+      "title": "Diagram",
+      "native": false,
+      "deprecated": false
+    },
+    "dsl-modeline": {
+      "kind": "other",
+      "artifact": "camel-quarkus-dsl-modeline",
+      "title": "DSL Modeline",
+      "native": false,
+      "deprecated": false
+    },
+    "file-cluster-service": {
+      "kind": "other",
+      "artifact": "camel-quarkus-file-cluster-service",
+      "title": "File Cluster Service",
+      "native": true,
+      "deprecated": false
+    },
+    "headersmap": {
+      "kind": "other",
+      "artifact": "camel-quarkus-headersmap",
+      "title": "Headersmap",
+      "native": true,
+      "deprecated": true
+    },
+    "infinispan-cluster-service": {
+      "kind": "other",
+      "artifact": "camel-quarkus-infinispan-cluster-service",
+      "title": "Infinispan Cluster Service",
+      "native": true,
+      "deprecated": false
+    },
+    "jasypt": {
+      "kind": "other",
+      "artifact": "camel-quarkus-jasypt",
+      "title": "Jasypt",
+      "native": true,
+      "deprecated": false
+    },
+    "java-joor-dsl": {
+      "kind": "other",
+      "artifact": "camel-quarkus-java-joor-dsl",
+      "title": "Java DSL (runtime compiled)",
+      "native": true,
+      "deprecated": false
+    },
+    "jfr": {
+      "kind": "other",
+      "artifact": "camel-quarkus-jfr",
+      "title": "JFR",
+      "native": true,
+      "deprecated": false
+    },
+    "jolokia": {
+      "kind": "other",
+      "artifact": "camel-quarkus-jolokia",
+      "title": "Jolokia",
+      "native": true,
+      "deprecated": false
+    },
+    "jsoup": {
+      "kind": "other",
+      "artifact": "camel-quarkus-jsoup",
+      "title": "Jsoup",
+      "native": true,
+      "deprecated": false
+    },
+    "jta": {
+      "kind": "other",
+      "artifact": "camel-quarkus-jta",
+      "title": "JTA",
+      "native": true,
+      "deprecated": false
+    },
+    "knative-consumer": {
+      "kind": "other",
+      "artifact": "camel-quarkus-knative-consumer",
+      "title": "Knative Consumer",
+      "native": true,
+      "deprecated": false
+    },
+    "knative-producer": {
+      "kind": "other",
+      "artifact": "camel-quarkus-knative-producer",
+      "title": "Knative Producer",
+      "native": true,
+      "deprecated": false
+    },
+    "kubernetes-cluster-service": {
+      "kind": "other",
+      "artifact": "camel-quarkus-kubernetes-cluster-service",
+      "title": "Kubernetes Cluster Service",
+      "native": true,
+      "deprecated": false
+    },
+    "langchain4j-ingest": {
+      "kind": "other",
+      "artifact": "camel-quarkus-langchain4j-ingest",
+      "title": "LangChain4j Ingest",
+      "native": true,
+      "deprecated": false
+    },
+    "langchain4j-tokenizer": {
+      "kind": "other",
+      "artifact": "camel-quarkus-langchain4j-tokenizer",
+      "title": "LangChain4j Tokenizer",
+      "native": true,
+      "deprecated": false
+    },
+    "leveldb": {
+      "kind": "other",
+      "artifact": "camel-quarkus-leveldb",
+      "title": "LevelDB",
+      "native": true,
+      "deprecated": true
+    },
+    "lra": {
+      "kind": "other",
+      "artifact": "camel-quarkus-lra",
+      "title": "LRA",
+      "native": true,
+      "deprecated": false
+    },
+    "mail-microsoft-oauth": {
+      "kind": "other",
+      "artifact": "camel-quarkus-mail-microsoft-oauth",
+      "title": "Mail Microsoft Oauth",
+      "native": true,
+      "deprecated": false
+    },
+    "management": {
+      "kind": "other",
+      "artifact": "camel-quarkus-management",
+      "title": "Management",
+      "native": true,
+      "deprecated": false
+    },
+    "mcp-server": {
+      "kind": "other",
+      "artifact": "camel-quarkus-mcp-server",
+      "title": "MCP Server",
+      "native": true,
+      "deprecated": false
+    },
+    "mdc": {
+      "kind": "other",
+      "artifact": "camel-quarkus-mdc",
+      "title": "MDC Logging",
+      "native": true,
+      "deprecated": false
+    },
+    "micrometer-observability": {
+      "kind": "other",
+      "artifact": "camel-quarkus-micrometer-observability",
+      "title": "Micrometer Observability 2",
+      "native": true,
+      "deprecated": false
+    },
+    "microprofile-fault-tolerance": {
+      "kind": "other",
+      "artifact": "camel-quarkus-microprofile-fault-tolerance",
+      "title": "Microprofile Fault Tolerance",
+      "native": true,
+      "deprecated": false
+    },
+    "microprofile-health": {
+      "kind": "other",
+      "artifact": "camel-quarkus-microprofile-health",
+      "title": "Microprofile Health",
+      "native": true,
+      "deprecated": false
+    },
+    "oauth": {
+      "kind": "other",
+      "artifact": "camel-quarkus-oauth",
+      "title": "Oauth",
+      "native": true,
+      "deprecated": false
+    },
+    "observability-services": {
+      "kind": "other",
+      "artifact": "camel-quarkus-observability-services",
+      "title": "Observability Services",
+      "native": true,
+      "deprecated": false
+    },
+    "openapi-java": {
+      "kind": "other",
+      "artifact": "camel-quarkus-openapi-java",
+      "title": "Openapi Java",
+      "native": true,
+      "deprecated": false
+    },
+    "openapi-validator": {
+      "kind": "other",
+      "artifact": "camel-quarkus-openapi-validator",
+      "title": "Openapi Validator",
+      "native": true,
+      "deprecated": false
+    },
+    "opentelemetry": {
+      "kind": "other",
+      "artifact": "camel-quarkus-opentelemetry",
+      "title": "OpenTelemetry",
+      "native": true,
+      "deprecated": true
+    },
+    "opentelemetry2": {
+      "kind": "other",
+      "artifact": "camel-quarkus-opentelemetry2",
+      "title": "Opentelemetry2",
+      "native": true,
+      "deprecated": false
+    },
+    "reactive-executor-vertx": {
+      "kind": "other",
+      "artifact": "camel-quarkus-reactive-executor",
+      "title": "Reactive Executor Vert.x",
+      "native": true,
+      "deprecated": true
+    },
+    "redis": {
+      "kind": "other",
+      "artifact": "camel-quarkus-redis",
+      "title": "Redis",
+      "native": false,
+      "deprecated": false
+    },
+    "shiro": {
+      "kind": "other",
+      "artifact": "camel-quarkus-shiro",
+      "title": "Shiro",
+      "native": true,
+      "deprecated": false
+    },
+    "smallrye-reactive-messaging": {
+      "kind": "other",
+      "artifact": "camel-quarkus-smallrye-reactive-messaging",
+      "title": "SmallRye Reactive Messaging",
+      "native": true,
+      "deprecated": false
+    },
+    "telemetry-dev": {
+      "kind": "other",
+      "artifact": "camel-quarkus-telemetry-dev",
+      "title": "Telemetry Dev",
+      "native": true,
+      "deprecated": false
+    },
+    "threadpoolfactory-vertx": {
+      "kind": "other",
+      "artifact": "camel-quarkus-threadpoolfactory-vertx",
+      "title": "ThreadPoolFactory Vert.x",
+      "native": true,
+      "deprecated": true
+    },
+    "tls-registry": {
+      "kind": "other",
+      "artifact": "camel-quarkus-tls-registry",
+      "title": "TLS Registry",
+      "native": true,
+      "deprecated": false
+    },
+    "xml-io-dsl": {
+      "kind": "other",
+      "artifact": "camel-quarkus-xml-io-dsl",
+      "title": "XML DSL",
+      "native": true,
+      "deprecated": false
+    },
+    "xml-jaxb": {
+      "kind": "other",
+      "artifact": "camel-quarkus-xml-jaxb",
+      "title": "XML JAXB",
+      "native": true,
+      "deprecated": false
+    },
+    "xml-jaxp": {
+      "kind": "other",
+      "artifact": "camel-quarkus-xml-jaxp",
+      "title": "XML JAXP",
+      "native": true,
+      "deprecated": false
+    },
+    "yaml-dsl": {
+      "kind": "other",
+      "artifact": "camel-quarkus-yaml-dsl",
+      "title": "YAML DSL",
+      "native": true,
+      "deprecated": false
+    },
+    "yaml-io": {
+      "kind": "other",
+      "artifact": "camel-quarkus-yaml-io",
+      "title": "Yaml Io",
+      "native": true,
+      "deprecated": false
+    }
+  },
+  "camel": "4.22.2",
+  "quarkus": "3.40.1.2"
+}

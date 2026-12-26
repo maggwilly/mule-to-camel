@@ -1,0 +1,17 @@
+[
+  $map($, function($row, $index) {
+    (
+      $line := $index + 2;
+      $row.warehouse = "" or $row.sku = "" or $row.partnerId = ""
+        ? $error("line " & $line & ": partnerId, warehouse and sku are required")
+        : $contains($row.quantity, /^-?[0-9]+$/)
+          ? {
+              "partnerId": $row.partnerId,
+              "warehouse": $row.warehouse,
+              "sku": $row.sku,
+              "quantity": $number($row.quantity)
+            }
+          : $error("line " & $line & ": quantity must be a whole number, not '" & $row.quantity & "'")
+    )
+  })
+]

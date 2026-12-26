@@ -1,0 +1,31 @@
+- route:
+    id: outbox-relay
+    description: Publishes the events stored with the orders, oldest first. An event is marked published only once Kafka has taken it, so a broker outage delays events without losing them.
+    from:
+      id: from-outbox
+      uri: sql:select id, aggregate_id::text as key, payload::text as payload from outbox where published_at is null order by id
+      parameters:
+        onConsume: update outbox set published_at = now() where id = :#id
+        delay: "{{outbox.poll-delay}}"
+        maxMessagesPerPoll: "100"
+      steps:
+        - setHeader:
+            id: set-record-key
+            name: CamelKafkaKey
+            expression:
+              jsonpath:
+                expression: $.key
+        - setBody:
+            id: event-payload
+            expression:
+              jsonpath:
+                expression: $.payload
+        - to:
+            id: publish-event
+            uri: kafka:{{kafka.topic}}
+            parameters:
+              brokers: "{{kafka.brokers}}"
+        - log:
+            id: log-published
+            loggingLevel: INFO
+            message: '{"event":"order.published","topic":"{{kafka.topic}}","orderId":"${header.CamelKafkaKey}"}'

@@ -1,0 +1,28 @@
+- route:
+    id: test-inject-change-events
+    from:
+      uri: file:{{test.events-dir}}
+      parameters:
+        include: .*\.json
+        delete: true
+        delay: 500
+        sortBy: file:name
+      steps:
+        - setHeader:
+            name: CamelSalesforcePubSubReplayId
+            simple:
+              expression: ${file:onlyname.noext}
+        - convertBodyTo:
+            type: java.lang.String
+        - to:
+            uri: direct:change-event
+- route:
+    id: test-show-position
+    from:
+      uri: file:{{test.events-dir}}/ask
+      parameters:
+        delete: true
+        delay: 500
+      steps:
+        - log:
+            message: 'position now: preset={{salesforce.replay-preset:LATEST}} replayId={{?salesforce.replay-id}}'

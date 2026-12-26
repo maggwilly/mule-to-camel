@@ -1,0 +1,5 @@
+- routeConfiguration:
+    id: failures-go-to-the-caller
+    description: The CRM call handles none of its errors, so that the synchronisation retries it as a whole.
+    errorHandler:
+      noErrorHandler: {}

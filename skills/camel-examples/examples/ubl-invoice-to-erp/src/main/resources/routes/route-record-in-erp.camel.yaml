@@ -1,0 +1,77 @@
+- route:
+    id: record-in-erp
+    description: Posts the invoice to the ERP with the supplier VAT number and the invoice number as its idempotency key; an ERP that is busy or down is retried by the receiving route.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-record-in-erp
+      uri: direct:record-in-erp
+      steps:
+        - removeHeaders:
+            id: no-inbound-headers
+            pattern: "*"
+        - setHeader:
+            id: post
+            name: CamelHttpMethod
+            expression:
+              constant:
+                expression: POST
+        - setHeader:
+            id: json
+            name: Content-Type
+            expression:
+              constant:
+                expression: application/json
+        - setHeader:
+            id: gzip-only
+            name: Accept-Encoding
+            expression:
+              constant:
+                expression: gzip
+        - setHeader:
+            id: bearer
+            name: Authorization
+            expression:
+              simple:
+                expression: Bearer {{erp.token}}
+        - setHeader:
+            id: idempotency-key
+            name: Idempotency-Key
+            expression:
+              simple:
+                expression: ${exchangeProperty.documentKey}
+        - to:
+            id: post-supplier-invoice
+            uri: "{{erp.url}}/supplier-invoices"
+            parameters:
+              throwExceptionOnFailure: false
+              responseTimeout: "{{erp.timeout}}"
+        - choice:
+            id: erp-answer
+            when:
+              - id: when-recorded
+                expression:
+                  simple:
+                    expression: ${header.CamelHttpResponseCode} range '200..299'
+                steps:
+                  - setProperty:
+                      id: keep-erp-invoice-id
+                      name: erpInvoiceId
+                      expression:
+                        jsonpath:
+                          expression: $.id
+              - id: when-busy
+                expression:
+                  simple:
+                    expression: ${header.CamelHttpResponseCode} == 429 || ${header.CamelHttpResponseCode} >= 500
+                steps:
+                  - throwException:
+                      id: erp-busy
+                      exceptionType: java.lang.IllegalStateException
+                      message: ERP answered ${header.CamelHttpResponseCode}
+            otherwise:
+              id: otherwise-refused
+              steps:
+                - throwException:
+                    id: erp-refused
+                    exceptionType: java.lang.IllegalArgumentException
+                    message: ERP answered ${header.CamelHttpResponseCode}, ${bodyAs(String)}

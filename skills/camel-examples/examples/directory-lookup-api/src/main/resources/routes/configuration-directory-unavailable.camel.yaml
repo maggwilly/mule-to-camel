@@ -1,0 +1,42 @@
+- routeConfiguration:
+    id: directory-unavailable
+    description: A directory that cannot be reached, or refuses the service account, is answered 503; the caller tries again later and the reason is logged for the operators.
+    onException:
+      - onException:
+          id: on-directory-down
+          exception:
+            - javax.naming.NamingException
+          handled:
+            constant:
+              expression: "true"
+          steps:
+            - log:
+                id: log-directory-down
+                loggingLevel: ERROR
+                message: '{"event":"directory.unavailable","uid":"${exchangeProperty.uid}","reason":"${exception.message}"}'
+            - removeHeaders:
+                id: no-headers-503
+                pattern: "*"
+            - setHeader:
+                id: status-503
+                name: CamelHttpResponseCode
+                expression:
+                  constant:
+                    expression: "503"
+            - setHeader:
+                id: retry-after
+                name: Retry-After
+                expression:
+                  constant:
+                    expression: "30"
+            - setHeader:
+                id: content-type-503
+                name: Content-Type
+                expression:
+                  constant:
+                    expression: application/json
+            - setBody:
+                id: body-503
+                expression:
+                  constant:
+                    expression: '{"error":"directory.unavailable"}'

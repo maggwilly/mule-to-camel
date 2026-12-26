@@ -1,0 +1,81 @@
+- route:
+    id: send-as2
+    description: One AS2 delivery, signed with our key and encrypted for the partner, asking for a signed MDN; the disposition of the MDN decides whether the delivery succeeded.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-send-as2
+      uri: direct:send-as2
+      steps:
+        - removeHeaders:
+            id: no-kafka-headers
+            pattern: "*"
+        - to:
+            id: as2-send
+            uri: as2:client/send
+            parameters:
+              inBody: ediMessage
+              targetHostname: "{{partner.host}}"
+              targetPortNumber: "{{partner.port}}"
+              requestUri: "{{partner.request-uri}}"
+              as2From: "{{as2.own-id}}"
+              as2To: "{{partner.as2-id}}"
+              from: "{{as2.own-email}}"
+              subject: "{{as2.subject}}"
+              as2MessageStructure: SIGNED_ENCRYPTED
+              ediMessageContentType: "{{as2.content-type}}"
+              signingAlgorithm: SHA256WITHRSA
+              signingPrivateKey: "#bean:as2PrivateKey"
+              signingCertificateChain: "#bean:as2CertificateChain"
+              encryptingAlgorithm: AES128_CBC
+              encryptingCertificateChain: "#bean:partnerCertificateChain"
+              dispositionNotificationTo: "{{as2.own-email}}"
+              signedReceiptMicAlgorithms: sha-256
+              attachedFileName: interchange.edi
+              httpConnectionTimeout: "{{partner.connect-timeout}}"
+              httpSocketTimeout: "{{partner.read-timeout}}"
+        - setProperty:
+            id: keep-disposition
+            name: disposition
+            description: Reads the Disposition line of the MDN inside the signed report, as the partner wrote it; the parsed modifier is not used, since a modifier written without a space after the colon is not recognised by the parser.
+            expression:
+              groovy:
+                expression: |
+                  def find
+                  find = { entity ->
+                    if (entity instanceof org.apache.camel.component.as2.api.entity.AS2MessageDispositionNotificationEntity) return entity
+                    if (entity instanceof org.apache.camel.component.as2.api.entity.MultipartSignedEntity) return find(entity.signedDataEntity)
+                    if (entity instanceof org.apache.camel.component.as2.api.entity.MultipartMimeEntity) {
+                      for (int i = 0; i < entity.partCount; i++) { def found = find(entity.getPart(i)); if (found) return found }
+                    }
+                    null
+                  }
+                  def notification = find(body)
+                  if (notification == null) return 'none'
+                  def text = new ByteArrayOutputStream()
+                  notification.writeTo(text)
+                  def line = text.toString('US-ASCII').readLines().find { it.toLowerCase().startsWith('disposition:') }
+                  if (line == null) return 'none'
+                  def parts = line.substring(line.indexOf(':') + 1).split(';', 2)
+                  parts.length > 1 ? parts[1].trim().toLowerCase().replaceAll('\\s+', '') : 'none'
+        - choice:
+            id: mdn-answer
+            when:
+              - id: when-no-mdn
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.disposition} == 'none'
+                steps:
+                  - throwException:
+                      id: no-mdn
+                      exceptionType: java.lang.IllegalStateException
+                      message: no MDN in the answer of {{partner.as2-id}}
+              - id: when-refused
+                description: RFC 4130, a disposition other than processed, or processed with a warning, is a refusal.
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.disposition} != 'processed' && ${exchangeProperty.disposition} !startsWith 'processed/warning'
+                steps:
+                  - throwException:
+                      id: refused-by-partner
+                      exceptionType: java.lang.IllegalArgumentException
+                      message: '{{partner.as2-id}} answered with MDN ${exchangeProperty.disposition}'

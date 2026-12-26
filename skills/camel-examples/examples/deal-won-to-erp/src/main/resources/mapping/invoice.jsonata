@@ -1,0 +1,11 @@
+{
+  "customerId": erpCustomerId,
+  "reference": deal.id,
+  "currency": deal.currency,
+  "lines": [{
+    "description": deal.name ? deal.name : "Deal " & deal.id,
+    "quantity": 1,
+    "unitPrice": deal.amount
+  }],
+  "total": deal.amount
+}

@@ -1,0 +1,5 @@
+- routeConfiguration:
+    id: failures-go-to-the-caller
+    description: Reading a page handles none of its errors, so that the export retries that page.
+    errorHandler:
+      noErrorHandler: {}

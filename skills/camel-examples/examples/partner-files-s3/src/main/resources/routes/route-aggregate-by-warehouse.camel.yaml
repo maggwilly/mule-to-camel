@@ -1,0 +1,62 @@
+- route:
+    id: aggregate-by-warehouse
+    description: Gathers the movements of each warehouse, whichever partner sent them, and writes one summary per warehouse when the window closes or enough movements have arrived.
+    from:
+      id: from-movements
+      uri: direct:aggregate-by-warehouse
+      steps:
+        - aggregate:
+            id: by-warehouse
+            correlationExpression:
+              jsonpath:
+                expression: $.warehouse
+            aggregationStrategy: "#class:org.apache.camel.processor.aggregate.GroupedBodyAggregationStrategy"
+            completionTimeout: "{{aggregate.window-ms}}"
+            completionSize: "{{aggregate.max-movements}}"
+            steps:
+              - setProperty:
+                  id: keep-warehouse
+                  name: warehouse
+                  expression:
+                    jsonpath:
+                      expression: $[0].warehouse
+              - marshal:
+                  id: movements-as-json
+                  json:
+                    library: Jackson
+              - to:
+                  id: summarise
+                  uri: jsonata:mapping/warehouse-summary.jsonata
+                  parameters:
+                    inputType: JsonString
+                    outputType: JsonString
+              - removeHeaders:
+                  id: fresh-headers
+                  description: The movements carry the headers of the files they came from, their length among them; the summary is written with its own.
+                  pattern: "*"
+              - setHeader:
+                  id: summary-key
+                  name: CamelAwsS3Key
+                  expression:
+                    simple:
+                      expression: warehouse=${exchangeProperty.warehouse}/${date:now:yyyyMMdd'T'HHmmss}-${exchangeId}.json
+              - setHeader:
+                  id: summary-content-type
+                  name: CamelAwsS3ContentType
+                  expression:
+                    constant:
+                      expression: application/json
+              - to:
+                  id: put-summary
+                  uri: aws2-s3://{{s3.bucket.results}}
+                  parameters:
+                    region: "{{s3.region}}"
+                    accessKey: RAW({{s3.access-key}})
+                    secretKey: RAW({{s3.secret-key}})
+                    overrideEndpoint: "{{s3.override-endpoint}}"
+                    uriEndpointOverride: "{{s3.endpoint}}"
+                    forcePathStyle: "{{s3.force-path-style}}"
+              - log:
+                  id: log-summary
+                  loggingLevel: INFO
+                  message: '{"event":"warehouse.summarised","key":"${header.CamelAwsS3Key}","summary":${body}}'

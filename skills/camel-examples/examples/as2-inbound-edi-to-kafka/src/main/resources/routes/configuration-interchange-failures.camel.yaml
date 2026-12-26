@@ -1,0 +1,51 @@
+- routeConfiguration:
+    id: interchange-failures
+    description: Kafka unreachable is retried, then the interchange is forgotten as received and the failure goes back to the AS2 server, so that the partner does not get a positive MDN and sends again; an interchange whose envelope cannot be read goes to the unreadable topic and is acknowledged.
+    onException:
+      - onException:
+          id: on-kafka-down
+          exception:
+            - org.apache.kafka.common.KafkaException
+          redeliveryPolicy:
+            maximumRedeliveries: "{{kafka.max-redeliveries}}"
+            redeliveryDelay: "{{kafka.redelivery-delay}}"
+            retryAttemptedLogLevel: WARN
+          steps:
+            - to:
+                id: forget-interchange
+                uri: bean:receivedInterchanges?method=remove(${exchangeProperty.interchangeKey})
+            - log:
+                id: log-not-taken
+                loggingLevel: ERROR
+                message: '{"event":"interchange.not_taken","sender":"${exchangeProperty.sender}","controlReference":"${exchangeProperty.controlReference}","reason":"${exception.message}"}'
+      - onException:
+          id: on-unreadable-envelope
+          exception:
+            - java.lang.Exception
+          handled:
+            constant:
+              expression: "true"
+          steps:
+            - log:
+                id: log-unreadable
+                loggingLevel: WARN
+                message: '{"event":"interchange.unreadable","reason":"${exception.message}"}'
+            - removeHeaders:
+                id: no-headers-unreadable
+                pattern: "*"
+            - setHeader:
+                id: unreadable-reason
+                name: x-rejection-reason
+                expression:
+                  simple:
+                    expression: ${exception.message}
+            - setBody:
+                id: unreadable-as-received
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.interchange}
+            - to:
+                id: to-unreadable-topic
+                uri: kafka:{{kafka.topic.unreadable}}
+                parameters:
+                  brokers: "{{kafka.brokers}}"

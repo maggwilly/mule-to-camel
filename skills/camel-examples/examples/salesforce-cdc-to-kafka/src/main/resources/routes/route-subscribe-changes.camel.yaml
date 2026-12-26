@@ -1,0 +1,16 @@
+- route:
+    id: subscribe-changes
+    description: Subscribes to the Change Data Capture events of Salesforce through the Pub/Sub API, from the last event published when the integration has one, otherwise from the latest.
+    autoStartup: "{{salesforce.subscribe}}"
+    from:
+      id: from-pubsub
+      uri: salesforce:pubSubSubscribe:{{salesforce.channel}}
+      parameters:
+        replayPreset: "{{salesforce.replay-preset:LATEST}}"
+        pubSubReplayId: "{{?salesforce.replay-id}}"
+        pubSubDeserializeType: JSON
+        pubSubBatchSize: "{{salesforce.batch-size}}"
+      steps:
+        - to:
+            id: to-change-event
+            uri: direct:change-event

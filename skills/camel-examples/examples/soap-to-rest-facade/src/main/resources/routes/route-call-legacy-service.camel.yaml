@@ -1,0 +1,178 @@
+- route:
+    id: call-legacy-service
+    description: Sends the getCustomer SOAP request and reads the answer. A client fault means the customer is not there; a server fault, an empty or late answer means the legacy service failed.
+    from:
+      id: from-call-legacy-service
+      uri: direct:call-legacy-service
+      steps:
+        - setProperty:
+            id: keep-customer-id
+            name: customerId
+            expression:
+              simple:
+                expression: ${header.customerId}
+        - removeHeaders:
+            id: drop-caller-headers
+            pattern: "*"
+        - setBody:
+            id: soap-request
+            expression:
+              simple:
+                expression: >-
+                  <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cus="urn:example:legacy:customer"><soap:Body><cus:getCustomer><cus:customerId>${exchangeProperty.customerId}</cus:customerId></cus:getCustomer></soap:Body></soap:Envelope>
+        - setHeader:
+            id: set-method-post
+            name: CamelHttpMethod
+            expression:
+              constant:
+                expression: POST
+        - setHeader:
+            id: set-content-type-xml
+            name: Content-Type
+            expression:
+              constant:
+                expression: text/xml; charset=utf-8
+        - setHeader:
+            id: set-soap-action
+            name: SOAPAction
+            expression:
+              constant:
+                expression: "{{soap.action}}"
+        - setHeader:
+            id: set-accept-encoding
+            description: Asked for explicitly, or the HTTP client offers Brotli, which needs a native decoder the runtime may not have.
+            name: Accept-Encoding
+            expression:
+              constant:
+                expression: gzip
+        - doTry:
+            id: call-or-time-out
+            steps:
+              - to:
+                  id: post-envelope
+                  uri: "{{soap.url}}"
+                  parameters:
+                    throwExceptionOnFailure: false
+                    responseTimeout: "{{soap.timeout}}"
+              - convertBodyTo:
+                  id: read-envelope
+                  type: java.lang.String
+              - choice:
+                  id: answer-or-fault
+                  when:
+                    - id: when-customer
+                      expression:
+                        xpath:
+                          expression: //*[local-name()='customer']
+                          resultType: java.lang.Boolean
+                      steps:
+                        - to:
+                            id: envelope-to-json
+                            uri: xslt-saxon:xslt/customer-to-json.xsl
+                        - setHeader:
+                            id: set-status-ok
+                            name: CamelHttpResponseCode
+                            expression:
+                              constant:
+                                expression: "200"
+                    - id: when-fault
+                      expression:
+                        xpath:
+                          expression: //*[local-name()='Fault']
+                          resultType: java.lang.Boolean
+                      steps:
+                        - setProperty:
+                            id: fault-code
+                            name: faultCode
+                            expression:
+                              xpath:
+                                expression: //*[local-name()='Fault']/faultcode/text()
+                                resultType: java.lang.String
+                        - setProperty:
+                            id: fault-text
+                            name: faultString
+                            expression:
+                              xpath:
+                                expression: //*[local-name()='Fault']/faultstring/text()
+                                resultType: java.lang.String
+                        - setBody:
+                            id: fault-text-as-body
+                            expression:
+                              simple:
+                                expression: ${exchangeProperty.faultString}
+                        - marshal:
+                            id: fault-text-as-json
+                            description: Written as a JSON string, so that quotes in the legacy message cannot break the answer.
+                            json:
+                              library: Jackson
+                        - choice:
+                            id: whose-fault
+                            when:
+                              - id: when-client-fault
+                                expression:
+                                  simple:
+                                    expression: ${exchangeProperty.faultCode} ends with 'Client'
+                                steps:
+                                  - setHeader:
+                                      id: set-status-not-found
+                                      name: CamelHttpResponseCode
+                                      expression:
+                                        constant:
+                                          expression: "404"
+                                  - setBody:
+                                      id: body-not-found
+                                      expression:
+                                        simple:
+                                          expression: '{"error":"customer.not_found","detail":${body}}'
+                            otherwise:
+                              id: otherwise-server-fault
+                              steps:
+                                - log:
+                                    id: log-server-fault
+                                    loggingLevel: WARN
+                                    message: '{"event":"legacy.fault","customerId":"${exchangeProperty.customerId}","fault":"${exchangeProperty.faultCode}"}'
+                                - setHeader:
+                                    id: set-status-bad-gateway
+                                    name: CamelHttpResponseCode
+                                    expression:
+                                      constant:
+                                        expression: "502"
+                                - setBody:
+                                    id: body-bad-gateway
+                                    expression:
+                                      simple:
+                                        expression: '{"error":"legacy.failed","detail":${body}}'
+                  otherwise:
+                    id: otherwise-no-envelope
+                    steps:
+                      - setHeader:
+                          id: set-status-no-envelope
+                          name: CamelHttpResponseCode
+                          expression:
+                            constant:
+                              expression: "502"
+                      - setBody:
+                          id: body-no-envelope
+                          expression:
+                            constant:
+                              expression: '{"error":"legacy.failed","detail":"the legacy service gave no SOAP envelope"}'
+            doCatch:
+              - id: legacy-unreachable-or-late
+                exception:
+                  - java.io.IOException
+                steps:
+                  - log:
+                      id: log-timeout
+                      loggingLevel: WARN
+                      message: '{"event":"legacy.unreachable","customerId":"${exchangeProperty.customerId}","reason":"${exception.message}"}'
+                  - setHeader:
+                      id: set-status-gateway-timeout
+                      name: CamelHttpResponseCode
+                      expression:
+                        constant:
+                          expression: "504"
+                  - setBody:
+                      id: body-gateway-timeout
+                      expression:
+                        constant:
+                          expression: '{"error":"legacy.unreachable"}'

@@ -1,0 +1,5 @@
+- routeConfiguration:
+    id: failures-go-to-the-caller
+    description: The delivery handles none of its errors, so that the consuming route decides between parking and retrying.
+    errorHandler:
+      noErrorHandler: {}

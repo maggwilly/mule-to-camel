@@ -1,0 +1,60 @@
+- route:
+    id: deliver-order
+    description: One delivery attempt. A server-side failure is turned into an exception, so that the calling route retries it.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-deliver-order
+      uri: direct:deliver-order
+      steps:
+        - setBody:
+            id: send-the-order
+            expression:
+              simple:
+                expression: ${exchangeProperty.order}
+        - removeHeaders:
+            id: drop-kafka-headers
+            description: Nothing from the Kafka record is sent to the target service as an HTTP header.
+            pattern: "*"
+        - setHeader:
+            id: set-method-post
+            name: CamelHttpMethod
+            expression:
+              constant:
+                expression: POST
+        - setHeader:
+            id: set-content-type
+            name: Content-Type
+            expression:
+              constant:
+                expression: application/json
+        - setHeader:
+            id: set-accept-encoding
+            description: Asked for explicitly, or the HTTP client offers Brotli, which needs a native decoder the runtime may not have.
+            name: Accept-Encoding
+            expression:
+              constant:
+                expression: gzip
+        - to:
+            id: post-to-target
+            uri: "{{target.api.url}}"
+            parameters:
+              throwExceptionOnFailure: false
+        - convertBodyTo:
+            id: read-answer
+            type: java.lang.String
+        - setProperty:
+            id: keep-status
+            name: status
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode}
+        - filter:
+            id: when-the-target-failed
+            expression:
+              simple:
+                expression: ${header.CamelHttpResponseCode} >= 500
+            steps:
+              - throwException:
+                  id: fail-the-attempt
+                  exceptionType: java.lang.IllegalStateException
+                  message: target failed with HTTP ${header.CamelHttpResponseCode}

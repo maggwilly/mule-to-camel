@@ -1,0 +1,24 @@
+Headers:
+Date: Fri, 27 Nov 2026 02:33:21 +0000
+From: as2@partnera.example
+Message-ID: <20261127023322+0000-734-CAMELX_OID_PartnerA_OID_null>
+Subject: Your Requested MDN Response re: EDI interchange from Firefly Industries
+Mime-Version: 1.0
+Content-Type: multipart/signed; protocol="application/pkcs7-signature"; micalg=sha-256; 	boundary="----=_Part_1_836049581.1795746802555"
+AS2-To: CAMELX_OID
+AS2-From: PartnerA_OID
+AS2-Version: 1.1
+Connection: close, TE
+User-Agent: OpenAS2 Server v4.5.0
+Server: OpenAS2 Server v4.5.0
+Content-Length: 2126
+
+Attributes:
+FINAL_RECIPIENT: rfc822; PartnerA_OID
+MIC: null
+REPORTING_UA: OpenAS2 Server v4.5.0@/172.17.0.3:10080
+ORIGINAL_MESSAGE_ID: <b83b7a7f-a7c1-4c64-9ce5-6a68f7c0e269@camel.apache.org>
+ORIGINAL_RECIPIENT: rfc822; PartnerA_OID
+DISPOSITION: automatic-action/MDN-sent-automatically; processed/Error:integrity-check-failed
+Text:
+The message sent to Recipient PartnerA_OID on ven., 27 nov. 2026 02:33:20 GMT with Subject EDI interchange from Firefly Industries has been received, the EDI Interchange was successfully decrypted and it's integrity was verified. Authentication of the originator of the message failed.

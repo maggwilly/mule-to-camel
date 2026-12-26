@@ -1,0 +1,44 @@
+- routeConfiguration:
+    id: outbound-failures
+    description: A negative MDN is parked at once, since sending the same message again would get the same answer; a partner that cannot be reached, or answers without MDN, is tried again with a growing delay, then the interchange is parked.
+    onException:
+      - onException:
+          id: on-refused
+          exception:
+            - java.lang.IllegalArgumentException
+          handled:
+            constant:
+              expression: "true"
+          steps:
+            - log:
+                id: log-refused
+                loggingLevel: ERROR
+                message: '{"event":"interchange.refused","partner":"{{partner.as2-id}}","key":"${exchangeProperty.interchangeKey}","reason":"${exception.message}"}'
+            - to:
+                id: park-refused
+                uri: direct:park-interchange
+      - onException:
+          id: on-partner-unreachable
+          exception:
+            - java.io.IOException
+            - java.lang.IllegalStateException
+            - org.apache.hc.core5.http.HttpException
+            - org.apache.camel.RuntimeCamelException
+          redeliveryPolicy:
+            maximumRedeliveries: "{{partner.max-redeliveries}}"
+            redeliveryDelay: "{{partner.redelivery-delay}}"
+            useExponentialBackOff: true
+            backOffMultiplier: "2"
+            maximumRedeliveryDelay: "{{partner.max-redelivery-delay}}"
+            retryAttemptedLogLevel: WARN
+          handled:
+            constant:
+              expression: "true"
+          steps:
+            - log:
+                id: log-undelivered
+                loggingLevel: ERROR
+                message: '{"event":"interchange.undelivered","partner":"{{partner.as2-id}}","key":"${exchangeProperty.interchangeKey}","reason":"${exception.message}"}'
+            - to:
+                id: park-undelivered
+                uri: direct:park-interchange

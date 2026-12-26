@@ -1,0 +1,30 @@
+- route:
+    id: deliver-to-bank
+    description: Writes the payment file on the bank's SFTP server under a temporary name, renamed once complete, so that the bank never reads half a file.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-deliver-to-bank
+      uri: direct:deliver-to-bank
+      steps:
+        - removeHeaders:
+            id: no-headers
+            pattern: "*"
+        - setHeader:
+            id: file-name
+            name: CamelFileName
+            expression:
+              simple:
+                expression: ${exchangeProperty.fileName}
+        - to:
+            id: put-on-bank-sftp
+            uri: sftp:{{bank.host}}:{{bank.port}}/{{bank.directory}}
+            parameters:
+              username: "{{bank.username}}"
+              password: "{{bank.password}}"
+              tempFileName: ${file:name}.part
+              fileExist: Fail
+              strictHostKeyChecking: "{{bank.strict-host-key-checking}}"
+              knownHostsFile: "{{bank.known-hosts-file}}"
+              useUserKnownHostsFile: false
+              connectTimeout: "{{bank.connect-timeout}}"
+              disconnect: true

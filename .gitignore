@@ -1,0 +1,22 @@
+# migrations: they hold the code and data of real projects
+/work/
+# sample projects used to design the toolbox, not part of it
+/mule-api-led-main/
+/apache-camel/
+# build outputs and caches
+target/
+__pycache__/
+*.log
+*.class
+.idea/
+.vscode/
+# keys, even for tests; large third-party files (see skills/camel-examples/SKILL.md)
+*.p12
+*.jks
+*.pem
+.env
+/skills/camel-examples/fixtures/as2/openas2/*.zip
+/skills/camel-examples/fixtures/data/bmecat/catalog-large.xml
+# publishing scripts of the examples: internal addresses; only pom.js is kept
+/skills/camel-examples/upstream/*
+!/skills/camel-examples/upstream/pom.js

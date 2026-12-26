@@ -1,0 +1,23 @@
+{
+  "mappings": [
+    {
+      "request": {
+        "method": "POST",
+        "urlPath": "/services/oauth2/token",
+        "bodyPatterns": [{ "contains": "grant_type=client_credentials" }]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "access_token": "00DTEST!AQ.wiremock-token",
+          "instance_url": "http://localhost:18089",
+          "id": "http://localhost:18089/id/00D000000000001EAA/005000000000001AAA",
+          "token_type": "Bearer",
+          "issued_at": "1795700000000",
+          "signature": "wiremock"
+        }
+      }
+    }
+  ]
+}

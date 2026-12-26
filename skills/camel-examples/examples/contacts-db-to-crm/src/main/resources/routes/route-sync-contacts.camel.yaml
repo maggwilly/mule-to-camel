@@ -1,0 +1,89 @@
+- route:
+    id: sync-contacts
+    description: On each run, reads the customers changed since the last position, sends them to the CRM at a pace it accepts, then moves the position past the batch.
+    routeConfigurationId: contact-failures
+    from:
+      id: from-timer
+      uri: timer
+      parameters:
+        timerName: sync-contacts
+        period: "{{sync.period}}"
+        delay: "{{sync.delay}}"
+      steps:
+        - to:
+            id: read-position
+            uri: sql:select watermark, watermark_id from sync_state where name = 'contacts'
+            parameters:
+              outputType: SelectOne
+        - setProperty:
+            id: keep-watermark
+            name: watermark
+            expression:
+              jsonpath:
+                expression: $.watermark
+        - setProperty:
+            id: keep-watermark-id
+            name: watermarkId
+            expression:
+              jsonpath:
+                expression: $.watermark_id
+        - to:
+            id: read-changed-customers
+            description: Ordered by (updated_at, id) and compared as a pair, so that customers changed in the same instant are neither skipped nor read twice across batches.
+            uri: >-
+              sql:select id, external_id, email, full_name, phone, updated_at from customers
+              where (updated_at, id) > (cast(:#${exchangeProperty.watermark} as timestamptz), :#${exchangeProperty.watermarkId})
+              order by updated_at, id limit {{sync.batch-size}}
+        - choice:
+            id: anything-changed
+            when:
+              - id: when-changes
+                expression:
+                  jsonpath:
+                    expression: $[0].id
+                    suppressExceptions: true
+                steps:
+                  - setProperty:
+                      id: keep-last-updated-at
+                      name: lastUpdatedAt
+                      expression:
+                        jsonpath:
+                          expression: $[-1].updated_at
+                  - setProperty:
+                      id: keep-last-id
+                      name: lastId
+                      expression:
+                        jsonpath:
+                          expression: $[-1].id
+                  - split:
+                      id: one-contact-at-a-time
+                      expression:
+                        simple:
+                          expression: ${body}
+                      steps:
+                        - throttle:
+                            id: stay-under-the-rate-limit
+                            mode: TotalRequests
+                            timePeriodMillis: "1000"
+                            expression:
+                              simple:
+                                expression: "{{crm.max-calls-per-second}}"
+                        - to:
+                            id: to-upsert
+                            uri: direct:upsert-contact
+                  - to:
+                      id: move-position
+                      uri: >-
+                        sql:update sync_state set watermark = cast(:#${exchangeProperty.lastUpdatedAt} as timestamptz), watermark_id = :#${exchangeProperty.lastId}
+                        where name = 'contacts'
+                  - log:
+                      id: log-batch
+                      loggingLevel: INFO
+                      message: '{"event":"contacts.synchronised","upTo":"${exchangeProperty.lastUpdatedAt}","lastId":${exchangeProperty.lastId}}'
+            otherwise:
+              id: otherwise-nothing
+              steps:
+                - log:
+                    id: log-nothing
+                    loggingLevel: DEBUG
+                    message: '{"event":"contacts.unchanged"}'

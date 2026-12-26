@@ -1,0 +1,18 @@
+(
+  $header := ChangeEventHeader;
+  $header ? $header : $error("not a change event: no ChangeEventHeader");
+  $fields := $sift($, function($value, $name) { $name != "ChangeEventHeader" and $exists($value) and $value != null });
+  [$header.recordIds.{
+    "object": $header.entityName,
+    "recordId": $,
+    "operation": $lowercase($header.changeType),
+    "gap": $contains($header.changeType, "GAP_"),
+    "changedFields": $header.changedFields,
+    "nulledFields": $header.nulledFields,
+    "commitTimestamp": $fromMillis($header.commitTimestamp),
+    "commitUser": $header.commitUser,
+    "transactionKey": $header.transactionKey,
+    "sequence": $header.sequenceNumber,
+    "fields": $fields
+  }]
+)

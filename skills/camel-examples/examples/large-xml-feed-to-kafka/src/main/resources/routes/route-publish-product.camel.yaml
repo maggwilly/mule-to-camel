@@ -1,0 +1,129 @@
+- route:
+    id: publish-product
+    description: Turns one BMEcat product into the product event of the catalogue and publishes it, keyed by the supplier's product id; a product that cannot be read or mapped goes to the error topic with its file and position.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-publish-product
+      uri: direct:publish-product
+      steps:
+        - setProperty:
+            id: keep-product-xml
+            name: productXml
+            expression:
+              simple:
+                expression: ${bodyAs(String)}
+        - setProperty:
+            id: keep-item-index
+            name: itemIndex
+            expression:
+              simple:
+                expression: ${exchangeProperty.CamelSplitIndex}
+        - doTry:
+            id: try-mapping
+            description: Caught here rather than by onException, so that a bad product does not stop the split of the file.
+            steps:
+              - unmarshal:
+                  id: xml-to-map
+                  jacksonXml:
+                    unmarshalType: java.util.LinkedHashMap
+              - marshal:
+                  id: map-to-json
+                  json:
+                    library: Jackson
+              - to:
+                  id: to-product-event
+                  uri: jsonata:mapping/product.jsonata
+                  parameters:
+                    inputType: JsonString
+                    outputType: JsonString
+              - setProperty:
+                  id: keep-sku
+                  name: sku
+                  expression:
+                    jsonpath:
+                      expression: $.sku
+              - setProperty:
+                  id: mapped
+                  name: mapped
+                  expression:
+                    constant:
+                      expression: "true"
+            doCatch:
+              - id: catch-bad-product
+                exception:
+                  - java.lang.Exception
+                steps:
+                  - setProperty:
+                      id: keep-rejection
+                      name: rejection
+                      expression:
+                        simple:
+                          expression: ${exception.message}
+                  - setProperty:
+                      id: not-mapped
+                      name: mapped
+                      expression:
+                        constant:
+                          expression: "false"
+        - removeHeaders:
+            id: no-file-headers
+            pattern: "*"
+        - setHeader:
+            id: header-feed-file
+            name: x-feed-file
+            expression:
+              simple:
+                expression: ${exchangeProperty.feedFile}
+        - choice:
+            id: product-or-rejection
+            when:
+              - id: when-mapped
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.mapped} == 'true'
+                steps:
+                  - setHeader:
+                      id: kafka-key
+                      name: CamelKafkaKey
+                      expression:
+                        simple:
+                          expression: ${exchangeProperty.sku}
+                  - to:
+                      id: to-products-topic
+                      uri: kafka:{{kafka.topic}}
+                      parameters:
+                        brokers: "{{kafka.brokers}}"
+                        lingerMs: "{{kafka.linger-ms}}"
+                        maxBlockMs: "{{kafka.max-block-ms}}"
+                        requestTimeoutMs: "{{kafka.request-timeout-ms}}"
+                        deliveryTimeoutMs: "{{kafka.delivery-timeout-ms}}"
+            otherwise:
+              id: otherwise-rejected
+              steps:
+                - log:
+                    id: log-bad-product
+                    loggingLevel: WARN
+                    message: '{"event":"product.rejected","file":"${exchangeProperty.feedFile}","item":"${exchangeProperty.itemIndex}","reason":"${exchangeProperty.rejection}"}'
+                - setHeader:
+                    id: rejected-item
+                    name: x-feed-item
+                    expression:
+                      simple:
+                        expression: ${exchangeProperty.itemIndex}
+                - setHeader:
+                    id: rejected-reason
+                    name: x-rejection-reason
+                    expression:
+                      simple:
+                        expression: ${exchangeProperty.rejection}
+                - setBody:
+                    id: rejected-body
+                    expression:
+                      simple:
+                        expression: ${exchangeProperty.productXml}
+                - to:
+                    id: to-error-topic
+                    uri: kafka:{{kafka.error-topic}}
+                    parameters:
+                      brokers: "{{kafka.brokers}}"
+                      maxBlockMs: "{{kafka.max-block-ms}}"

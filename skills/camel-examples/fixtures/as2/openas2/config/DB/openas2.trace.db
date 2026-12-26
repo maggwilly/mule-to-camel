@@ -1,0 +1,447 @@
+2026-11-27 02:20:54.894775Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022052+0000-526-PartnerA_OID_CAMELX_OID_orders-ICR000418.edi>' [42104-232]
+2026-11-27 02:20:56.695923Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022052+0000-526-PartnerA_OID_CAMELX_OID_orders-ICR000418.edi>' [42104-232]
+2026-11-27 02:23:22.503226Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022322+0000-932-PartnerA_OID_CAMELX_OID_orders-ICR000418.edi>' [42104-232]
+2026-11-27 02:23:24.085077Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022322+0000-932-PartnerA_OID_CAMELX_OID_orders-ICR000418.edi>' [42104-232]
+2026-11-27 02:23:32.471456Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022332+0000-495-PartnerA_OID_CAMELX_OID_desadv-ICR000419.edi>' [42104-232]
+2026-11-27 02:23:32.630095Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022332+0000-495-PartnerA_OID_CAMELX_OID_desadv-ICR000419.edi>' [42104-232]
+2026-11-27 02:23:42.465612Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022342+0000-182-PartnerA_OID_CAMELX_OID_orders-again-ICR000418.edi>' [42104-232]
+2026-11-27 02:23:42.550340Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022342+0000-182-PartnerA_OID_CAMELX_OID_orders-again-ICR000418.edi>' [42104-232]
+2026-11-27 02:23:52.526962Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022352+0000-467-PartnerA_OID_CAMELX_OID_pricat-ICR000420.edi>' [42104-232]
+2026-11-27 02:23:52.702216Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022352+0000-467-PartnerA_OID_CAMELX_OID_pricat-ICR000420.edi>' [42104-232]
+2026-11-27 02:24:02.612305Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022402+0000-173-PartnerA_OID_CAMELX_OID_garbage.txt>' [42104-232]
+2026-11-27 02:24:02.947690Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022402+0000-173-PartnerA_OID_CAMELX_OID_garbage.txt>' [42104-232]
+2026-11-27 02:24:17.494080Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022417+0000-792-PartnerA_OID_CAMELX_OID_orders-ICR000421.edi>' [42104-232]
+2026-11-27 02:25:01.613979Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022417+0000-792-PartnerA_OID_CAMELX_OID_orders-ICR000421.edi>' [42104-232]
+2026-11-27 02:25:01.617052Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022417+0000-792-PartnerA_OID_CAMELX_OID_orders-ICR000421.edi>' [42104-232]
+2026-11-27 02:26:27.627240Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022501+0000-064-PartnerA_OID_CAMELX_OID_orders-ICR000421.edi>' [42104-232]
+2026-11-27 02:26:27.762957Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022501+0000-064-PartnerA_OID_CAMELX_OID_orders-ICR000421.edi>' [42104-232]
+2026-11-27 02:27:14.594898Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022713+0000-959-PartnerA_OID_CAMELX_OID_orders-ICR000422.edi>' [42104-232]
+2026-11-27 02:27:15.208918Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022713+0000-959-PartnerA_OID_CAMELX_OID_orders-ICR000422.edi>' [42104-232]
+2026-11-27 02:27:15.257252Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022713+0000-959-PartnerA_OID_CAMELX_OID_orders-ICR000422.edi>' [42104-232]
+2026-11-27 02:28:40.372250Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022715+0000-008-PartnerA_OID_CAMELX_OID_orders-ICR000422.edi>' [42104-232]
+2026-11-27 02:28:41.155272Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022715+0000-008-PartnerA_OID_CAMELX_OID_orders-ICR000422.edi>' [42104-232]
+2026-11-27 02:28:41.218794Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20261127022715+0000-008-PartnerA_OID_CAMELX_OID_orders-ICR000422.edi>' [42104-232]
+2026-11-27 02:28:59.851669Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<9dd420bb-6cf1-4b8b-8bff-32aa56f9e795@camel.apache.org>' [42104-232]
+2026-11-27 02:29:00.071590Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<9dd420bb-6cf1-4b8b-8bff-32aa56f9e795@camel.apache.org>' [42104-232]
+2026-11-27 02:29:00.243373Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<9dd420bb-6cf1-4b8b-8bff-32aa56f9e795@camel.apache.org>' [42104-232]
+2026-11-27 02:29:00.294255Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<9dd420bb-6cf1-4b8b-8bff-32aa56f9e795@camel.apache.org>' [42104-232]
+2026-11-27 02:30:13.874437Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<1f101052-07d4-4b2f-9104-43b87aa9603a@camel.apache.org>' [42104-232]
+2026-11-27 02:30:13.939661Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<1f101052-07d4-4b2f-9104-43b87aa9603a@camel.apache.org>' [42104-232]
+2026-11-27 02:30:13.965317Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<1f101052-07d4-4b2f-9104-43b87aa9603a@camel.apache.org>' [42104-232]
+2026-11-27 02:30:14.043903Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<1f101052-07d4-4b2f-9104-43b87aa9603a@camel.apache.org>' [42104-232]
+2026-11-27 02:32:37.741689Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<a30cab50-78ad-475b-9700-fe955e92fc1d@camel.apache.org>' [42104-232]
+2026-11-27 02:32:37.815866Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<a30cab50-78ad-475b-9700-fe955e92fc1d@camel.apache.org>' [42104-232]
+2026-11-27 02:32:37.837111Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<a30cab50-78ad-475b-9700-fe955e92fc1d@camel.apache.org>' [42104-232]
+2026-11-27 02:32:37.881893Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<a30cab50-78ad-475b-9700-fe955e92fc1d@camel.apache.org>' [42104-232]
+2026-11-27 02:33:21.037577Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<b83b7a7f-a7c1-4c64-9ce5-6a68f7c0e269@camel.apache.org>' [42104-232]
+2026-11-27 02:33:22.641768Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<b83b7a7f-a7c1-4c64-9ce5-6a68f7c0e269@camel.apache.org>' [42104-232]
+2026-11-27 02:35:02.823783Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<7fafb198-9db0-4697-b33e-975d4e1c4ad7@camel.apache.org>' [42104-232]
+2026-11-27 02:35:02.819667Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<632645ca-f645-4aaa-8056-babccb21ca98@camel.apache.org>' [42104-232]
+2026-11-27 02:35:03.154775Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<7fafb198-9db0-4697-b33e-975d4e1c4ad7@camel.apache.org>' [42104-232]
+2026-11-27 02:35:03.162521Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<632645ca-f645-4aaa-8056-babccb21ca98@camel.apache.org>' [42104-232]
+2026-11-27 02:35:03.948910Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<7fafb198-9db0-4697-b33e-975d4e1c4ad7@camel.apache.org>' [42104-232]
+2026-11-27 02:35:03.974051Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<7fafb198-9db0-4697-b33e-975d4e1c4ad7@camel.apache.org>' [42104-232]
+2026-11-27 02:35:03.993583Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<632645ca-f645-4aaa-8056-babccb21ca98@camel.apache.org>' [42104-232]
+2026-11-27 02:35:04.009800Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<632645ca-f645-4aaa-8056-babccb21ca98@camel.apache.org>' [42104-232]
+2026-11-27 02:36:20.109131Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<7b1da755-def7-437e-9c59-fad20874588b@camel.apache.org>' [42104-232]
+2026-11-27 02:36:21.201097Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<7b1da755-def7-437e-9c59-fad20874588b@camel.apache.org>' [42104-232]
+2026-11-27 02:37:23.837774Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<87dbc152-1a50-423d-9810-dca3b161afad@camel.apache.org>' [42104-232]
+2026-11-27 02:37:23.833650Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<56e62153-81f3-4c80-95d2-3b119f684aef@camel.apache.org>' [42104-232]
+2026-11-27 02:37:23.834682Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<e5d975e8-6d11-4b5d-9001-92e2225f5dba@camel.apache.org>' [42104-232]
+2026-11-27 02:37:23.838777Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<39f90f56-cbce-47d7-b955-b132ed450037@camel.apache.org>' [42104-232]
+2026-11-27 02:37:24.570829Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<e5d975e8-6d11-4b5d-9001-92e2225f5dba@camel.apache.org>' [42104-232]
+2026-11-27 02:37:24.577673Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<87dbc152-1a50-423d-9810-dca3b161afad@camel.apache.org>' [42104-232]
+2026-11-27 02:37:24.586038Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<56e62153-81f3-4c80-95d2-3b119f684aef@camel.apache.org>' [42104-232]
+2026-11-27 02:37:24.625136Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<39f90f56-cbce-47d7-b955-b132ed450037@camel.apache.org>' [42104-232]
+2026-11-27 02:37:26.089095Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<e5d975e8-6d11-4b5d-9001-92e2225f5dba@camel.apache.org>' [42104-232]
+2026-11-27 02:37:26.098258Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<56e62153-81f3-4c80-95d2-3b119f684aef@camel.apache.org>' [42104-232]
+2026-11-27 02:37:26.142048Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<39f90f56-cbce-47d7-b955-b132ed450037@camel.apache.org>' [42104-232]
+2026-11-27 02:37:26.133701Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<87dbc152-1a50-423d-9810-dca3b161afad@camel.apache.org>' [42104-232]
+2026-11-27 02:37:26.176048Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<e5d975e8-6d11-4b5d-9001-92e2225f5dba@camel.apache.org>' [42104-232]
+2026-11-27 02:37:26.159294Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<56e62153-81f3-4c80-95d2-3b119f684aef@camel.apache.org>' [42104-232]
+2026-11-27 02:37:26.213946Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<87dbc152-1a50-423d-9810-dca3b161afad@camel.apache.org>' [42104-232]
+2026-11-27 02:37:26.240225Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<39f90f56-cbce-47d7-b955-b132ed450037@camel.apache.org>' [42104-232]
+2026-11-27 02:39:05.175253Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<709d947c-e7b8-49fb-b50b-6a006df678c2@camel.apache.org>' [42104-232]
+2026-11-27 02:39:05.200511Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<709d947c-e7b8-49fb-b50b-6a006df678c2@camel.apache.org>' [42104-232]
+2026-11-27 02:39:11.094695Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20140a13-9101-46ef-bdfd-6f51f11534b9@camel.apache.org>' [42104-232]
+2026-11-27 02:39:11.124918Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<20140a13-9101-46ef-bdfd-6f51f11534b9@camel.apache.org>' [42104-232]
+2026-11-27 02:39:16.195079Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<5ddfa276-e35b-45e4-b288-1024a0c499dd@camel.apache.org>' [42104-232]
+2026-11-27 02:39:16.210327Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<5ddfa276-e35b-45e4-b288-1024a0c499dd@camel.apache.org>' [42104-232]
+2026-11-27 02:39:21.265407Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<93a5367d-1024-439c-bb5b-f21795e0623e@camel.apache.org>' [42104-232]
+2026-11-27 02:39:21.285601Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<93a5367d-1024-439c-bb5b-f21795e0623e@camel.apache.org>' [42104-232]
+2026-11-27 02:39:26.381139Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<0a3685bb-a13f-4316-bddd-c3e57186253c@camel.apache.org>' [42104-232]
+2026-11-27 02:39:26.414377Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<0a3685bb-a13f-4316-bddd-c3e57186253c@camel.apache.org>' [42104-232]
+2026-11-27 02:39:31.571627Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<5817c792-a302-43a7-9bfc-80be3cbf94e8@camel.apache.org>' [42104-232]
+2026-11-27 02:39:31.599333Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<5817c792-a302-43a7-9bfc-80be3cbf94e8@camel.apache.org>' [42104-232]
+2026-11-27 02:39:36.675660Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<9a7694e5-f480-4148-98f2-46e5e2633394@camel.apache.org>' [42104-232]
+2026-11-27 02:39:36.689997Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<9a7694e5-f480-4148-98f2-46e5e2633394@camel.apache.org>' [42104-232]
+2026-11-27 02:41:12.347453Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<0e3a947d-3f75-4f41-b360-f855f8e5fe02@camel.apache.org>' [42104-232]
+2026-11-27 02:41:12.367818Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<0e3a947d-3f75-4f41-b360-f855f8e5fe02@camel.apache.org>' [42104-232]
+2026-11-27 02:41:18.842516Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<ec0ed637-b1d4-4878-ba0f-07ca26ffcdc0@camel.apache.org>' [42104-232]
+2026-11-27 02:41:18.856090Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<ec0ed637-b1d4-4878-ba0f-07ca26ffcdc0@camel.apache.org>' [42104-232]
+2026-11-27 02:41:23.955943Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<105620b3-a3b4-4def-af33-83cd115807f2@camel.apache.org>' [42104-232]
+2026-11-27 02:41:23.999968Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<105620b3-a3b4-4def-af33-83cd115807f2@camel.apache.org>' [42104-232]
+2026-11-27 02:41:29.165308Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<f550c9ef-8e26-47bc-b686-74b25ffc1c48@camel.apache.org>' [42104-232]
+2026-11-27 02:41:29.185804Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<f550c9ef-8e26-47bc-b686-74b25ffc1c48@camel.apache.org>' [42104-232]
+2026-11-27 02:41:34.258334Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<c0c017fe-f8aa-4fc8-bd52-6bb77eccaf66@camel.apache.org>' [42104-232]
+2026-11-27 02:41:34.281969Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<c0c017fe-f8aa-4fc8-bd52-6bb77eccaf66@camel.apache.org>' [42104-232]
+2026-11-27 02:41:39.358315Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<56f7f771-3ff1-4fa9-b2aa-d3bbce3cf303@camel.apache.org>' [42104-232]
+2026-11-27 02:41:39.378169Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<56f7f771-3ff1-4fa9-b2aa-d3bbce3cf303@camel.apache.org>' [42104-232]
+2026-11-27 02:41:44.458529Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<e5464998-8ecf-4723-965d-c5338e8a10d2@camel.apache.org>' [42104-232]
+2026-11-27 02:41:44.477443Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<e5464998-8ecf-4723-965d-c5338e8a10d2@camel.apache.org>' [42104-232]
+2026-11-27 02:43:11.009757Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<f1ad2815-8255-4e4d-be21-adf9e3175ceb@camel.apache.org>' [42104-232]
+2026-11-27 02:43:11.010381Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<f1ad2815-8255-4e4d-be21-adf9e3175ceb@camel.apache.org>' [42104-232]
+2026-11-27 02:43:13.093079Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<e9634939-dea6-4b95-a7b5-92f5fb48a9e4@camel.apache.org>' [42104-232]
+2026-11-27 02:43:13.117306Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<e9634939-dea6-4b95-a7b5-92f5fb48a9e4@camel.apache.org>' [42104-232]
+2026-11-27 02:43:18.371160Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<42308193-5e5e-4755-83d8-46296a637ad4@camel.apache.org>' [42104-232]
+2026-11-27 02:43:18.380990Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<42308193-5e5e-4755-83d8-46296a637ad4@camel.apache.org>' [42104-232]
+2026-11-27 02:43:23.495824Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<b4fd6dfb-4586-4ee8-84f8-a690ff3cbd1e@camel.apache.org>' [42104-232]
+2026-11-27 02:43:23.515289Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<b4fd6dfb-4586-4ee8-84f8-a690ff3cbd1e@camel.apache.org>' [42104-232]
+2026-11-27 02:43:28.613998Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<8923856a-0537-401e-96fa-51bbaaf237ff@camel.apache.org>' [42104-232]
+2026-11-27 02:43:28.626759Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<8923856a-0537-401e-96fa-51bbaaf237ff@camel.apache.org>' [42104-232]
+2026-11-27 02:43:33.716102Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<eb32c5cb-b3be-4328-bee6-78ef19d2b92d@camel.apache.org>' [42104-232]
+2026-11-27 02:43:33.733354Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<eb32c5cb-b3be-4328-bee6-78ef19d2b92d@camel.apache.org>' [42104-232]
+2026-11-27 02:43:38.815893Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<d7c689ff-3b9a-4d7b-aa8e-44f89c42f800@camel.apache.org>' [42104-232]
+2026-11-27 02:43:38.837027Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<d7c689ff-3b9a-4d7b-aa8e-44f89c42f800@camel.apache.org>' [42104-232]
+2026-11-27 02:43:43.944414Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<82403116-1d6b-46d4-850c-aac795edaaf5@camel.apache.org>' [42104-232]
+2026-11-27 02:43:43.969818Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<82403116-1d6b-46d4-850c-aac795edaaf5@camel.apache.org>' [42104-232]
+2026-11-27 02:43:49.072941Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<972a01ea-ade2-4007-b247-b54f4e3dc516@camel.apache.org>' [42104-232]
+2026-11-27 02:43:49.090341Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<972a01ea-ade2-4007-b247-b54f4e3dc516@camel.apache.org>' [42104-232]
+2026-11-27 02:44:10.987747Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<61e6186b-8a70-4912-bc0e-9d6f76e62b52@camel.apache.org>' [42104-232]
+2026-11-27 02:44:11.150999Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<61e6186b-8a70-4912-bc0e-9d6f76e62b52@camel.apache.org>' [42104-232]
+2026-11-27 02:44:11.186970Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<61e6186b-8a70-4912-bc0e-9d6f76e62b52@camel.apache.org>' [42104-232]
+2026-11-27 02:44:11.967637Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<61e6186b-8a70-4912-bc0e-9d6f76e62b52@camel.apache.org>' [42104-232]
+2026-11-27 02:44:13.388363Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<48b4a71e-2309-4899-a498-a7eca835c897@camel.apache.org>' [42104-232]
+2026-11-27 02:44:13.594587Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<48b4a71e-2309-4899-a498-a7eca835c897@camel.apache.org>' [42104-232]
+2026-11-27 02:44:13.614627Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<48b4a71e-2309-4899-a498-a7eca835c897@camel.apache.org>' [42104-232]
+2026-11-27 02:44:13.691302Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<48b4a71e-2309-4899-a498-a7eca835c897@camel.apache.org>' [42104-232]
+2026-11-27 02:44:18.734135Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<2d9aeed7-06eb-464e-8f6b-7dbea7559c28@camel.apache.org>' [42104-232]
+2026-11-27 02:44:18.788373Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<2d9aeed7-06eb-464e-8f6b-7dbea7559c28@camel.apache.org>' [42104-232]
+2026-11-27 02:44:18.801779Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<2d9aeed7-06eb-464e-8f6b-7dbea7559c28@camel.apache.org>' [42104-232]
+2026-11-27 02:44:18.945702Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<2d9aeed7-06eb-464e-8f6b-7dbea7559c28@camel.apache.org>' [42104-232]
+2026-11-27 02:44:23.971429Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<a25c8b05-d252-4ae9-8a32-5f07aa1d797d@camel.apache.org>' [42104-232]
+2026-11-27 02:44:24.022278Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<a25c8b05-d252-4ae9-8a32-5f07aa1d797d@camel.apache.org>' [42104-232]
+2026-11-27 02:44:24.041278Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<a25c8b05-d252-4ae9-8a32-5f07aa1d797d@camel.apache.org>' [42104-232]
+2026-11-27 02:44:24.082804Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<a25c8b05-d252-4ae9-8a32-5f07aa1d797d@camel.apache.org>' [42104-232]
+2026-11-27 02:44:29.104249Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<b266f869-c9d2-4d76-a9fd-1ad7936f77f5@camel.apache.org>' [42104-232]
+2026-11-27 02:44:29.147284Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<b266f869-c9d2-4d76-a9fd-1ad7936f77f5@camel.apache.org>' [42104-232]
+2026-11-27 02:44:29.155729Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<b266f869-c9d2-4d76-a9fd-1ad7936f77f5@camel.apache.org>' [42104-232]
+2026-11-27 02:44:29.181846Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<b266f869-c9d2-4d76-a9fd-1ad7936f77f5@camel.apache.org>' [42104-232]
+2026-11-27 02:44:34.202566Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<5d2f48b4-b25d-415f-9ffd-c45b6972694a@camel.apache.org>' [42104-232]
+2026-11-27 02:44:34.248151Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<5d2f48b4-b25d-415f-9ffd-c45b6972694a@camel.apache.org>' [42104-232]
+2026-11-27 02:44:34.256880Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<5d2f48b4-b25d-415f-9ffd-c45b6972694a@camel.apache.org>' [42104-232]
+2026-11-27 02:44:34.288040Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<5d2f48b4-b25d-415f-9ffd-c45b6972694a@camel.apache.org>' [42104-232]
+2026-11-27 02:44:39.343280Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<353cd194-6c31-4690-ac95-1240aa2859ef@camel.apache.org>' [42104-232]
+2026-11-27 02:44:39.390815Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<353cd194-6c31-4690-ac95-1240aa2859ef@camel.apache.org>' [42104-232]
+2026-11-27 02:44:39.391447Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<353cd194-6c31-4690-ac95-1240aa2859ef@camel.apache.org>' [42104-232]
+2026-11-27 02:44:39.422171Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<353cd194-6c31-4690-ac95-1240aa2859ef@camel.apache.org>' [42104-232]
+2026-11-27 02:44:44.471435Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<e771477e-93bc-410b-8dd4-83c393dd3f0c@camel.apache.org>' [42104-232]
+2026-11-27 02:44:44.520559Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<e771477e-93bc-410b-8dd4-83c393dd3f0c@camel.apache.org>' [42104-232]
+2026-11-27 02:44:44.529120Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<e771477e-93bc-410b-8dd4-83c393dd3f0c@camel.apache.org>' [42104-232]
+2026-11-27 02:44:44.569233Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<e771477e-93bc-410b-8dd4-83c393dd3f0c@camel.apache.org>' [42104-232]
+2026-11-27 02:44:49.587671Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<56940c32-f258-4353-a78e-ad350d35a857@camel.apache.org>' [42104-232]
+2026-11-27 02:44:49.636543Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<56940c32-f258-4353-a78e-ad350d35a857@camel.apache.org>' [42104-232]
+2026-11-27 02:44:49.644943Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<56940c32-f258-4353-a78e-ad350d35a857@camel.apache.org>' [42104-232]
+2026-11-27 02:44:49.665633Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<56940c32-f258-4353-a78e-ad350d35a857@camel.apache.org>' [42104-232]
+2026-11-27 02:44:54.694311Z jdbc[4]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<d4ff914b-7b47-4e18-a412-4a1cf20c1fa5@camel.apache.org>' [42104-232]
+2026-11-27 02:44:54.732190Z jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<d4ff914b-7b47-4e18-a412-4a1cf20c1fa5@camel.apache.org>' [42104-232]
+2026-11-27 02:44:54.740551Z jdbc[6]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<d4ff914b-7b47-4e18-a412-4a1cf20c1fa5@camel.apache.org>' [42104-232]
+2026-11-27 02:44:54.777441Z jdbc[5]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "MSG_METADATA" not found (this database is empty); SQL statement:
+SELECT * FROM msg_metadata WHERE msg_id = '<d4ff914b-7b47-4e18-a412-4a1cf20c1fa5@camel.apache.org>' [42104-232]

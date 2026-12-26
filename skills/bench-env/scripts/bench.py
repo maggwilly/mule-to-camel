@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Drive the bench on this machine: Mule CE, Camel and Citrus are plain programs, no container.
+
+bench.py doctor                        JDK 17 and 21, Maven, Mule CE, Citrus launcher
+bench.py setup                         once per machine: download Mule CE (and Maven if absent), prepare the Citrus launcher
+bench.py run <work/app> mule|camel     start the application, run the tests, collect the logs, stop everything, give the verdict
+
+Application settings: bench/bench.yaml
+  {port: 8081, env: local, mule: {key: value}, camel: {VARIABLE: value}, servers: {name: port}}
+bench/services.yaml, optional: a Compose file for a real database or message queue. It is the only use of Docker.
+"""
+import argparse, hashlib, os, re, shutil, subprocess, sys, time, urllib.request, zipfile
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'lib'))
+import host
+from m2c import PLUGIN, load_yaml, fail, gate, slug
+
+RUNNER = host.HOME / 'citrus-runner'
+
+
+def runner_ready():
+    src = PLUGIN / 'bench/citrus-runner'
+    return all((RUNNER / f.relative_to(src)).is_file() and (RUNNER / f.relative_to(src)).read_bytes() == f.read_bytes() for f in [src / 'pom.xml', *(src / 'src').rglob('*.java')]) and (RUNNER / 'target/test-classes/m2c/MigrationIT.class').exists()
+
+
+def doctor(quiet=False):
+    bad = [f'JDK {v} not found: install it, or set M2C_JAVA{v}' for v in (17, 21) if not host.find_java(v)]
+    if quiet: return bad
+    if not host.find_maven(): bad.append('Maven not found: bench.py setup')
+    if not host.find_mule(): bad.append('Mule CE not found: bench.py setup')
+    if not runner_ready(): bad.append('Citrus launcher not ready: bench.py setup')
+    gate(bad, f'JDK 17 {host.find_java(17)}, JDK 21 {host.find_java(21)}, Mule {host.find_mule()}, Citrus launcher ready')
+
+
+def fetch(name, url, sha1):
+    z = host.HOME / 'download.zip'; print(f'downloading {name}', flush=True); urllib.request.urlretrieve(url, z)
+    if hashlib.sha1(z.read_bytes()).hexdigest() != sha1: z.unlink(); fail(f'{name}: wrong checksum, file deleted')
+    with zipfile.ZipFile(z) as f: f.extractall(host.HOME)
+    z.unlink()
+
+
+def setup():
+    bad = doctor(True)
+    if bad: gate(bad, '')
+    host.HOME.mkdir(parents=True, exist_ok=True)
+    if not host.find_maven():
+        fetch(f'Maven {host.MAVEN}', host.MAVEN_URL, host.MAVEN_SHA1)
+        if os.name != 'nt': (host.HOME / f'apache-maven-{host.MAVEN}/bin/mvn').chmod(0o755)
+    if not host.find_mule(): fetch(f'Mule CE {host.MULE} (170 MB)', host.MULE_URL, host.MULE_SHA1)
+    if not runner_ready():
+        shutil.rmtree(RUNNER, ignore_errors=True); shutil.copytree(PLUGIN / 'bench/citrus-runner', RUNNER, ignore=shutil.ignore_patterns('target')); empty = host.HOME / 'no-tests'; empty.mkdir(exist_ok=True)
+        print('preparing the Citrus launcher', flush=True); r = host.maven(['-q', 'verify', f'-Dm2c.tests={empty.as_posix()}', f'-Dm2c.reports={(empty / "out").as_posix()}', '-DfailIfNoTests=false'], RUNNER, 21)   # fills the Maven cache: runs are then offline
+        if not runner_ready(): fail('Citrus launcher: ' + r.stdout[-1500:])
+    doctor()
+
+
+def services(f, *what): return subprocess.run(['docker', 'compose', '-p', f'm2c-{slug(f.parents[1].name)}', '-f', str(f), *what], capture_output=True, text=True, encoding='utf-8', errors='replace')
+
+
+def wait(ready, failed, p, limit):
+    t = time.time()
+    while time.time() - t < limit:
+        if ready(): return round(time.time() - t)
+        if failed() or p.poll() is not None: return None
+        time.sleep(.5)
+
+
+def answers(url):
+    try: return urllib.request.urlopen(url, timeout=2).status == 200
+    except OSError: return False
+
+
+def run(work, target, limit):
+    work = work.resolve(); f = work / 'bench/bench.yaml'; cfg = (load_yaml(f) or {}) if f.exists() else {}; port = cfg.get('port', 8081)
+    art = work / ('dist/mule/app.jar' if target == 'mule' else 'dist/camel/quarkus-run.jar')
+    if not art.exists(): fail(f'{art} is missing')
+    if target == 'camel' and not (work / 'baseline/LOCK').exists(): fail('tests are not frozen: run baseline-freeze first')
+    srv = work / 'tests/servers.yaml'; ports = {n: (cfg.get('servers') or {}).get(n, s['port']) for n, s in ((load_yaml(srv) or {}) if srv.exists() else {}).items()}
+    taken = [p for p in (port, *ports.values()) if host.busy(p)]
+    if taken: fail(f'port {", ".join(map(str, taken))} already used by another program: free it, or change bench/bench.yaml (port, servers)')
+    out = work / 'runs' / f"{time.strftime('%Y%m%d-%H%M%S')}-{target}"; out.mkdir(parents=True); log = out / 'app.log'; svc = work / 'bench/services.yaml'; p = None; took = None
+    try:
+        if svc.exists():
+            try: r = services(svc, 'up', '-d', '--wait')
+            except FileNotFoundError: fail('bench/services.yaml needs Docker, or a local service of your own')
+            if r.returncode: fail('bench/services.yaml did not start: ' + r.stderr[-600:])
+        if target == 'mule':
+            home = host.mule_copy(host.mule_home(), host.HOME / 'run' / slug(work.name)); shutil.copyfile(art, home / 'apps/app.jar'); ml = home / 'logs/mule.log'
+            text = lambda: ml.read_text(encoding='utf-8', errors='replace') if ml.exists() else ''
+            p = host.mule_start(home, {**({'env': cfg['env']} if cfg.get('env') else {}), **(cfg.get('mule') or {})}, log)
+            took = wait(lambda: re.search(r'\* app +\*.*DEPLOYED', text()), lambda: 'Failed to deploy artifact' in text(), p, limit)
+        else:
+            health = host.free_port(); j = host.java(21) / 'bin/java'
+            p = host.start([j, *(f'-D{k}={v}' for k, v in host.LOCALE.items()), f'-Dquarkus.http.port={port}', f'-Dquarkus.management.port={health}', '-jar', art], host.env(21, SUT_PORT=str(port), QUARKUS_OTEL_SDK_DISABLED='true', **{k: str(v) for k, v in (cfg.get('camel') or {}).items()}), log)
+            took = wait(lambda: answers(f'http://127.0.0.1:{health}/observe/health/ready'), lambda: False, p, limit)
+        if took is not None:
+            print(f'{target} ready after {took} s', flush=True)
+            r = host.maven(['-q', '-o', 'verify', f'-Dm2c.tests={(work / "tests").as_posix()}', f'-Dm2c.reports={out.as_posix()}', f'-Dsut.url=http://localhost:{port}', *(f'-D{n}.port={v}' for n, v in ports.items())], RUNNER, 21)
+            (out / 'citrus.log').write_text(r.stdout + r.stderr, encoding='utf-8')
+    finally:
+        if p: host.stop(p)
+        if svc.exists(): services(svc, 'down', '-v')
+    if target == 'mule':
+        for l in (home / 'logs').glob('mule*.log'):   # the application's own log, then the server's
+            with open(log, 'ab') as o: o.write(l.read_bytes())
+    if took is None:
+        subprocess.run([sys.executable, str(PLUGIN / 'skills/capitalize/scripts/pitfalls.py'), 'match', str(log)]); gate([f'{target} did not start: {log}'], '')
+    sys.exit(subprocess.run([sys.executable, str(PLUGIN / 'skills/parity-run/scripts/collect.py'), str(work), target, str(out)]).returncode)
+
+
+ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); sp = ap.add_subparsers(dest='c', required=True)
+sp.add_parser('doctor'); sp.add_parser('setup')
+r = sp.add_parser('run'); r.add_argument('work', type=Path); r.add_argument('target', choices=['mule', 'camel']); r.add_argument('--wait', type=int, default=180)
+a = ap.parse_args()
+doctor() if a.c == 'doctor' else setup() if a.c == 'setup' else run(a.work, a.target, a.wait)

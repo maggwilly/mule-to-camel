@@ -1,0 +1,9 @@
+- rest:
+    id: prices-api
+    path: /api/prices
+    get:
+      - id: get-quote
+        path: /{sku}
+        produces: application/json
+        to:
+          uri: direct:quote

@@ -1,0 +1,10 @@
+- rest:
+    id: webhooks-api
+    path: /webhooks
+    post:
+      - id: post-crm-event
+        path: /crm
+        consumes: application/json
+        produces: application/json
+        to:
+          uri: direct:receive-crm-event

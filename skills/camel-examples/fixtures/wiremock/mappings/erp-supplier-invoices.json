@@ -1,0 +1,39 @@
+{
+  "mappings": [
+    {
+      "priority": 1,
+      "request": {
+        "method": "POST",
+        "urlPath": "/erp/v1/supplier-invoices",
+        "bodyPatterns": [{ "matchesJsonPath": "$[?(@.currency == 'XXX')]" }]
+      },
+      "response": {
+        "status": 422,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": "currency.not_accepted", "detail": "Currency XXX cannot be booked." }
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "POST",
+        "urlPath": "/erp/v1/supplier-invoices",
+        "bodyPatterns": [{ "matchesJsonPath": "$.supplier[?(@.vatId == 'FR00999999999')]" }]
+      },
+      "response": { "status": 503, "headers": { "Content-Type": "application/json" }, "body": "{\"error\":\"maintenance\"}" }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "POST",
+        "urlPath": "/erp/v1/supplier-invoices",
+        "headers": { "Idempotency-Key": { "matches": ".+" }, "Authorization": { "matches": "Bearer .+" } }
+      },
+      "response": {
+        "status": 201,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"id\":\"SI-{{request.headers.Idempotency-Key}}\",\"status\":\"booked\"}"
+      }
+    }
+  ]
+}

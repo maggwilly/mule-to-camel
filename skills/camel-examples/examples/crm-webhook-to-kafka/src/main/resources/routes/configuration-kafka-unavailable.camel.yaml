@@ -1,0 +1,46 @@
+- routeConfiguration:
+    id: kafka-unavailable
+    description: When Kafka cannot take the event, it is forgotten as received and the CRM is told to send it again, which it does on its own.
+    onException:
+      - onException:
+          id: on-kafka-unavailable
+          exception:
+            - org.apache.kafka.common.KafkaException
+          handled:
+            constant:
+              expression: "true"
+          steps:
+            - to:
+                id: forget-event
+                description: Otherwise the CRM's next attempt would be taken for a duplicate and dropped.
+                uri: bean:receivedEvents?method=remove(${exchangeProperty.eventId})
+            - log:
+                id: log-not-published
+                loggingLevel: ERROR
+                message: '{"event":"crm_event.not_published","eventId":"${exchangeProperty.eventId}","reason":"${exception.message}"}'
+            - removeHeaders:
+                id: drop-headers-unavailable
+                pattern: "*"
+            - setHeader:
+                id: status-unavailable
+                name: CamelHttpResponseCode
+                expression:
+                  constant:
+                    expression: "503"
+            - setHeader:
+                id: retry-after
+                name: Retry-After
+                expression:
+                  constant:
+                    expression: "30"
+            - setHeader:
+                id: content-type-unavailable
+                name: Content-Type
+                expression:
+                  constant:
+                    expression: application/json
+            - setBody:
+                id: body-unavailable
+                expression:
+                  constant:
+                    expression: '{"error":"event.not_accepted","detail":"send it again"}'

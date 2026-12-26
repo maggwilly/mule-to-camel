@@ -1,0 +1,33 @@
+- routeConfiguration:
+    id: contact-failures
+    description: A contact the CRM cannot take now is retried with an exponential back-off; one it still refuses, or refuses outright, is recorded in sync_errors and the synchronisation carries on with the next.
+    onException:
+      - onException:
+          id: on-crm-busy
+          exception:
+            - java.lang.IllegalStateException
+            - java.io.IOException
+          redeliveryPolicy:
+            maximumRedeliveries: "{{crm.max-redeliveries}}"
+            redeliveryDelay: "{{crm.redelivery-delay}}"
+            useExponentialBackOff: true
+            backOffMultiplier: "2"
+            retryAttemptedLogLevel: WARN
+          handled:
+            constant:
+              expression: "true"
+          steps:
+            - to:
+                id: record-busy-failure
+                uri: direct:record-sync-error
+      - onException:
+          id: on-crm-refused
+          exception:
+            - java.lang.IllegalArgumentException
+          handled:
+            constant:
+              expression: "true"
+          steps:
+            - to:
+                id: record-refusal
+                uri: direct:record-sync-error

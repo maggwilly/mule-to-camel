@@ -1,0 +1,12 @@
+(
+  $movements := $type($) = "array" ? $ : [$];
+  {
+    "warehouse": $movements[0].warehouse,
+    "movements": $count($movements),
+    "partners": [$distinct($movements.partnerId)],
+    "netQuantityBySku": $merge($distinct($movements.sku).(
+      $sku := $;
+      { $sku: $sum($movements[sku = $sku].quantity) }
+    ))
+  }
+)

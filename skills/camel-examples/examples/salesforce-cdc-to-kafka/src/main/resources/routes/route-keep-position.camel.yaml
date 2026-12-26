@@ -1,0 +1,35 @@
+- route:
+    id: keep-position
+    description: Writes the replay id of the last event published into a property file on the volume, read at start-up, so that the subscription resumes after it instead of from the latest event.
+    from:
+      id: from-keep-position
+      uri: direct:keep-position
+      steps:
+        - doTry:
+            id: try-write-position
+            description: A position that cannot be written is only logged; the next event writes it again, and a restart in between publishes again what followed the last position written.
+            steps:
+              - setBody:
+                  id: position-file
+                  expression:
+                    simple:
+                      expression: |
+                        config_ordinal=500
+                        salesforce.replay-preset=CUSTOM
+                        salesforce.replay-id=${exchangeProperty.replayId}
+              - to:
+                  id: write-position
+                  uri: file:{{salesforce.position-dir}}
+                  parameters:
+                    fileName: replay.properties
+                    fileExist: Override
+                    tempFileName: replay.properties.part
+            doCatch:
+              - id: catch-position-not-written
+                exception:
+                  - java.lang.Exception
+                steps:
+                  - log:
+                      id: log-position-not-written
+                      loggingLevel: WARN
+                      message: '{"event":"position.not_written","replayId":"${exchangeProperty.replayId}","reason":"${exception.message}"}'

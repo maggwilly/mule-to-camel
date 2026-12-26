@@ -1,0 +1,74 @@
+{
+  "mappings": [
+    {
+      "priority": 1,
+      "request": { "method": "POST", "url": "/crm/v1/contacts/search", "bodyPatterns": [ { "matchesJsonPath": "$[?(@.email == 'known@firefly.example')]" } ] },
+      "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": "{\"results\":[{\"id\":\"CRM-C-1001\",\"email\":\"known@firefly.example\"}]}" }
+    },
+    {
+      "priority": 5,
+      "request": { "method": "POST", "url": "/crm/v1/contacts/search" },
+      "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": "{\"results\":[]}" }
+    },
+    {
+      "scenarioName": "lead-rate-limit", "requiredScenarioState": "Started", "newScenarioState": "limited-once",
+      "priority": 1,
+      "request": { "method": "POST", "url": "/crm/v1/leads", "bodyPatterns": [ { "matchesJsonPath": "$[?(@.email == 'busy@acme.example')]" } ] },
+      "response": { "status": 429, "headers": { "Retry-After": "1" }, "body": "{\"error\":\"rate_limited\"}" }
+    },
+    {
+      "priority": 1,
+      "request": { "method": "POST", "url": "/crm/v1/leads", "bodyPatterns": [ { "matchesJsonPath": "$[?(@.email == 'down@acme.example')]" } ] },
+      "response": { "status": 503, "body": "maintenance" }
+    },
+    {
+      "priority": 5,
+      "request": { "method": "POST", "url": "/crm/v1/leads" },
+      "response": { "status": 201, "headers": { "Content-Type": "application/json" }, "body": "{\"id\":\"CRM-L-{{randomValue length=6 type='NUMERIC'}}\"}" }
+    },
+    {
+      "scenarioName": "contact-rate-limit", "requiredScenarioState": "Started", "newScenarioState": "limited-once",
+      "priority": 1,
+      "request": { "method": "PUT", "url": "/crm/v1/contacts/external/C-429" },
+      "response": { "status": 429, "headers": { "Retry-After": "1" } }
+    },
+    {
+      "priority": 1,
+      "request": { "method": "PUT", "url": "/crm/v1/contacts/external/C-BAD" },
+      "response": { "status": 422, "headers": { "Content-Type": "application/json" }, "body": "{\"error\":\"email is not valid\"}" }
+    },
+    {
+      "priority": 5,
+      "request": { "method": "PUT", "urlPathPattern": "/crm/v1/contacts/external/[A-Za-z0-9-]+" },
+      "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": "{\"id\":\"CRM-C-{{request.pathSegments.[4]}}\",\"externalId\":\"{{request.pathSegments.[4]}}\"}" }
+    },
+    {
+      "priority": 1,
+      "request": { "method": "PATCH", "url": "/crm/v1/deals/D-CRM-DOWN" },
+      "response": { "status": 503 }
+    },
+    {
+      "priority": 5,
+      "request": { "method": "PATCH", "urlPathPattern": "/crm/v1/deals/[A-Za-z0-9-]+" },
+      "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": "{\"id\":\"{{request.pathSegments.[3]}}\",\"updated\":true}" }
+    },
+    {
+      "request": { "method": "GET", "urlPath": "/crm/v1/contacts", "queryParameters": { "page": { "equalTo": "0" } } },
+      "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": "{\"results\":[{\"id\":\"CRM-C-1\",\"email\":\"a@firefly.example\",\"name\":\"Ada\"},{\"id\":\"CRM-C-2\",\"email\":\"b@acme.example\",\"name\":\"Bob\"}],\"hasMore\":true}" }
+    },
+    {
+      "scenarioName": "export-page-1", "requiredScenarioState": "Started", "newScenarioState": "failed-once",
+      "request": { "method": "GET", "urlPath": "/crm/v1/contacts", "queryParameters": { "page": { "equalTo": "1" } } },
+      "response": { "status": 503 }
+    },
+    {
+      "scenarioName": "export-page-1", "requiredScenarioState": "failed-once",
+      "request": { "method": "GET", "urlPath": "/crm/v1/contacts", "queryParameters": { "page": { "equalTo": "1" } } },
+      "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": "{\"results\":[{\"id\":\"CRM-C-3\",\"email\":\"c@umbrella.example\",\"name\":\"Cy\"}],\"hasMore\":true}" }
+    },
+    {
+      "request": { "method": "GET", "urlPath": "/crm/v1/contacts", "queryParameters": { "page": { "equalTo": "2" } } },
+      "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": "{\"results\":[],\"hasMore\":false}" }
+    }
+  ]
+}

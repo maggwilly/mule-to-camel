@@ -1,0 +1,66 @@
+- route:
+    id: publish-crm-event
+    description: Publishes the event to the topic of its family, keyed by the CRM record it is about, so that the events of one record stay in order.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-publish-crm-event
+      uri: direct:publish-crm-event
+      steps:
+        - choice:
+            id: which-family
+            when:
+              - id: when-contact
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.type} starts with 'contact.'
+                steps:
+                  - setProperty:
+                      id: topic-contacts
+                      name: topic
+                      expression:
+                        simple:
+                          expression: "{{kafka.topic.contacts}}"
+              - id: when-deal
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.type} starts with 'deal.'
+                steps:
+                  - setProperty:
+                      id: topic-deals
+                      name: topic
+                      expression:
+                        simple:
+                          expression: "{{kafka.topic.deals}}"
+            otherwise:
+              id: otherwise-other
+              steps:
+                - setProperty:
+                    id: topic-other
+                    name: topic
+                    expression:
+                      simple:
+                        expression: "{{kafka.topic.other}}"
+        - setHeader:
+            id: record-key
+            name: CamelKafkaKey
+            expression:
+              simple:
+                expression: ${exchangeProperty.recordId}
+        - setHeader:
+            id: event-type-header
+            name: x-event-type
+            expression:
+              simple:
+                expression: ${exchangeProperty.type}
+        - toD:
+            id: publish
+            uri: kafka:${exchangeProperty.topic}
+            parameters:
+              brokers: "{{kafka.brokers}}"
+              maxBlockMs: "{{kafka.max-block-ms}}"
+              requestTimeoutMs: "{{kafka.request-timeout-ms}}"
+              deliveryTimeoutMs: "{{kafka.delivery-timeout-ms}}"
+        - log:
+            id: log-published
+            loggingLevel: INFO
+            message: '{"event":"crm_event.published","eventId":"${exchangeProperty.eventId}","type":"${exchangeProperty.type}","topic":"${exchangeProperty.topic}"}'

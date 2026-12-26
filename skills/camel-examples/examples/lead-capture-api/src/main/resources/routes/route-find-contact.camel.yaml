@@ -1,0 +1,22 @@
+- route:
+    id: find-contact
+    description: Asks the CRM whether a contact already has this e-mail address. The search is sent as JSON, so that the address needs no URL encoding.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-find-contact
+      uri: direct:find-contact
+      steps:
+        - setProperty:
+            id: path-search
+            name: crmPath
+            expression:
+              constant:
+                expression: /contacts/search
+        - setBody:
+            id: search-request
+            expression:
+              simple:
+                expression: '{"email":"${exchangeProperty.email}"}'
+        - to:
+            id: search-in-crm
+            uri: direct:crm-call

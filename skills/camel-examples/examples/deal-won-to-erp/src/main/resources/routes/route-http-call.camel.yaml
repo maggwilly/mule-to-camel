@@ -1,0 +1,103 @@
+- route:
+    id: http-call
+    description: One call to the ERP or the CRM. A rate limit or a failure becomes an IllegalStateException, retried; another refusal becomes an IllegalArgumentException, parked at once.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-http-call
+      uri: direct:http-call
+      steps:
+        - removeHeaders:
+            id: drop-headers
+            pattern: "*"
+        - setHeader:
+            id: call-method
+            name: CamelHttpMethod
+            expression:
+              simple:
+                expression: ${exchangeProperty.httpMethod}
+        - setHeader:
+            id: call-content-type
+            name: Content-Type
+            expression:
+              constant:
+                expression: application/json
+        - setHeader:
+            id: call-authorization
+            name: Authorization
+            expression:
+              simple:
+                expression: Bearer ${exchangeProperty.httpToken}
+        - setHeader:
+            id: call-accept-encoding
+            description: Asked for explicitly, or the HTTP client offers Brotli, which needs a native decoder the runtime may not have.
+            name: Accept-Encoding
+            expression:
+              constant:
+                expression: gzip
+        - filter:
+            id: when-idempotency-key
+            expression:
+              simple:
+                expression: ${exchangeProperty.idempotencyKey} != null && ${exchangeProperty.idempotencyKey} != ''
+            steps:
+              - setHeader:
+                  id: call-idempotency-key
+                  name: Idempotency-Key
+                  expression:
+                    simple:
+                      expression: ${exchangeProperty.idempotencyKey}
+        - filter:
+            id: when-query
+            description: The query string travels in its own header; written into the URL, it would be mixed with the endpoint's options.
+            expression:
+              simple:
+                expression: ${exchangeProperty.httpQuery} != null && ${exchangeProperty.httpQuery} != ''
+            steps:
+              - setHeader:
+                  id: call-query
+                  name: CamelHttpQuery
+                  expression:
+                    simple:
+                      expression: ${exchangeProperty.httpQuery}
+        - toD:
+            id: call
+            uri: ${exchangeProperty.httpUrl}
+            parameters:
+              throwExceptionOnFailure: false
+        - convertBodyTo:
+            id: read-answer
+            type: java.lang.String
+        - setProperty:
+            id: forget-query
+            description: What a call was given is not carried to the next one.
+            name: httpQuery
+            expression:
+              constant:
+                expression: ""
+        - setProperty:
+            id: forget-idempotency-key
+            name: idempotencyKey
+            expression:
+              constant:
+                expression: ""
+        - choice:
+            id: answer-status
+            when:
+              - id: when-busy
+                expression:
+                  simple:
+                    expression: ${header.CamelHttpResponseCode} == 429 || ${header.CamelHttpResponseCode} >= 500
+                steps:
+                  - throwException:
+                      id: call-failed
+                      exceptionType: java.lang.IllegalStateException
+                      message: ${exchangeProperty.httpMethod} ${exchangeProperty.httpUrl} answered HTTP ${header.CamelHttpResponseCode}
+              - id: when-refused
+                expression:
+                  simple:
+                    expression: ${header.CamelHttpResponseCode} >= 400
+                steps:
+                  - throwException:
+                      id: call-refused
+                      exceptionType: java.lang.IllegalArgumentException
+                      message: ${exchangeProperty.httpMethod} ${exchangeProperty.httpUrl} refused with HTTP ${header.CamelHttpResponseCode} ${body}

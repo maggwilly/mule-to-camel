@@ -1,0 +1,91 @@
+- route:
+    id: collect-payments
+    description: Takes the approved payments, checks each one, IBAN check digits included, and gathers the valid ones into one batch per execution date; an invalid payment goes to the rejected topic with its reason.
+    from:
+      id: from-approved-payments
+      uri: kafka:{{kafka.topic.approved}}
+      parameters:
+        brokers: "{{kafka.brokers}}"
+        groupId: "{{kafka.group-id}}"
+        autoOffsetReset: earliest
+      steps:
+        - setProperty:
+            id: keep-payment-as-received
+            name: received
+            expression:
+              simple:
+                expression: ${bodyAs(String)}
+        - doTry:
+            id: try-payment
+            steps:
+              - to:
+                  id: check-payment
+                  uri: jsonata:mapping/payment.jsonata
+                  parameters:
+                    inputType: JsonString
+                    outputType: JsonString
+              - setProperty:
+                  id: valid
+                  name: valid
+                  expression:
+                    constant:
+                      expression: "true"
+            doCatch:
+              - id: catch-invalid-payment
+                exception:
+                  - java.lang.Exception
+                steps:
+                  - setProperty:
+                      id: keep-reason
+                      name: reason
+                      expression:
+                        simple:
+                          expression: ${exception.message}
+                  - setProperty:
+                      id: invalid
+                      name: valid
+                      expression:
+                        constant:
+                          expression: "false"
+        - choice:
+            id: valid-or-rejected
+            when:
+              - id: when-valid
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.valid} == 'true'
+                steps:
+                  - unmarshal:
+                      id: payment-as-map
+                      json:
+                        library: Jackson
+                        unmarshalType: java.util.LinkedHashMap
+                  - to:
+                      id: to-batch
+                      uri: direct:batch-payments
+            otherwise:
+              id: otherwise-rejected
+              steps:
+                - log:
+                    id: log-rejected
+                    loggingLevel: WARN
+                    message: '{"event":"payment.rejected","reason":"${exchangeProperty.reason}"}'
+                - removeHeaders:
+                    id: no-headers-rejected
+                    pattern: "*"
+                - setHeader:
+                    id: reason-header
+                    name: x-rejection-reason
+                    expression:
+                      simple:
+                        expression: ${exchangeProperty.reason}
+                - setBody:
+                    id: rejected-as-received
+                    expression:
+                      simple:
+                        expression: ${exchangeProperty.received}
+                - to:
+                    id: to-rejected-topic
+                    uri: kafka:{{kafka.topic.rejected}}
+                    parameters:
+                      brokers: "{{kafka.brokers}}"

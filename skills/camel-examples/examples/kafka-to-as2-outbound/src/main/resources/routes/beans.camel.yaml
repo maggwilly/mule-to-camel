@@ -1,0 +1,20 @@
+- beans:
+    - name: as2PrivateKey
+      type: java.security.PrivateKey
+      scriptLanguage: groovy
+      script: |
+        def password = '{{as2.keystore-password}}'.toCharArray()
+        def store = java.security.KeyStore.getInstance(new File('{{as2.keystore}}'), password)
+        store.getKey('{{as2.key-alias}}', password)
+    - name: as2CertificateChain
+      type: java.lang.Object
+      scriptLanguage: groovy
+      script: |
+        def store = java.security.KeyStore.getInstance(new File('{{as2.keystore}}'), '{{as2.keystore-password}}'.toCharArray())
+        store.getCertificateChain('{{as2.key-alias}}')
+    - name: partnerCertificateChain
+      type: java.lang.Object
+      scriptLanguage: groovy
+      script: |
+        def store = java.security.KeyStore.getInstance(new File('{{as2.keystore}}'), '{{as2.keystore-password}}'.toCharArray())
+        [store.getCertificate('{{as2.partner-alias}}')] as java.security.cert.Certificate[]

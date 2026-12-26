@@ -1,0 +1,163 @@
+- route:
+    id: bulk-upsert
+    description: Runs one Bulk API 2.0 ingest job, upsert by external id, from creation to completion, and records the rows Salesforce refused.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-bulk-upsert
+      uri: direct:bulk-upsert
+      steps:
+        - setProperty:
+            id: keep-csv
+            name: csv
+            expression:
+              simple:
+                expression: ${bodyAs(String)}
+        - setProperty:
+            id: keep-object
+            name: object
+            expression:
+              constant:
+                expression: "{{salesforce.object}}"
+        - setProperty:
+            id: keep-external-id-field
+            name: externalIdField
+            expression:
+              constant:
+                expression: "{{salesforce.external-id-field}}"
+        - setBody:
+            id: job-definition
+            expression:
+              simple:
+                expression: '{"object":"${exchangeProperty.object}","externalIdFieldName":"${exchangeProperty.externalIdField}","contentType":"CSV","operation":"upsert","lineEnding":"LF","columnDelimiter":"COMMA"}'
+        - unmarshal:
+            id: job-as-dto
+            json:
+              library: Jackson
+              unmarshalType: org.apache.camel.component.salesforce.api.dto.bulkv2.Job
+        - to:
+            id: create-job
+            uri: salesforce:bulk2CreateJob
+        - marshal:
+            id: created-job-as-json
+            json:
+              library: Jackson
+              moduleClassNames: com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
+        - setProperty:
+            id: keep-job-id
+            name: jobId
+            expression:
+              jsonpath:
+                expression: $.id
+        - setHeader:
+            id: job-id-header
+            name: CamelSalesforceJobId
+            expression:
+              simple:
+                expression: ${exchangeProperty.jobId}
+        - setBody:
+            id: csv-body
+            expression:
+              simple:
+                expression: ${exchangeProperty.csv}
+        - to:
+            id: upload-rows
+            uri: salesforce:bulk2CreateBatch
+        - setBody:
+            id: no-body-close
+            expression:
+              simple:
+                expression: ${null}
+        - to:
+            id: close-job
+            description: UploadComplete hands the job to Salesforce for processing.
+            uri: salesforce:bulk2CloseJob
+        - setProperty:
+            id: initial-state
+            name: jobState
+            expression:
+              constant:
+                expression: UploadComplete
+        - loop:
+            id: until-job-ends
+            doWhile: true
+            expression:
+              simple:
+                expression: ${exchangeProperty.jobState} not in 'JobComplete,Failed,Aborted'
+            steps:
+              - choice:
+                  id: too-long
+                  when:
+                    - id: when-too-many-polls
+                      expression:
+                        simple:
+                          expression: ${exchangeProperty.CamelLoopIndex} >= {{sync.max-polls}}
+                      steps:
+                        - throwException:
+                            id: job-too-long
+                            exceptionType: java.lang.IllegalStateException
+                            message: Bulk job ${exchangeProperty.jobId} still ${exchangeProperty.jobState} after ${exchangeProperty.CamelLoopIndex} checks
+              - delay:
+                  id: wait-before-check
+                  expression:
+                    constant:
+                      expression: "{{sync.poll-delay}}"
+              - setBody:
+                  id: no-body-get
+                  expression:
+                    simple:
+                      expression: ${null}
+              - to:
+                  id: get-job
+                  uri: salesforce:bulk2GetJob
+              - marshal:
+                  id: job-state-as-json
+                  json:
+                    library: Jackson
+                    moduleClassNames: com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
+              - setProperty:
+                  id: keep-job-state
+                  name: jobState
+                  expression:
+                    jsonpath:
+                      expression: $.state
+              - setProperty:
+                  id: keep-processed
+                  name: processed
+                  expression:
+                    jsonpath:
+                      expression: $.numberRecordsProcessed
+                      suppressExceptions: true
+              - setProperty:
+                  id: keep-failed
+                  name: failed
+                  expression:
+                    jsonpath:
+                      expression: $.numberRecordsFailed
+                      suppressExceptions: true
+              - setProperty:
+                  id: keep-error-message
+                  name: jobError
+                  expression:
+                    jsonpath:
+                      expression: $.errorMessage
+                      suppressExceptions: true
+        - choice:
+            id: job-outcome
+            when:
+              - id: when-job-failed
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.jobState} != 'JobComplete'
+                steps:
+                  - throwException:
+                      id: job-failed
+                      exceptionType: java.lang.IllegalStateException
+                      message: Bulk job ${exchangeProperty.jobId} ended ${exchangeProperty.jobState}, ${exchangeProperty.jobError}
+              - id: when-rows-refused
+                expression:
+                  simple:
+                    expression: ${exchangeProperty.failed} > 0
+                steps:
+                  - to:
+                      id: to-record-refused-rows
+                      uri: direct:record-refused-rows

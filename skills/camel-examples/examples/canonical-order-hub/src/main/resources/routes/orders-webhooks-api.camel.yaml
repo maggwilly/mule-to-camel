@@ -1,0 +1,10 @@
+- rest:
+    id: orders-webhooks-api
+    description: Receives the order webhooks of the shops, one path per source.
+    post:
+      - id: receive-order-webhook
+        path: /webhooks/orders/{source}
+        consumes: application/json
+        produces: application/json
+        to:
+          uri: direct:receive-order

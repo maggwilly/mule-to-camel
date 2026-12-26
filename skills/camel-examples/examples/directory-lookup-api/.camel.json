@@ -1,0 +1,25 @@
+{
+  "name": "directory-lookup-api",
+  "title": "LDAP Directory Lookup API",
+  "category": "Identity and directory",
+  "type": "Route",
+  "generatePom": true,
+  "dependencies": [
+    "camel:opentelemetry2",
+    "camel:micrometer",
+    "mvn:io.quarkus:quarkus-micrometer-opentelemetry",
+    "mvn:io.quarkus:quarkus-logging-json",
+    "camel:observability-services",
+    "mvn:io.quarkus:quarkus-container-image-jib",
+    "camel:rest",
+    "camel:platform-http",
+    "camel:ldap",
+    "camel:jackson",
+    "camel:jsonata",
+    "camel:jsonpath",
+    "camel:groovy"
+  ],
+  "defaultProperties": {
+    "quarkus.otel.metrics.enabled": "true"
+  }
+}

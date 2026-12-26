@@ -1,0 +1,23 @@
+{
+  "name": "kafka-to-as2-outbound",
+  "title": "Documents to Partners over AS2",
+  "category": "B2B and EDI",
+  "type": "Route",
+  "generatePom": true,
+  "dependencies": [
+    "camel:opentelemetry2",
+    "camel:micrometer",
+    "mvn:io.quarkus:quarkus-micrometer-opentelemetry",
+    "mvn:io.quarkus:quarkus-logging-json",
+    "camel:observability-services",
+    "mvn:io.quarkus:quarkus-container-image-jib",
+    "camel:as2",
+    "camel:kafka",
+    "camel:bean",
+    "camel:groovy",
+    "camel:jsonata"
+  ],
+  "defaultProperties": {
+    "quarkus.otel.metrics.enabled": "true"
+  }
+}

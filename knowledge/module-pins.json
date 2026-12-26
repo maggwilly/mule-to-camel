@@ -1,0 +1,5 @@
+{
+  "4.9.0": {
+    "org.mule.connectors:mule-http-connector:1.12.2": "1.11.3"
+  }
+}

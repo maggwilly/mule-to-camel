@@ -1,0 +1,1 @@
+$join($map(results, function($contact) { $string($contact) }), "\n")

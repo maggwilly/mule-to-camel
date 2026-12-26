@@ -1,0 +1,46 @@
+- route:
+    id: apply-ldif
+    description: Applies the LDIF changes with a connection opened and authenticated again when the directory dropped it; the ldif component answers one result per change instead of failing, so each result is checked.
+    routeConfigurationId: failures-go-to-the-caller
+    from:
+      id: from-apply-ldif
+      uri: direct:apply-ldif
+      steps:
+        - setProperty:
+            id: ensure-connection
+            description: The ldif component neither connects nor binds; a connection the directory closed is opened again here.
+            name: connectionReady
+            expression:
+              groovy:
+                expression: |
+                  def connection = exchange.context.registry.lookupByName('ldapConnection')
+                  if (!connection.connected) connection.connect()
+                  if (!connection.authenticated) connection.bind()
+                  true
+        - to:
+            id: apply-changes
+            uri: ldif:ldapConnection
+        - setProperty:
+            id: keep-results
+            name: results
+            expression:
+              groovy:
+                expression: "body.collect { it ? it.toString() : 'refused without a message from the directory' }"
+        - setProperty:
+            id: keep-change-count
+            name: changes
+            expression:
+              groovy:
+                expression: body.size()
+        - choice:
+            id: every-change-applied
+            when:
+              - id: when-change-refused
+                expression:
+                  groovy:
+                    expression: "body.any { it?.toString() != 'success' }"
+                steps:
+                  - throwException:
+                      id: change-refused
+                      exceptionType: java.lang.IllegalArgumentException
+                      message: 'directory refused a change: ${exchangeProperty.results}'

@@ -1,0 +1,22 @@
+- route:
+    id: park-deal
+    description: Puts a deal that could not be invoiced on the parked topic, as it was received, with the reason, for someone to look at and replay.
+    from:
+      id: from-park-deal
+      uri: direct:park-deal
+      steps:
+        - log:
+            id: log-parked
+            loggingLevel: ERROR
+            message: '{"event":"deal.parked","dealId":"${exchangeProperty.dealId}","reason":"${exception.message}"}'
+        - setHeader:
+            id: parking-reason
+            name: x-parking-reason
+            expression:
+              simple:
+                expression: ${exception.message}
+        - to:
+            id: publish-parked
+            uri: kafka:{{kafka.topic.parked}}
+            parameters:
+              brokers: "{{kafka.brokers}}"

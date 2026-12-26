@@ -1,0 +1,239 @@
+# DataWeave 2.9 to JSONata. Each line with dw and js is executed on both sides
+# by scripts/verify_functions.py: Mule CE on one side, Camel's JSONata library on the other.
+#   fn   : module.function (Core if absent) or language construct
+#   dw   : DataWeave expression on payload        js : equivalent JSONata expression
+#   via  : jsonata (default), java ($dw… function of M2cFunctions), route (Camel step), none (to be designed)
+#   note : trap to know about
+input:
+  s: "  Hello  World "
+  t: "abc"
+  n: null
+  x: 12.5
+  neg: -2.5
+  p: 1.255
+  big: 1234567.891
+  nums: [3, 1, 2]
+  one: [7]
+  empty: []
+  items: [{k: a, v: 2}, {k: b, v: 1}, {k: a, v: 3}]
+  o: {a: 1, b: 2}
+  d: "2026-03-29T10:15:30Z"
+  day: "2026-03-29"
+  csv: "a,b,c"
+  num: "42"
+  nested: {list: [[1, 2], [3]], k: deep}
+rules:
+# --- language ---
+- {fn: selector .key, dw: 'payload.o.a', js: 'o.a'}
+- {fn: absent selector, dw: '{v: payload.zz}', js: '{"v": $exists(zz) ? zz : null}', note: 'DataWeave writes null; JSONata omits the key if you write only zz'}
+- {fn: selector on an array, dw: 'payload.items.k', js: '[items.k]', note: 'without [ ], a single element comes out without an array'}
+- {fn: selector .*key, dw: 'payload.items.*v', js: '[items.v]'}
+- {fn: selector ..key, dw: 'payload.nested..k', js: '[nested.**.k]'}
+- {fn: 'index [n]', dw: 'payload.nums[0]', js: 'nums[0]'}
+- {fn: 'index [-1]', dw: 'payload.nums[-1]', js: 'nums[-1]'}
+- {fn: 'index out of bounds', dw: '{v: payload.nums[9]}', js: '{"v": $exists(nums[9]) ? nums[9] : null}'}
+- {fn: 'array range', dw: 'payload.nums[0 to 1]', js: '[nums[[0..1]]]'}
+- {fn: 'text range', dw: 'payload.t[0 to 1]', js: '$substring(t, 0, 2)', note: 'the third argument is a length'}
+- {fn: 'filter [?( )]', dw: 'payload.items[?($.v > 1)]', js: '[items[v > 1]]', note: 'DataWeave returns null when nothing matches, JSONata returns []'}
+- {fn: 'presence ?', dw: 'payload.o.a?', js: '$exists(o.a)'}
+- {fn: default, dw: 'payload.n default "z"', js: '$exists(n) and n != null ? n : "z"', note: 'do not write n ? n : z, which also replaces 0, false and the empty text'}
+- {fn: default on 0, dw: '(payload.o.a - 1) default 5', js: '($v := o.a - 1; $exists($v) and $v != null ? $v : 5)'}
+- {fn: if else, dw: 'if (payload.x > 10) "high" else "low"', js: 'x > 10 ? "high" : "low"'}
+- {fn: 'do and var', dw: 'do { var a = payload.x * 2 --- a + 1 }', js: '($a := x * 2; $a + 1)'}
+- {fn: 'local fun', dw: 'do { fun f(a) = a + 1 --- f(payload.x) }', js: '($f := function($a){ $a + 1 }; $f(x))'}
+- {fn: conditional key, dw: '{(a: 1) if (payload.x > 10), (b: 2) if (payload.x > 99), c: 3}', js: '$merge([x > 10 ? {"a": 1}, x > 99 ? {"b": 2}, {"c": 3}])'}
+- {fn: dynamic key, dw: '{(payload.t): 1}', js: '{t: 1}'}
+- {fn: 'spread ( )', dw: '{(payload.o), c: 3}', js: '$merge([o, {"c": 3}])'}
+- {fn: conditional element, dw: '[(1) if (payload.x > 10), (2) if (payload.x > 99)]', js: '[x > 10 ? 1, x > 99 ? 2]'}
+- {fn: literal match, dw: 'payload.t match { case "abc" -> 1 case "x" -> 2 else -> 0 }', js: 't = "abc" ? 1 : t = "x" ? 2 : 0'}
+- {fn: type match, dw: 'payload.x match { case is String -> "s" case is Number -> "n" else -> "?" }', js: '($t := $type(x); $t = "string" ? "s" : $t = "number" ? "n" : "?")'}
+- {fn: regex match, dw: 'payload.day match { case m matches /(\d+)-(\d+)-(\d+)/ -> m[1] else -> null }', js: '$match(day, /^(\d+)-(\d+)-(\d+)$/).groups[0]', note: 'matches applies to the whole text: add ^ and $'}
+- {fn: conditional match, dw: 'payload.x match { case v if (v > 10) -> "high" else -> "low" }', js: 'x > 10 ? "high" : "low"'}
+- {fn: update, dw: 'payload.o update { case .a -> 9 }', js: 'o ~> |$|{"a": 9}|'}
+- {fn: interpolation, dw: '"v=$(payload.t)!"', js: '"v=" & t & "!"'}
+- {fn: 'not and or', dw: 'not (payload.x > 1 and payload.x > 99)', js: '$not(x > 1 and x > 99)'}
+- {fn: 'equality ==', dw: 'payload.t == "abc"', js: 't = "abc"'}
+- {fn: 'equality ~=', dw: 'payload.num ~= 42', js: '$string(num) = $string(42)'}
+- {fn: mod, dw: '7 mod 3', js: '7 % 3'}
+- {fn: skipNullOn, dw: '{a: payload.n, b: 1} filterObject ($ != null)', js: '$sift({"a": n, "b": 1}, function($v){ $v != null })', note: 'skipNullOn=everywhere: apply the function recursively'}
+- {fn: 'as String', dw: 'payload.x as String', js: '$string(x)'}
+- {fn: 'as String number format', dw: 'payload.big as String {format: "#,##0.00", locale: "en"}', js: '$formatNumber(big, "#,##0.00")', note: 'without locale, DataWeave uses the server language: the same script gives "1 234 567,89" on a French machine'}
+- {fn: 'as String format and locale', dw: 'payload.big as String {format: "#,##0.00", locale: "de"}', js: '$dwFormat(big, "#,##0.00", "de")', via: java}
+- {fn: 'as Number', dw: 'payload.num as Number', js: '$number(num)'}
+- {fn: 'as Boolean', dw: '"true" as Boolean', js: '"true" = "true"', note: '$boolean("false") is true: compare with the text'}
+- {fn: 'as DateTime then format', dw: '(payload.d as DateTime) as String {format: "yyyyMMdd"}', js: '$fromMillis($toMillis(d), "[Y0001][M01][D01]")'}
+- {fn: 'as Date then format', dw: '(payload.day as Date) as String {format: "dd/MM/yyyy"}', js: '$fromMillis($toMillis(day & "T00:00:00Z"), "[D01]/[M01]/[Y0001]")'}
+- {fn: 'date parsing with format', dw: '("29/03/2026" as Date {format: "dd/MM/yyyy"}) as String {format: "yyyy-MM-dd"}', js: '$dwDate("29/03/2026", "dd/MM/yyyy", "yyyy-MM-dd")', via: java}
+- {fn: 'time zone >>', dw: '((payload.d as DateTime) >> "Europe/Paris") as String {format: "yyyy-MM-dd HH:mm"}', js: '$dwZone(d, "Europe/Paris", "yyyy-MM-dd HH:mm")', via: java, note: 'JSONata accepts an offset, not a time zone name'}
+- {fn: 'date + period', dw: '((payload.d as DateTime) + |P1M|) as String {format: "yyyy-MM-dd"}', js: '$dwPlus(d, "P1M", "yyyy-MM-dd")', via: java}
+- {fn: 'payload.@attribute', via: route, note: 'XML: extract attributes with XSLT or XPath before JSONata'}
+- {fn: 'output multipart, java, binary', via: route, note: 'output format produced by the route, not by JSONata'}
+# --- Core ---
+- {fn: '++ text', dw: 'payload.t ++ "d"', js: 't & "d"'}
+- {fn: '++ array', dw: 'payload.nums ++ [9]', js: '$append(nums, [9])'}
+- {fn: '++ object', dw: 'payload.o ++ {c: 3}', js: '$merge([o, {"c": 3}])', note: 'duplicate key: DataWeave keeps both, $merge keeps the last'}
+- {fn: '--', dw: 'payload.nums -- [1, 3]', js: '[nums[$not($ in [1, 3])]]'}
+- {fn: '-- object', dw: 'payload.o -- ["a"]', js: '$sift(o, function($v, $k){ $not($k in ["a"]) })'}
+- {fn: map, dw: 'payload.items map ((i, n) -> {k: i.k, n: n})', js: '[$map(items, function($i, $n){ {"k": $i.k, "n": $n} })]'}
+- {fn: map single element, dw: 'payload.one map ($ * 2)', js: '[$map(one, function($i){ $i * 2 })]'}
+- {fn: map empty, dw: 'payload.empty map ($ * 2)', js: '[$map(empty, function($i){ $i * 2 })]'}
+- {fn: filter, dw: 'payload.items filter ($.v > 1)', js: '[items[v > 1]]'}
+- {fn: reduce, dw: 'payload.nums reduce ((i, acc = 0) -> acc + i)', js: '$reduce(nums, function($acc, $i){ $acc + $i }, 0)', note: 'parameter order is reversed'}
+- {fn: mapObject, dw: 'payload.o mapObject ((v, k) -> {(k): v * 2})', js: '$merge($each(o, function($v, $k){ {$k: $v * 2} }))'}
+- {fn: filterObject, dw: 'payload.o filterObject ((v, k) -> v > 1)', js: '$sift(o, function($v){ $v > 1 })'}
+- {fn: pluck, dw: 'payload.o pluck ((v, k) -> k as String)', js: '[$each(o, function($v, $k){ $k })]'}
+- {fn: groupBy, dw: 'payload.items groupBy $.k', js: 'items{k: [$]}', note: 'always [$], otherwise a group of one loses its array'}
+- {fn: orderBy, dw: 'payload.items orderBy $.v', js: '[items^(v)]'}
+- {fn: orderBy descending, dw: 'payload.items orderBy -$.v', js: '[items^(>v)]'}
+- {fn: distinctBy, dw: 'payload.items distinctBy $.k', js: '$reduce(items, function($a, $i){ $i.k in $a.k ? $a : $append($a, [$i]) }, [])'}
+- {fn: flatten, dw: 'flatten(payload.nested.list)', js: '$reduce(nested.list, function($a, $i){ $append($a, $i) }, [])'}
+- {fn: flatMap, dw: 'payload.nested.list flatMap $', js: '$reduce(nested.list, function($a, $i){ $append($a, $i) }, [])'}
+- {fn: zip, dw: '[1, 2] zip ["a", "b"]', js: '$zip([1, 2], ["a", "b"])'}
+- {fn: unzip, dw: 'unzip([[1, "a"], [2, "b"]])', js: '($l := [[1, "a"], [2, "b"]]; $map([0..1], function($i){ [$map($l, function($r){ $r[$i] })] }))'}
+- {fn: sizeOf array, dw: 'sizeOf(payload.nums)', js: '$count(nums)'}
+- {fn: sizeOf text, dw: 'sizeOf(payload.t)', js: '$length(t)'}
+- {fn: sizeOf object, dw: 'sizeOf(payload.o)', js: '$count($keys(o))'}
+- {fn: contains array, dw: 'payload.nums contains 2', js: '2 in nums'}
+- {fn: contains text, dw: 'payload.t contains "b"', js: '$contains(t, "b")'}
+- {fn: find, dw: 'payload.nums find 1', js: '[$map(nums, function($v, $i){ $v = 1 ? $i })]'}
+- {fn: indexOf, dw: 'indexOf(payload.t, "b")', js: '$contains(t, "b") ? $length($substringBefore(t, "b")) : -1'}
+- {fn: lastIndexOf, dw: 'lastIndexOf("abcb", "b")', js: '($p := $split("abcb", "b"); $count($p) = 1 ? -1 : $length("abcb") - $length($p[-1]) - 1)'}
+- {fn: startsWith, dw: 'payload.t startsWith "ab"', js: '$substring(t, 0, $length("ab")) = "ab"'}
+- {fn: endsWith, dw: 'payload.t endsWith "bc"', js: '$substring(t, -$length("bc")) = "bc"'}
+- {fn: upper, dw: 'upper(payload.t)', js: '$uppercase(t)'}
+- {fn: lower, dw: 'lower("ABC")', js: '$lowercase("ABC")'}
+- {fn: trim, dw: 'trim(payload.s)', js: '$replace(s, /^\s+|\s+$/, "")', note: '$trim also collapses inner spaces'}
+- {fn: splitBy, dw: 'payload.csv splitBy ","', js: '$split(csv, ",")'}
+- {fn: joinBy, dw: 'payload.nums joinBy "-"', js: '$join($map(nums, $string), "-")', note: '$join refuses numbers'}
+- {fn: replace with, dw: 'payload.t replace /b/ with "X"', js: '$replace(t, /b/, "X")'}
+- {fn: replace group, dw: 'payload.t replace /(b)/ with ("<" ++ $[1] ++ ">")', js: '$replace(t, /(b)/, "<$1>")'}
+- {fn: matches, dw: 'payload.t matches /b/', js: '$contains(t, /^(b)$/)', note: 'matches applies to the whole text'}
+- {fn: match, dw: 'payload.t match /(a)(b)c/', js: '($m := $match(t, /^(a)(b)c$/); $append([$m.match], $m.groups))'}
+- {fn: scan, dw: 'payload.t scan /[ab]/', js: '$dwScan(t, "[ab]")', via: java}
+- {fn: max, dw: 'max(payload.nums)', js: '$max(nums)'}
+- {fn: min, dw: 'min(payload.nums)', js: '$min(nums)'}
+- {fn: sum, dw: 'sum(payload.nums)', js: '$sum(nums)', note: 'decimal amounts: $dwSum'}
+- {fn: decimal sum, dw: 'sum([0.1, 0.2])', js: '$dwSum([0.1, 0.2])', via: java}
+- {fn: avg, dw: 'avg(payload.nums)', js: '$average(nums)'}
+- {fn: maxBy, dw: 'payload.items maxBy $.v', js: '(items^(>v))[0]'}
+- {fn: minBy, dw: 'payload.items minBy $.v', js: '(items^(v))[0]'}
+- {fn: round, dw: 'round(payload.x)', js: '$dwRound(x)', via: java, note: '$round rounds half to even: 12 instead of 13'}
+- {fn: round negative, dw: 'round(payload.neg)', js: '$dwRound(neg)', via: java}
+- {fn: round amount, dw: 'round(payload.p * 100)', js: '$dwRound($dwMul(p, 100))', via: java, note: '1.255 * 100 is 125.49999999999999 in floating point'}
+- {fn: decimal multiplication, dw: 'payload.p * 100', js: '$dwMul(p, 100)', via: java}
+- {fn: abs, dw: 'abs(payload.neg)', js: '$abs(neg)'}
+- {fn: ceil, dw: 'ceil(payload.x)', js: '$ceil(x)'}
+- {fn: floor, dw: 'floor(payload.x)', js: '$floor(x)'}
+- {fn: sqrt, dw: 'sqrt(16)', js: '$sqrt(16)'}
+- {fn: pow, dw: '2 pow 3', js: '$power(2, 3)'}
+- {fn: isEmpty array, dw: 'isEmpty(payload.empty)', js: '$count(empty) = 0'}
+- {fn: isEmpty text, dw: 'isEmpty("")', js: '$length("") = 0'}
+- {fn: isEmpty null, dw: 'isEmpty(payload.n)', js: 'n = null or $not($exists(n))'}
+- {fn: isBlank, dw: 'isBlank("  ")', js: '$not($contains("  ", /\S/))'}
+- {fn: isEven, dw: 'isEven(4)', js: '4 % 2 = 0'}
+- {fn: isOdd, dw: 'isOdd(4)', js: '4 % 2 != 0'}
+- {fn: isInteger, dw: 'isInteger(payload.x)', js: '$floor(x) = x'}
+- {fn: isDecimal, dw: 'isDecimal(payload.x)', js: '$floor(x) != x'}
+- {fn: isLeapYear, dw: 'isLeapYear(payload.day as Date)', js: '($y := $number($substring(day, 0, 4)); ($y % 4 = 0 and $y % 100 != 0) or $y % 400 = 0)'}
+- {fn: typeOf, dw: 'typeOf(payload.t) as String', js: '$type(t) = "string" ? "String" : $type(t)', note: 'different type names'}
+- {fn: daysBetween, dw: 'daysBetween("2026-03-01" as Date, payload.day as Date)', js: '($toMillis(day & "T00:00:00Z") - $toMillis("2026-03-01T00:00:00Z")) / 86400000'}
+- {fn: to, dw: '1 to 3', js: '[1..3]', note: 'JSONata does not count down: [3..1] is empty'}
+- {fn: keysOf, dw: 'keysOf(payload.o) map ($ as String)', js: '[$keys(o)]'}
+- {fn: namesOf, dw: 'namesOf(payload.o)', js: '[$keys(o)]'}
+- {fn: valuesOf, dw: 'valuesOf(payload.o)', js: '[$each(o, function($v){ $v })]'}
+- {fn: entriesOf, dw: 'entriesOf(payload.o) map {k: $.key as String, v: $.value}', js: '[$each(o, function($v, $k){ {"k": $k, "v": $v} })]'}
+- {fn: then, dw: 'payload.x then ($ + 1)', js: '$exists(x) and x != null ? x + 1 : null'}
+- {fn: onNull, dw: 'payload.n onNull "z"', js: '$exists(n) and n != null ? n : "z"'}
+- {fn: evaluateCompatibilityFlag, via: none}
+- {fn: now, via: route, note: 'set the date in the route for stable tests; $now() returns milliseconds and Z'}
+- {fn: uuid, js: '$dwUuid()', via: java}
+- {fn: random, js: '$random()', note: 'not deterministic: check the range, not the value'}
+- {fn: randomInt, js: '$floor($random() * 10)', note: 'not deterministic'}
+- {fn: log, via: route, note: 'becomes a log step'}
+- {fn: read, via: route, note: 'becomes an unmarshal before JSONata'}
+- {fn: readUrl, via: route, note: 'resource loaded by the route and placed in the envelope'}
+- {fn: write, dw: 'write(payload.o, "application/json", {indent: false})', js: '$string(o)', note: 'spacing differs between engines: compare the parsed JSON', compare: json}
+- {fn: native, via: none}
+- {fn: xsiType, via: route}
+# --- dw::core::Strings ---
+- {fn: Strings.capitalize, dw: 'capitalize("customer_first name")', js: '$dwCase("capitalize", "customer_first name")', via: java, imports: dw::core::Strings}
+- {fn: Strings.camelize, dw: 'camelize("customer_first_name")', js: '$dwCase("camelize", "customer_first_name")', via: java, imports: dw::core::Strings}
+- {fn: Strings.underscore, dw: 'underscore("customerFirstName")', js: '$dwCase("underscore", "customerFirstName")', via: java, imports: dw::core::Strings}
+- {fn: Strings.dasherize, dw: 'dasherize("customerFirstName")', js: '$dwCase("dasherize", "customerFirstName")', via: java, imports: dw::core::Strings}
+- {fn: Strings.leftPad, dw: 'leftPad("7", 3, "0")', js: '$pad("7", -3, "0")', imports: dw::core::Strings}
+- {fn: Strings.rightPad, dw: 'rightPad("7", 3, "0")', js: '$pad("7", 3, "0")', imports: dw::core::Strings}
+- {fn: Strings.substringBefore, dw: 'substringBefore(payload.csv, ",")', js: '$contains(csv, ",") ? $substringBefore(csv, ",") : ""', imports: dw::core::Strings, note: 'separator absent: DataWeave returns an empty text, JSONata the whole text'}
+- {fn: Strings.substringBefore missing, dw: 'substringBefore(payload.t, ",")', js: '$contains(t, ",") ? $substringBefore(t, ",") : ""', imports: dw::core::Strings}
+- {fn: Strings.substringAfter, dw: 'substringAfter(payload.csv, ",")', js: '$contains(csv, ",") ? $substringAfter(csv, ",") : ""', imports: dw::core::Strings}
+- {fn: Strings.substringAfterLast, dw: 'substringAfterLast(payload.csv, ",")', js: '$split(csv, ",")[-1]', imports: dw::core::Strings}
+- {fn: Strings.substringBeforeLast, dw: 'substringBeforeLast(payload.csv, ",")', js: '($p := $split(csv, ","); $join($p[[0..$count($p)-2]], ","))', imports: dw::core::Strings}
+- {fn: Strings.repeat, dw: 'repeat("ab", 3)', js: '$join([1..3].("ab"))', imports: dw::core::Strings}
+- {fn: Strings.reverse, dw: 'reverse(payload.t)', js: '$join($reverse($split(t, "")))', imports: dw::core::Strings}
+- {fn: Strings.isNumeric, dw: 'isNumeric(payload.num)', js: '$contains(num, /^\d+$/)', imports: dw::core::Strings}
+- {fn: Strings.isAlpha, dw: 'isAlpha(payload.t)', js: '$contains(t, /^[a-zA-Z]+$/)', imports: dw::core::Strings, note: 'accented letters: widen the character class'}
+- {fn: Strings.isAlphanumeric, dw: 'isAlphanumeric(payload.t)', js: '$contains(t, /^[a-zA-Z0-9]+$/)', imports: dw::core::Strings}
+- {fn: Strings.wrapWith, dw: 'wrapWith(payload.t, "*")', js: '"*" & t & "*"', imports: dw::core::Strings}
+- {fn: Strings.withMaxSize, dw: 'withMaxSize(payload.t, 2)', js: '$substring(t, 0, 2)', imports: dw::core::Strings}
+- {fn: Strings.words, dw: 'words(payload.s)', js: '$split($trim(s), " ")', imports: dw::core::Strings}
+- {fn: Strings.countMatches, dw: 'countMatches("abcb", "b")', js: '$count($split("abcb", "b")) - 1', imports: dw::core::Strings}
+- {fn: Strings.first, dw: 'first(payload.t, 2)', js: '$substring(t, 0, 2)', imports: dw::core::Strings}
+- {fn: Strings.last, dw: 'last(payload.t, 2)', js: '$substring(t, -2)', imports: dw::core::Strings}
+- {fn: Strings.remove, dw: 'remove(payload.t, "b")', js: '$replace(t, "b", "")', imports: dw::core::Strings}
+- {fn: Strings.replaceAll, dw: 'replaceAll(payload.csv, ",", ";")', js: '$replace(csv, ",", ";")', imports: dw::core::Strings}
+- {fn: Strings.prependIfMissing, dw: 'prependIfMissing(payload.t, "a")', js: '$substring(t, 0, 1) = "a" ? t : "a" & t', imports: dw::core::Strings}
+- {fn: Strings.appendIfMissing, dw: 'appendIfMissing(payload.t, "/")', js: '$substring(t, -1) = "/" ? t : t & "/"', imports: dw::core::Strings}
+- {fn: Strings.substringEvery, dw: 'substringEvery("abcde", 2)', js: '[$map([0..2], function($i){ $substring("abcde", $i * 2, 2) })]', imports: dw::core::Strings}
+- {fn: 'Strings: pluralize, singularize, ordinalize, distances', via: none, note: 'add a generic function to M2cFunctions, only if really used'}
+# --- dw::core::Arrays ---
+- {fn: Arrays.countBy, dw: 'payload.nums countBy ($ > 1)', js: '$count(nums[$ > 1])', imports: dw::core::Arrays}
+- {fn: Arrays.sumBy, dw: 'payload.items sumBy $.v', js: '$sum(items.v)', imports: dw::core::Arrays}
+- {fn: Arrays.some, dw: 'payload.nums some ($ > 2)', js: '$count(nums[$ > 2]) > 0', imports: dw::core::Arrays}
+- {fn: Arrays.every, dw: 'payload.nums every ($ > 0)', js: '$count(nums[$not($ > 0)]) = 0', imports: dw::core::Arrays}
+- {fn: Arrays.take, dw: 'payload.nums take 2', js: '[nums[[0..1]]]', imports: dw::core::Arrays}
+- {fn: Arrays.drop, dw: 'payload.nums drop 1', js: '[$filter(nums, function($v, $i){ $i >= 1 })]', imports: dw::core::Arrays}
+- {fn: Arrays.slice, dw: 'slice(payload.nums, 1, 3)', js: '[$filter(nums, function($v, $i){ $i >= 1 and $i < 3 })]', imports: dw::core::Arrays}
+- {fn: Arrays.divideBy, dw: 'payload.nums divideBy 2', js: '($l := nums; [$map([0..$ceil($count($l) / 2) - 1], function($i){ [$filter($l, function($v, $j){ $floor($j / 2) = $i })] })])', imports: dw::core::Arrays}
+- {fn: Arrays.partition, dw: 'payload.nums partition ($ > 1)', js: '{"success": [nums[$ > 1]], "failure": [nums[$not($ > 1)]]}', imports: dw::core::Arrays}
+- {fn: Arrays.indexWhere, dw: 'payload.nums indexWhere ($ == 1)', js: '($r := $map(nums, function($v, $i){ $v = 1 ? $i }); $exists($r) ? $r[0] : -1)', imports: dw::core::Arrays}
+- {fn: Arrays.firstWith, dw: 'payload.nums firstWith ($ < 3)', js: 'nums[$ < 3][0]', imports: dw::core::Arrays}
+- {fn: Arrays.join, dw: 'join([{id: 1}], [{r: 1, z: 2}], (l) -> l.id, (r) -> r.r)', js: '($R := [{"r": 1, "z": 2}]; [[{"id": 1}].($l := $; $R[r = $l.id].{"l": $l, "r": $})])', imports: dw::core::Arrays}
+- {fn: 'Arrays: leftJoin, outerJoin, takeWhile, dropWhile, splitAt, splitWhere', via: jsonata, note: 'compose with $filter and $map; write a verified case before use'}
+# --- dw::core::Objects, Dates, Numbers, Binaries, URL ---
+- {fn: Objects.mergeWith, dw: 'payload.o mergeWith {a: 9}', js: '$merge([o, {"a": 9}])', imports: dw::core::Objects, compare: json}
+- {fn: Objects.keySet, dw: 'keySet(payload.o) map ($ as String)', js: '[$keys(o)]', imports: dw::core::Objects}
+- {fn: Objects.valueSet, dw: 'valueSet(payload.o)', js: '[$each(o, function($v){ $v })]', imports: dw::core::Objects}
+- {fn: Objects.someEntry, dw: 'payload.o someEntry ((v, k) -> v > 1)', js: '$count($each(o, function($v){ $v > 1 ? 1 })) > 0', imports: dw::core::Objects}
+- {fn: Objects.everyEntry, dw: 'payload.o everyEntry ((v, k) -> v > 1)', js: '$count($each(o, function($v){ $v > 1 ? null : 1 })[$ = 1]) = 0', imports: dw::core::Objects}
+- {fn: Dates.atBeginningOfDay, dw: 'atBeginningOfDay(payload.d as DateTime) as String {format: "yyyy-MM-dd HH:mm:ss"}', js: '$substring(d, 0, 10) & " 00:00:00"', imports: dw::core::Dates}
+- {fn: Dates.atBeginningOfMonth, dw: 'atBeginningOfMonth(payload.day as Date) as String', js: '$substring(day, 0, 8) & "01"', imports: dw::core::Dates}
+- {fn: 'Dates: today, yesterday, tomorrow', via: route, note: 'depends on the clock and time zone: value provided by the route'}
+- {fn: Numbers.toHex, dw: 'toHex(255)', js: '$formatBase(255, 16)', imports: dw::core::Numbers}
+- {fn: Numbers.toBinary, dw: 'toBinary(5)', js: '$formatBase(5, 2)', imports: dw::core::Numbers}
+- {fn: Numbers.fromHex, dw: 'fromHex("ff")', js: '$number("0xff")', imports: dw::core::Numbers}
+- {fn: Binaries.toBase64, dw: 'toBase64(payload.t as Binary)', js: '$base64encode(t)', imports: dw::core::Binaries}
+- {fn: Binaries.fromBase64, dw: 'fromBase64("YWJj") as String', js: '$base64decode("YWJj")', imports: dw::core::Binaries}
+- {fn: Binaries.toHex, dw: 'toHex(payload.t as Binary)', js: '$dwHex(t)', via: java, imports: dw::core::Binaries}
+- {fn: URL.encodeURIComponent, dw: 'encodeURIComponent("a b&c")', js: '$encodeUrlComponent("a b&c")', imports: dw::core::URL}
+- {fn: URL.encodeURI, dw: 'encodeURI("http://h/a b?q=é")', js: '$dwUri("http://h/a b?q=é")', via: java, imports: dw::core::URL, note: '$encodeUrl of the Java library 0.9.10 also encodes : and /, contrary to the JSONata documentation'}
+- {fn: URL.decodeURIComponent, dw: 'decodeURIComponent("a%20b")', js: '$decodeUrlComponent("a%20b")', imports: dw::core::URL}
+- {fn: Periods.days, dw: '((payload.d as DateTime) + days(2)) as String {format: "yyyy-MM-dd"}', js: '$dwPlus(d, "P2D", "yyyy-MM-dd")', via: java, imports: dw::core::Periods}
+- {fn: Periods.between, dw: 'between(payload.day as Date, "2026-03-01" as Date) as String', js: '$dwBetween(day, "2026-03-01")', via: java, imports: dw::core::Periods, note: 'the end date comes first'}
+# --- other modules ---
+- {fn: Crypto.MD5, dw: 'MD5(payload.t as Binary)', js: '$dwHash("MD5", t)', via: java, imports: dw::Crypto}
+- {fn: Crypto.SHA1, dw: 'SHA1(payload.t as Binary)', js: '$dwHash("SHA-1", t)', via: java, imports: dw::Crypto}
+- {fn: Crypto.hashWith, dw: 'dw::core::Binaries::toHex(hashWith(payload.t as Binary, "SHA-256"))', js: '$uppercase($dwHash("SHA-256", t))', via: java, imports: dw::Crypto}
+- {fn: Crypto.HMACWith, dw: 'HMACWith("key" as Binary, payload.t as Binary, "HmacSHA256")', js: '$dwHmac("HmacSHA256", "key", t)', via: java, imports: dw::Crypto}
+- {fn: Math.log10, dw: 'log10(100)', js: '$dwMath("log10", 100)', via: java, imports: dw::util::Math}
+- {fn: Math.sin, dw: 'sin(0)', js: '$dwMath("sin", 0)', via: java, imports: dw::util::Math}
+- {fn: Coercions.toNumber, dw: 'toNumber("42")', js: '$number("42")', imports: dw::util::Coercions}
+- {fn: Coercions.toNumberOrNull, dw: 'toNumberOrNull("abc", [{}])', js: '$contains("abc", /^-?\d+(\.\d+)?$/) ? $number("abc") : null', imports: dw::util::Coercions}
+- {fn: Values.mask, dw: 'payload.o mask field("a") with "***"', js: 'o ~> |$|{"a": "***"}|', imports: dw::util::Values}
+- {fn: Runtime.fail, js: '$error("message")', note: 'the error becomes a Camel exception: link it to the right handler'}
+- {fn: Runtime.failIf, js: '$assert(condition, "message")', note: 'condition reversed: $assert fails when it is false'}
+- {fn: 'Runtime: try, orElse', via: none, note: 'test the condition first, or handle the error in the route'}
+- {fn: 'Runtime: prop, p', via: route, note: 'Camel property placed in the envelope'}
+- {fn: 'Runtime: eval, run, wait, location', via: none}
+- {fn: 'System: envVar, envVars', via: route}
+- {fn: 'Types: is…Type, unionItems', js: '$type(v)', note: 'type reflection: case by case'}
+- {fn: 'Tree: mapLeafValues, filterTree', via: java, note: 'a recursive JSONata function is enough for a simple object; otherwise a function in M2cFunctions'}
+- {fn: 'Diff, Timer, Dtd, Mime, Multipart, DataFormat', via: none}

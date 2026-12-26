@@ -1,0 +1,5 @@
+- routeConfiguration:
+    id: failures-go-to-the-caller
+    description: Publishing a product handles none of its errors, so that the feed route decides between the error topic and stopping the file.
+    errorHandler:
+      noErrorHandler: {}

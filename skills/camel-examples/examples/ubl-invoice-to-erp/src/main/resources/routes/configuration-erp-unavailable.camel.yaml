@@ -1,0 +1,92 @@
+- routeConfiguration:
+    id: erp-unavailable
+    description: An ERP that cannot take the invoice now is asked again; when it still cannot, the invoice is forgotten as received and the sender is told to send it again. An invoice the ERP refuses is answered 422 with its reason.
+    onException:
+      - onException:
+          id: on-erp-busy
+          exception:
+            - java.lang.IllegalStateException
+            - java.io.IOException
+          redeliveryPolicy:
+            maximumRedeliveries: "{{erp.max-redeliveries}}"
+            redeliveryDelay: "{{erp.redelivery-delay}}"
+            useExponentialBackOff: true
+            backOffMultiplier: "2"
+            retryAttemptedLogLevel: WARN
+          handled:
+            constant:
+              expression: "true"
+          steps:
+            - to:
+                id: forget-busy-invoice
+                uri: bean:receivedInvoices?method=remove(${exchangeProperty.documentKey})
+            - log:
+                id: log-not-taken
+                loggingLevel: ERROR
+                message: '{"event":"invoice.not_taken","invoice":"${exchangeProperty.documentKey}","reason":"${exception.message}"}'
+            - removeHeaders:
+                id: clear-headers-busy
+                pattern: "*"
+            - setHeader:
+                id: status-503
+                name: CamelHttpResponseCode
+                expression:
+                  constant:
+                    expression: "503"
+            - setHeader:
+                id: retry-after
+                name: Retry-After
+                expression:
+                  constant:
+                    expression: "120"
+            - setHeader:
+                id: content-type-503
+                name: Content-Type
+                expression:
+                  constant:
+                    expression: application/json
+            - setBody:
+                id: body-503
+                expression:
+                  constant:
+                    expression: '{"error":"erp.unavailable","detail":"The invoice could not be recorded now; send it again later."}'
+      - onException:
+          id: on-erp-refused
+          exception:
+            - java.lang.IllegalArgumentException
+          handled:
+            constant:
+              expression: "true"
+          steps:
+            - to:
+                id: forget-refused-invoice
+                uri: bean:receivedInvoices?method=remove(${exchangeProperty.documentKey})
+            - setBody:
+                id: refusal-as-text
+                expression:
+                  simple:
+                    expression: ${exception.message}
+            - marshal:
+                id: refusal-as-json-string
+                json:
+                  library: Jackson
+            - removeHeaders:
+                id: clear-headers-refused
+                pattern: "*"
+            - setHeader:
+                id: status-422
+                name: CamelHttpResponseCode
+                expression:
+                  constant:
+                    expression: "422"
+            - setHeader:
+                id: content-type-422
+                name: Content-Type
+                expression:
+                  constant:
+                    expression: application/json
+            - setBody:
+                id: body-422
+                expression:
+                  simple:
+                    expression: '{"error":"invoice.refused_by_erp","detail":${body}}'

@@ -1,0 +1,161 @@
+- route:
+    id: publish-interchange
+    description: Reads the EDIFACT envelope of the interchange, drops one received already, and publishes it to the topic of its message type, keyed by sender and interchange control reference; an interchange of no known type goes to the unrouted topic.
+    routeConfigurationId: interchange-failures
+    from:
+      id: from-publish-interchange
+      uri: direct:publish-interchange
+      steps:
+        - marshal:
+            id: interchange-as-json-string
+            json:
+              library: Jackson
+        - setBody:
+            id: envelope-input
+            expression:
+              simple:
+                expression: '{"edi":${body}}'
+        - to:
+            id: read-envelope
+            uri: jsonata:mapping/edifact-envelope.jsonata
+            parameters:
+              inputType: JsonString
+              outputType: JsonString
+        - setProperty:
+            id: keep-sender
+            name: sender
+            expression:
+              jsonpath:
+                expression: $.sender
+        - setProperty:
+            id: keep-recipient
+            name: recipient
+            expression:
+              jsonpath:
+                expression: $.recipient
+        - setProperty:
+            id: keep-control-reference
+            name: controlReference
+            expression:
+              jsonpath:
+                expression: $.controlReference
+        - setProperty:
+            id: keep-message-type
+            name: messageType
+            expression:
+              jsonpath:
+                expression: $.messageType
+        - setProperty:
+            id: keep-topic-suffix
+            name: topicSuffix
+            expression:
+              jsonpath:
+                expression: $.topicSuffix
+        - setProperty:
+            id: keep-interchange-key
+            name: interchangeKey
+            expression:
+              simple:
+                expression: ${exchangeProperty.sender}:${exchangeProperty.controlReference}
+        - setProperty:
+            id: keep-known-types
+            name: knownTypes
+            expression:
+              constant:
+                expression: "{{edi.message-types}}"
+        - setProperty:
+            id: keep-topic-prefix
+            name: topicPrefix
+            expression:
+              constant:
+                expression: "{{kafka.topic-prefix}}"
+        - idempotentConsumer:
+            id: once-per-interchange
+            idempotentRepository: "#receivedInterchanges"
+            skipDuplicate: false
+            expression:
+              simple:
+                expression: ${exchangeProperty.interchangeKey}
+            steps:
+              - choice:
+                  id: new-or-duplicate
+                  when:
+                    - id: when-duplicate
+                      expression:
+                        simple:
+                          expression: ${exchangeProperty.CamelDuplicateMessage} == true
+                      steps:
+                        - log:
+                            id: log-duplicate
+                            loggingLevel: INFO
+                            message: '{"event":"interchange.duplicate","sender":"${exchangeProperty.sender}","controlReference":"${exchangeProperty.controlReference}"}'
+                  otherwise:
+                    id: otherwise-new
+                    steps:
+                      - choice:
+                          id: by-message-type
+                          when:
+                            - id: when-known-type
+                              expression:
+                                simple:
+                                  expression: ${exchangeProperty.messageType} in ${exchangeProperty.knownTypes}
+                              steps:
+                                - setProperty:
+                                    id: type-topic
+                                    name: topic
+                                    expression:
+                                      simple:
+                                        expression: ${exchangeProperty.topicPrefix}.${exchangeProperty.topicSuffix}
+                          otherwise:
+                            id: otherwise-unknown-type
+                            steps:
+                              - setProperty:
+                                  id: unrouted-topic
+                                  name: topic
+                                  expression:
+                                    constant:
+                                      expression: "{{kafka.topic.unrouted}}"
+                      - setBody:
+                          id: interchange-to-send
+                          expression:
+                            simple:
+                              expression: ${exchangeProperty.interchange}
+                      - removeHeaders:
+                          id: no-headers
+                          pattern: "*"
+                      - setHeader:
+                          id: kafka-key
+                          name: CamelKafkaKey
+                          expression:
+                            simple:
+                              expression: ${exchangeProperty.interchangeKey}
+                      - setHeader:
+                          id: header-sender
+                          name: x-edi-sender
+                          expression:
+                            simple:
+                              expression: ${exchangeProperty.sender}
+                      - setHeader:
+                          id: header-recipient
+                          name: x-edi-recipient
+                          expression:
+                            simple:
+                              expression: ${exchangeProperty.recipient}
+                      - setHeader:
+                          id: header-message-type
+                          name: x-edi-message-type
+                          expression:
+                            simple:
+                              expression: ${exchangeProperty.messageType}
+                      - toD:
+                          id: to-type-topic
+                          uri: kafka:${exchangeProperty.topic}
+                          parameters:
+                            brokers: "{{kafka.brokers}}"
+                            maxBlockMs: "{{kafka.max-block-ms}}"
+                            requestTimeoutMs: "{{kafka.request-timeout-ms}}"
+                            deliveryTimeoutMs: "{{kafka.delivery-timeout-ms}}"
+                      - log:
+                          id: log-published
+                          loggingLevel: INFO
+                          message: '{"event":"interchange.published","sender":"${exchangeProperty.sender}","controlReference":"${exchangeProperty.controlReference}","type":"${exchangeProperty.messageType}","topic":"${exchangeProperty.topic}"}'

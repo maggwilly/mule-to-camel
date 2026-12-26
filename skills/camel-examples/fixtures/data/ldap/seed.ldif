@@ -1,0 +1,46 @@
+dn: ou=people,dc=firefly,dc=example
+objectClass: organizationalUnit
+ou: people
+
+dn: ou=former-people,dc=firefly,dc=example
+objectClass: organizationalUnit
+ou: former-people
+
+dn: ou=groups,dc=firefly,dc=example
+objectClass: organizationalUnit
+ou: groups
+
+dn: uid=claire.martin,ou=people,dc=firefly,dc=example
+objectClass: inetOrgPerson
+uid: claire.martin
+cn: Claire Martin
+givenName: Claire
+sn: Martin
+mail: claire.martin@firefly.example
+title: Head of Operations
+departmentNumber: OPS
+employeeNumber: E-1001
+telephoneNumber: +33 4 76 00 10 01
+
+dn: uid=ada.lovelace,ou=people,dc=firefly,dc=example
+objectClass: inetOrgPerson
+uid: ada.lovelace
+cn: Ada Lovelace
+givenName: Ada
+sn: Lovelace
+mail: ada.lovelace@firefly.example
+title: Integration Engineer
+departmentNumber: OPS
+employeeNumber: E-1042
+manager: uid=claire.martin,ou=people,dc=firefly,dc=example
+
+dn: cn=integration-team,ou=groups,dc=firefly,dc=example
+objectClass: groupOfNames
+cn: integration-team
+member: uid=ada.lovelace,ou=people,dc=firefly,dc=example
+member: uid=claire.martin,ou=people,dc=firefly,dc=example
+
+dn: cn=vpn-users,ou=groups,dc=firefly,dc=example
+objectClass: groupOfNames
+cn: vpn-users
+member: uid=ada.lovelace,ou=people,dc=firefly,dc=example

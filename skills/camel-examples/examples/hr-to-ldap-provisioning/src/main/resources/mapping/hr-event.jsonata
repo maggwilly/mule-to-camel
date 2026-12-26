@@ -1,0 +1,23 @@
+(
+  $types := ["joiner", "mover", "leaver"];
+  $type := $lowercase(eventType);
+  $type in $types ? $type : $error("eventType must be joiner, mover or leaver, not " & eventType);
+  employeeId ? employeeId : $error("employeeId missing");
+  $email := $lowercase($trim(email));
+  $match($email, /^[a-z0-9._-]+@[a-z0-9.-]+\.[a-z]+$/) ? $email : $error("email invalid for " & employeeId);
+  $uid := $substringBefore($email, "@");
+  $managerUid := managerEmail ? $substringBefore($lowercase($trim(managerEmail)), "@") : undefined;
+  $type = "joiner" and $not($exists(firstName) and $exists(lastName)) ? $error("a joiner needs firstName and lastName (" & employeeId & ")") : null;
+  {
+    "eventType": $type,
+    "employeeId": employeeId,
+    "uid": $uid,
+    "email": $email,
+    "firstName": firstName,
+    "lastName": lastName,
+    "title": title,
+    "department": department,
+    "managerUid": $managerUid,
+    "effectiveDate": effectiveDate
+  }
+)

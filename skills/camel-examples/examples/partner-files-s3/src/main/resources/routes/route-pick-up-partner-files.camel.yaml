@@ -1,0 +1,104 @@
+- route:
+    id: pick-up-partner-files
+    description: Reads each stock movement file partners drop in the bucket. A file whose rows cannot all be read is moved whole to the quarantine bucket; the rows of a valid file go to the warehouse aggregation.
+    from:
+      id: from-drop-bucket
+      uri: aws2-s3://{{s3.bucket.drop}}
+      parameters:
+        region: "{{s3.region}}"
+        accessKey: RAW({{s3.access-key}})
+        secretKey: RAW({{s3.secret-key}})
+        overrideEndpoint: "{{s3.override-endpoint}}"
+        uriEndpointOverride: "{{s3.endpoint}}"
+        forcePathStyle: "{{s3.force-path-style}}"
+        deleteAfterRead: true
+        delay: "{{s3.poll-delay}}"
+      steps:
+        - setProperty:
+            id: keep-file-key
+            name: fileKey
+            expression:
+              simple:
+                expression: ${header.CamelAwsS3Key}
+        - convertBodyTo:
+            id: read-file
+            type: java.lang.String
+        - setProperty:
+            id: keep-file
+            name: original
+            expression:
+              simple:
+                expression: ${body}
+        - log:
+            id: log-received
+            loggingLevel: INFO
+            message: '{"event":"file.received","key":"${exchangeProperty.fileKey}"}'
+        - doTry:
+            id: read-or-quarantine
+            steps:
+              - unmarshal:
+                  id: unmarshal-csv
+                  csv:
+                    useMaps: true
+              - marshal:
+                  id: rows-as-json
+                  json:
+                    library: Jackson
+              - to:
+                  id: rows-to-movements
+                  description: Every row must have a warehouse, a sku and a whole quantity, or the whole file is refused.
+                  uri: jsonata:mapping/movements.jsonata
+                  parameters:
+                    inputType: JsonString
+                    outputType: JsonString
+              - unmarshal:
+                  id: movements-as-list
+                  json:
+                    library: Jackson
+                    unmarshalType: java.util.List
+              - split:
+                  id: one-movement-at-a-time
+                  expression:
+                    simple:
+                      expression: ${body}
+                  steps:
+                    - to:
+                        id: to-aggregation
+                        uri: direct:aggregate-by-warehouse
+              - log:
+                  id: log-accepted
+                  loggingLevel: INFO
+                  message: '{"event":"file.accepted","key":"${exchangeProperty.fileKey}"}'
+            doCatch:
+              - id: file-unreadable
+                exception:
+                  - java.lang.Exception
+                steps:
+                  - log:
+                      id: log-quarantined
+                      loggingLevel: WARN
+                      message: '{"event":"file.quarantined","key":"${exchangeProperty.fileKey}","bucket":"{{s3.bucket.quarantine}}","reason":"${exception.message}"}'
+                  - setBody:
+                      id: back-to-the-file
+                      expression:
+                        simple:
+                          expression: ${exchangeProperty.original}
+                  - removeHeaders:
+                      id: drop-s3-headers
+                      pattern: "CamelAwsS3*"
+                  - setHeader:
+                      id: quarantine-key
+                      name: CamelAwsS3Key
+                      expression:
+                        simple:
+                          expression: ${exchangeProperty.fileKey}
+                  - to:
+                      id: put-in-quarantine
+                      uri: aws2-s3://{{s3.bucket.quarantine}}
+                      parameters:
+                        region: "{{s3.region}}"
+                        accessKey: RAW({{s3.access-key}})
+                        secretKey: RAW({{s3.secret-key}})
+                        overrideEndpoint: "{{s3.override-endpoint}}"
+                        uriEndpointOverride: "{{s3.endpoint}}"
+                        forcePathStyle: "{{s3.force-path-style}}"

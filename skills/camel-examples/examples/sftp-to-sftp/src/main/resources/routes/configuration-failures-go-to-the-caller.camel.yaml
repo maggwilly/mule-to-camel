@@ -1,0 +1,5 @@
+- routeConfiguration:
+    id: failures-go-to-the-caller
+    description: The upload handles none of its errors, so that the calling route retries it and moves the source file to .failed if it never succeeds.
+    errorHandler:
+      noErrorHandler: {}

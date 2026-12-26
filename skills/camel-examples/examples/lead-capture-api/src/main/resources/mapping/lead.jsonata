@@ -1,0 +1,9 @@
+{
+  "email": $lowercase($trim(email)),
+  "firstName": $trim(firstName),
+  "lastName": $trim(lastName),
+  "company": $trim(company),
+  "phone": phone ? $trim(phone) : null,
+  "source": source ? source : "website",
+  "consent": { "marketing": true, "givenAt": $now() }
+}
