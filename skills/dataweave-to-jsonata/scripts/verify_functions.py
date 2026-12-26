@@ -36,7 +36,7 @@ def rules_app(rules, data, app):
     for r in rules:
         imp = f"import * from {r['imports']}\n" if r.get('imports') else ''
         (app / f"c/{r['id']}.dwl").write_text(f"%dw 2.0\n{imp}output application/json indent=false\n---\n{{v: {r['dw']}}}\n", encoding='utf-8')
-    (app / 'c/input.dwl').write_text('%dw 2.0\noutput application/json\n---\n' + json.dumps(data), encoding='utf-8')
+    (app / 'c/input.dwl').write_text('%dw 2.0\noutput application/json\n---\n' + transform.dw_literal(data), encoding='utf-8')
     return [case_step(r['id']) for r in rules], '<set-payload value="#[${file::c/input.dwl}]"/>'
 
 

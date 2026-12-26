@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mule to Camel migration bench</title>
-<meta name="claude:search" content="Design file of a tool that migrates MuleSoft applications to Apache Camel with skills, agents and Citrus. It covers the stages and their gates, the skills, the agents, the adaptation to Mule CE, the DataWeave to JSONata translation, the connector mappings and the build order. White page with serif headings, red accents, diagram of the bench at the top. Other names: architecture plan, migration blueprint.">
+<meta name="claude:search" content="Initial plan of a bench that migrates MuleSoft 4 applications to Apache Camel. It describes the rules, the stages and their gates, the skills and agents, the mappings and the test bench with Citrus. A long illustrated document with section links, kept for the record.">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:wght@600&family=JetBrains+Mono&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef2f4);--soft:light-dark(#4a5358,#aab8bf);--red:light-dark(#d10f08,#ff6a5f);--slate:light-dark(#2e6f8e,#7fc0de);--pane:light-dark(#e3ecf0,#1b2930);--line:light-dark(#b9c7ce,#3a4c55)}
@@ -54,7 +54,7 @@ figure{margin-block:26px 0}svg{display:block;width:100%;height:auto;min-width:66
 </style></head><body>
 <header>
 <h1>One test suite judges Mule, then Camel</h1>
-<p><strong>This page is the initial plan, kept for the record.</strong> Several points have changed since (stages, approvals, folders, Mule version). The current description is in <a href="architecture.md">architecture.md</a>.</p>
+<p><strong>This page is the initial plan, kept for the record.</strong> Several points have changed since (stages, approvals, folders, Mule version). The current description is in <a href="https://github.com/maggwilly/mule-to-camel/blob/main/docs/architecture.md">architecture.md</a>.</p>
 <p class="lead">The tool takes a MuleSoft application and returns an Apache Camel application whose behaviour is proved identical. Skills carry the method, agents apply it, the bench runs both applications on the same machine, and Citrus decides. The tests are first made green on Mule, then frozen: they become the acceptance criteria for Camel.</p>
 <figure><div class="scroll"><svg viewBox="0 0 960 372" role="img" aria-label="The Citrus suite calls the application under test through the network alias sut, which points to Mule and then to Camel, and also plays the external systems that are called" font-family="Inter,sans-serif" font-size="15" fill="currentColor">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="currentColor"/></marker></defs>

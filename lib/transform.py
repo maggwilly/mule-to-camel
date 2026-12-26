@@ -16,6 +16,11 @@ RUNNER = host.HOME / 'transform-runner'
 EXT = {'application/json': '.json', 'application/xml': '.xml', 'text/xml': '.xml', 'application/csv': '.csv', 'text/csv': '.csv', 'text/plain': '.txt', 'application/yaml': '.yaml', 'application/x-ndjson': '.ndjson', 'application/x-www-form-urlencoded': '.urlencoded'}
 
 
+def dw_literal(v):
+    """A JSON value as a DataWeave literal: in a DataWeave text, $ starts an interpolation."""
+    return json.dumps(v).replace('$', '\\$')
+
+
 def dw_available(): return platform.system() in DW_BUILDS and (platform.system() == 'Darwin') == (platform.machine().lower() in ('arm64', 'aarch64'))
 
 

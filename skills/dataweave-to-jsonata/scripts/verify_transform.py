@@ -60,7 +60,7 @@ def gaps(t, script):
 def on_mule(cases, src, a):
     def fill(app):
         shutil.copytree(src, app, dirs_exist_ok=True, ignore=shutil.ignore_patterns('log4j2*.xml')); steps = []
-        lit = lambda f, v: (app / f'c/{f}.dwl').write_text('%dw 2.0\noutput application/json\n---\n' + json.dumps(v), encoding='utf-8')
+        lit = lambda f, v: (app / f'c/{f}.dwl').write_text('%dw 2.0\noutput application/json\n---\n' + transform.dw_literal(v), encoding='utf-8')
         for c in cases:
             i, s = c['id'], c['s']; shutil.copyfile(src / c['t']['dwl'], app / f'c/o{i}.dwl')
             if s.get('mime'): (app / f'c/p{i}.txt').write_text(s['payload'], encoding='utf-8', newline=''); (app / f'c/p{i}.dwl').write_text(f"%dw 2.0\noutput {s['mime']}\n---\nreadUrl('classpath://c/p{i}.txt', '{s['mime']}')\n", encoding='utf-8')

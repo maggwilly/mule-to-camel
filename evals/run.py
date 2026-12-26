@@ -166,6 +166,7 @@ try:
     import transform; from verify_functions import same
     pom = (ROOT / 'bench/transform-runner/pom.xml').read_text(encoding='utf-8'); cv = load_json(ROOT / 'catalog/camel-quarkus.json')['camel']; ok('transformation runner on the catalogue version', f'<camel.version>{cv}<' in pom, cv)
     ok('output type', [transform.output_of(x) for x in ('%dw 2.0\noutput application/csv header=true\n---\n1', 'payload', '%dw 2.0\noutput json\n---\n1')] == ['application/csv', None, 'application/json'])
+    ok('dollar escaped in a DataWeave literal', transform.dw_literal({'a': 'c/$1'}) == '{"a": "c/\\$1"}', transform.dw_literal({'a': 'c/$1'}))
     ok('XML compared by meaning', transform.equal('<a:x xmlns:a="u" p="1" q="2">\n <b/>\n</a:x>', '<z:x xmlns:z="u" q="2" p="1"><b></b></z:x>', same) and not transform.equal('<a>1</a>', '<a>1.0</a>', same) and not transform.equal('a\n', 'a\r\n', same))
     if transform.dw_exe().exists() and transform.runner_ready(): run(0, 'dataweave-to-jsonata/scripts/verify_transform.py', S / 'dataweave-to-jsonata/evals/formats'); run(0, 'dataweave-to-jsonata/scripts/verify_transform.py', S / 'dataweave-to-jsonata/evals/gaps', '--gaps')
     else: print('format chains not run: bench.py setup')
