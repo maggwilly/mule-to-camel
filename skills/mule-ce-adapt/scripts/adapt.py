@@ -3,7 +3,8 @@
 
 adapt.py <source application> <work/app folder> [--env local] [--values test-values.properties] [--force]
 
-Writes work/app/mule-ce/ and work/app/analysis/ce-adaptations.json.
+Writes work/app/mule-ce/ and work/app/analysis/ce-adaptations.json. Applies the defects the person chose to fix,
+written in work/app/analysis/decisions.yaml: [{id, kind: defect fixed, file, before, after, reason}].
 Codes: 0 adapted, 2 elements to handle by hand or Enterprise runtime required, 1 usage error.
 """
 import argparse, re, shutil, sys
@@ -160,6 +161,17 @@ class Adapter:
             f.write_text(''.join(f'ce-secure.{k}={esc(v)}\n' for k, v in sorted(self.secure.items())), encoding='ascii')
 
     # -- build --------------------------------------------------------------
+    def decided(self):
+        """Defects of the source application that the person chose to fix: exact text, found once, after the adaptation."""
+        f = self.work / 'analysis/decisions.yaml'
+        for d in (load_yaml(f) or []) if f.exists() else []:
+            if d.get('kind') != 'defect fixed': continue
+            p = (self.dst / d['file']).resolve(); t = p.read_bytes().decode('utf-8') if p.is_relative_to(self.dst.resolve()) and p.is_file() else ''
+            if not d.get('reason') or t.count(d['before']) != 1: self.block(d['file'], 0, d['id'], 'approved fix without a reason, or whose "before" text is not found exactly once'); continue
+            line = t[:t.index(d['before'])].count('\n') + 1; p.write_bytes(t.replace(d['before'], d['after']).encode('utf-8'))
+            if p.suffix == '.xml': parse(p.read_bytes())
+            self.change('defect fixed', d['file'], line, d['before'], d['after'])
+
     def pom(self):
         pom = self.dst / 'pom.xml'
         if not pom.exists(): fail('pom.xml is missing')
@@ -244,7 +256,7 @@ def main():
     src, work = a.source.resolve(), a.work.resolve()
     if src == work / 'mule-ce' or work.is_relative_to(src): fail('the work folder must be outside the source')
     x = Adapter(src, work, a.env, properties(a.values) if a.values else {})
-    x.copy(a.force); x.flows(); x.write_secure(); x.pom()
+    x.copy(a.force); x.flows(); x.write_secure(); x.pom(); x.decided()
     save_json(work / 'analysis/ce-adaptations.json', dict(
         source=str(src), env=a.env, status='blocked' if x.blockers else 'adapted',
         changes=x.changes, warnings=x.warnings, blockers=x.blockers))

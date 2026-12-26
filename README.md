@@ -20,7 +20,7 @@ Open a new terminal, then:
 git clone https://github.com/maggwilly/mule-to-camel.git
 cd mule-to-camel
 pip install -r requirements.txt
-python skills/bench-env/scripts/bench.py setup    # downloads Mule CE, and Maven if absent, into ~/.m2c
+python skills/bench-env/scripts/bench.py setup    # downloads Mule CE, the DataWeave CLI, and Maven if absent, into ~/.m2c
 python evals/run.py                               # self-check of the toolbox
 claude --plugin-dir .
 ```

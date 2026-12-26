@@ -1,0 +1,149 @@
+[
+ {
+  "name": "XML with attributes and namespace to JSON",
+  "dwl": "dw/order-xml-to-json.dwl",
+  "steps": [
+   "xslt-saxon:xslt/order-attributes.xsl",
+   "xj:identity?transformDirection=XML2JSON",
+   "jsonata:mapping/order-xml-to-json.jsonata?inputType=JsonString&outputType=JsonString"
+  ],
+  "samples": [
+   {
+    "payload": "<o:order xmlns:o=\"urn:orders\" id=\"007\"><customer>Zoé &amp; Cie</customer><total>12.50</total><lines><line sku=\"A1\"><qty>2</qty><note>été</note></line><line sku=\"B2\"><qty>1</qty></line></lines></o:order>",
+    "mime": "application/xml"
+   },
+   {
+    "payload": "<x:order xmlns:x=\"urn:orders\" id=\"8\"><customer>Solo</customer><total>0</total><lines><line sku=\"A1\"><qty>3</qty><note/></line></lines></x:order>",
+    "mime": "application/xml"
+   }
+  ]
+ },
+ {
+  "name": "plain XML to JSON",
+  "dwl": "dw/customer-xml-to-json.dwl",
+  "steps": [
+   "xj:identity?transformDirection=XML2JSON",
+   "jsonata:mapping/customer-xml-to-json.jsonata?inputType=JsonString&outputType=JsonString"
+  ],
+  "samples": [
+   {
+    "payload": "<customer><name>Ana  Díaz</name><address><city>Lyon</city></address><tag>vip</tag><tag>eu</tag></customer>",
+    "mime": "application/xml"
+   },
+   {
+    "payload": "<customer><name>042</name><address><city>Lyon</city></address><tag>one</tag></customer>",
+    "mime": "application/xml"
+   },
+   {
+    "payload": "<customer><name>x</name></customer>",
+    "mime": "application/xml"
+   }
+  ]
+ },
+ {
+  "name": "JSON to XML with attributes and namespace",
+  "dwl": "dw/order-json-to-xml.dwl",
+  "steps": [
+   "xj:xslt/order-to-xml.xsl?transformDirection=JSON2XML"
+  ],
+  "samples": [
+   {
+    "payload": {
+     "id": "007",
+     "customer": "Zoé & Cie <b>",
+     "lines": [
+      {
+       "sku": "A1",
+       "qty": 2,
+       "note": "été"
+      },
+      {
+       "sku": "B2",
+       "qty": 1.5,
+       "note": null
+      }
+     ]
+    }
+   },
+   {
+    "payload": {
+     "id": "8",
+     "customer": "Solo",
+     "lines": [
+      {
+       "sku": "A1",
+       "qty": 3
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "XML to XML",
+  "dwl": "dw/invoice-xml-to-xml.dwl",
+  "steps": [
+   "xslt-saxon:xslt/invoice.xsl"
+  ],
+  "samples": [
+   {
+    "payload": "<doc num=\"F-1\"><item><code>a</code><qty>3</qty><price>0.1</price></item><item><code>é</code><qty>3</qty><price>1.255</price></item></doc>",
+    "mime": "application/xml"
+   },
+   {
+    "payload": "<doc num=\"F-2\"/>",
+    "mime": "application/xml"
+   }
+  ]
+ },
+ {
+  "name": "CSV to JSON",
+  "dwl": "dw/people-csv-to-json.dwl",
+  "steps": [
+   "dataformat:csv:unmarshal?useMaps=true&escape=%5C",
+   "dataformat:jackson:marshal",
+   "jsonata:mapping/people-csv-to-json.jsonata?inputType=JsonString&outputType=JsonString"
+  ],
+  "samples": [
+   {
+    "payload": "name,age,city\nZoé,31,\"Paris, 9e\"\n\"Le \\\"Grand\\\"\",40,Lyon\n",
+    "mime": "application/csv"
+   },
+   {
+    "payload": "name,age,city\nSolo,1,Nice\n",
+    "mime": "application/csv"
+   }
+  ]
+ },
+ {
+  "name": "JSON to CSV",
+  "dwl": "dw/people-json-to-csv.dwl",
+  "steps": [
+   "jsonata:mapping/people-json-to-csv.jsonata?inputType=JsonString&outputType=JsonString",
+   "dataformat:jackson:unmarshal",
+   "dataformat:csv:marshal?header=name,city&quoteMode=NONE&escape=%5C"
+  ],
+  "samples": [
+   {
+    "payload": [
+     {
+      "name": "Zoé",
+      "city": "Paris, 9e"
+     },
+     {
+      "name": "Le \"Grand\"",
+      "city": "Lyon"
+     }
+    ]
+   },
+   {
+    "payload": [
+     {
+      "name": "Solo",
+      "city": "Nice"
+     }
+    ]
+   }
+  ]
+ }
+]

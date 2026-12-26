@@ -1,0 +1,11 @@
+(
+  $nn := function($v){ $exists($v) ? $v : null };
+  $text := function($v){ $exists($v) and $type($v) != 'object' and $v != '' ? $v : null };  /* DataWeave reads an empty element as null */
+  $o := $exists(order) ? order : $;
+  {
+    'id': $nn($o.id),
+    'customer': $text($o.customer),
+    'total': $number($o.total),
+    'lines': [$o.line.{ 'sku': $nn(sku), 'qty': $number(qty), 'note': $text(note) }]
+  }
+)

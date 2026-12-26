@@ -30,6 +30,9 @@ public class M2cFunctions {
         frame.bind("dwMul", (Object a, Object b) -> number(dec(a).multiply(dec(b))));
         frame.bind("dwSum", (Object l) -> number(list(l).stream().map(M2cFunctions::dec).reduce(BigDecimal.ZERO, BigDecimal::add)));
         frame.bind("dwUri", (Object s) -> uri((String) s));
+        // DataWeave counts UTF-16 units: an emoji is 2 long, and half of one is written "?"
+        frame.bind("dwLen", (Object s) -> s == null ? null : ((String) s).length());
+        frame.bind("dwLeft", (Object s, Object n) -> s == null ? null : new String(((String) s).substring(0, Math.min(((String) s).length(), Math.max(0, dec(n).intValue()))).getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8));
         frame.bind("dwUuid", () -> UUID.randomUUID().toString());
         frame.bind("dwHex", (Object s) -> hex(bytes(s)).toUpperCase(Locale.ROOT));
         frame.bind("dwScan", (Object s, Object re) -> scan((String) s, (String) re));

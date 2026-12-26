@@ -21,7 +21,7 @@ STEPS = {
     'mule-green': (['bench-env', 'parity-run'], ['runs'], False),
     'freeze': (['baseline-freeze'], ['baseline/LOCK'], True),
     'contract': (['raml-to-openapi'], ['contract/openapi.yaml'], False),
-    'translate': (['dataweave-to-jsonata'], ['analysis/transformations.json'], False),
+    'translate': (['dataweave-to-jsonata'], ['analysis/transformations.json', 'analysis/verified-on-mule.json'], False),
     'camel': (['camel-project', 'camel-examples'], ['camel/pom.xml', 'dist/camel/quarkus-run.jar'], False),
     'parity': (['parity-run', 'parity-diagnose'], ['REPORT.md'], True),
 }

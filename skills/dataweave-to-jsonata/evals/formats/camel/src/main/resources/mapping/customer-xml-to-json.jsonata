@@ -1,0 +1,4 @@
+(
+  $nn := function($v){ $exists($v) ? $v : null };
+  { 'name': $nn(name), 'city': $nn(address.city), 'tags': [tag] }
+)

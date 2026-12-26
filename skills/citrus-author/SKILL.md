@@ -8,7 +8,7 @@ description: Writes an application's Citrus tests in YAML from its test cases, w
 python "${CLAUDE_SKILL_DIR}/scripts/generate.py" work/<app>
 ```
 
-Produces **YAML only**: one `tests/TC-xxx.citrus.yaml` per case, and `tests/servers.yaml`. The launcher is shared and lives in the `m2c/citrus` image.
+Produces **YAML only**: one `tests/TC-xxx.citrus.yaml` per case, and `tests/servers.yaml`. The launcher is shared and lives in `bench/citrus-runner`.
 
 Always fix `analysis/test-cases.yaml`, then regenerate: a generated file edited by hand would be overwritten.
 

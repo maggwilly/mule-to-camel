@@ -33,7 +33,9 @@ rules:
 - {fn: 'index [-1]', dw: 'payload.nums[-1]', js: 'nums[-1]'}
 - {fn: 'index out of bounds', dw: '{v: payload.nums[9]}', js: '{"v": $exists(nums[9]) ? nums[9] : null}'}
 - {fn: 'array range', dw: 'payload.nums[0 to 1]', js: '[nums[[0..1]]]'}
-- {fn: 'text range', dw: 'payload.t[0 to 1]', js: '$substring(t, 0, 2)', note: 'the third argument is a length'}
+- {fn: 'text range', dw: 'payload.t[0 to 1]', js: '$substring(t, 0, 2)', note: 'the third argument is a length; for free text that may hold an emoji, use $dwLeft'}
+- {fn: text range with emoji, dw: '"ab🧘cd"[0 to 3]', js: '$dwLeft("ab🧘cd", 4)', via: java, note: 'DataWeave counts an emoji for 2, JSONata for 1'}
+- {fn: text cut inside an emoji, dw: '"ab🧘cd"[0 to 2]', js: '$dwLeft("ab🧘cd", 3)', via: java, note: 'half an emoji is written ?'}
 - {fn: 'filter [?( )]', dw: 'payload.items[?($.v > 1)]', js: '[items[v > 1]]', note: 'DataWeave returns null when nothing matches, JSONata returns []'}
 - {fn: 'presence ?', dw: 'payload.o.a?', js: '$exists(o.a)'}
 - {fn: default, dw: 'payload.n default "z"', js: '$exists(n) and n != null ? n : "z"', note: 'do not write n ? n : z, which also replaces 0, false and the empty text'}
@@ -91,7 +93,8 @@ rules:
 - {fn: zip, dw: '[1, 2] zip ["a", "b"]', js: '$zip([1, 2], ["a", "b"])'}
 - {fn: unzip, dw: 'unzip([[1, "a"], [2, "b"]])', js: '($l := [[1, "a"], [2, "b"]]; $map([0..1], function($i){ [$map($l, function($r){ $r[$i] })] }))'}
 - {fn: sizeOf array, dw: 'sizeOf(payload.nums)', js: '$count(nums)'}
-- {fn: sizeOf text, dw: 'sizeOf(payload.t)', js: '$length(t)'}
+- {fn: sizeOf text, dw: 'sizeOf(payload.t)', js: '$length(t)', note: 'free text that may hold an emoji: $dwLen'}
+- {fn: sizeOf text with emoji, dw: 'sizeOf("ab🧘")', js: '$dwLen("ab🧘")', via: java}
 - {fn: sizeOf object, dw: 'sizeOf(payload.o)', js: '$count($keys(o))'}
 - {fn: contains array, dw: 'payload.nums contains 2', js: '2 in nums'}
 - {fn: contains text, dw: 'payload.t contains "b"', js: '$contains(t, "b")'}

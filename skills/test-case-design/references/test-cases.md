@@ -3,7 +3,7 @@
 ```yaml
 port: 8081                       # the application's listening port
 servers:                         # downstream systems, simulated by Citrus
-  processor: {port: 9090}        # the host is "citrus" on the bench
+  processor: {port: 9090}        # the host is "localhost" on the bench
 cases:
 - id: TC-001
   title: approved charge

@@ -2,7 +2,7 @@
 """Self-check of the toolbox, without network or Mule. Run it after any change to a script, the catalogue or a card."""
 import importlib.util, json, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
-ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / 'lib'))
+ROOT = Path(__file__).resolve().parents[1]; sys.path[:0] = [str(ROOT / 'lib'), str(ROOT / 'skills/dataweave-to-jsonata/scripts')]
 from m2c import load_json, load_yaml, parse, mule_files
 S, FX = ROOT / 'skills', ROOT / 'evals/fixtures'; fails, n = [], 0
 
@@ -49,6 +49,11 @@ try:
     ok('Java 17', load_json(ce / 'mule-artifact.json').get('javaSpecificationVersions') == ['17'])
     # set-attributes has no CE equivalent: reported as a blocker, never worked around silently
     b = tmp / 'attr'; shutil.copytree(app, b); f = b / 'src/main/mule/main.xml'; f.write_text(f.read_text(encoding='utf-8').replace('</ee:set-payload>', '</ee:set-payload><ee:set-attributes><![CDATA[{}]]></ee:set-attributes>', 1), encoding='utf-8')
+    # a fix decided by the person is applied again at each adaptation, and refused when its text is not found
+    f0 = sorted((app / 'src/main/mule').glob('*.xml'))[0]; dw_ = tmp / 'fix-w'; (dw_ / 'analysis').mkdir(parents=True); end = '</mule>'
+    dec = lambda b: (dw_ / 'analysis/decisions.yaml').write_text(json.dumps([{'id': 'x', 'kind': 'defect fixed', 'file': f'src/main/mule/{f0.name}', 'before': b, 'after': '<!-- fixed --></mule>', 'reason': 'r'}]), encoding='utf-8')
+    dec(end); run(0, 'mule-ce-adapt/scripts/adapt.py', app, dw_); ok('decided fix applied', '<!-- fixed -->' in (dw_ / f'mule-ce/src/main/mule/{f0.name}').read_text(encoding='utf-8'))
+    dec('not there'); run(2, 'mule-ce-adapt/scripts/adapt.py', app, dw_, '--force')
     ok('set-attributes blocks', 'set-attributes' in run(2, 'mule-ce-adapt/scripts/adapt.py', b, tmp / 'attr-w'))
     # RAML
     run(0, 'raml-to-openapi/scripts/convert.py', S / 'raml-to-openapi/evals/files/orders.raml', w / 'contract/openapi.yaml'); d = load_yaml(w / 'contract/openapi.yaml'); o = d['components']['schemas']['Order']
@@ -109,6 +114,13 @@ try:
     # the toolbox is written in English
     for f in [p for d_ in ('skills', 'agents', 'lib', 'catalog', 'knowledge', 'bench', '.claude-plugin') for p in (ROOT / d_).rglob('*') if p.suffix not in ('.pyc', '.png', '.p12', '.cer') and not re.search(r'camel-examples.(examples|docs|fixtures|upstream)|templates.blank', str(p)) and p.is_file()]:
         t = f.read_text(encoding='utf-8'); fr = re.findall(r"\b(?:une|les|dans|avec|pour|aucune?|n'est|doit|qui|sont|fichier|erreur)\b", t); ok(f'{f.relative_to(ROOT).as_posix()} in English', len(fr) == 0, fr[:4])
+    # transformation tools; the six format chains run only where bench.py setup has been done
+    import transform; from verify_functions import same
+    pom = (ROOT / 'bench/transform-runner/pom.xml').read_text(encoding='utf-8'); cv = load_json(ROOT / 'catalog/camel-quarkus.json')['camel']; ok('transformation runner on the catalogue version', f'<camel.version>{cv}<' in pom, cv)
+    ok('output type', [transform.output_of(x) for x in ('%dw 2.0\noutput application/csv header=true\n---\n1', 'payload', '%dw 2.0\noutput json\n---\n1')] == ['application/csv', None, 'application/json'])
+    ok('XML compared by meaning', transform.equal('<a:x xmlns:a="u" p="1" q="2">\n <b/>\n</a:x>', '<z:x xmlns:z="u" q="2" p="1"><b></b></z:x>', same) and not transform.equal('<a>1</a>', '<a>1.0</a>', same) and not transform.equal('a\n', 'a\r\n', same))
+    if transform.dw_exe().exists() and transform.runner_ready(): run(0, 'dataweave-to-jsonata/scripts/verify_transform.py', S / 'dataweave-to-jsonata/evals/formats')
+    else: print('format chains not run: bench.py setup')
     ids = [x['fn'] for x in load_yaml(S / 'dataweave-to-jsonata/references/functions.yaml')['rules']]; ok('unique DataWeave rules', len(ids) == len(set(ids)), [i for i in ids if ids.count(i) > 1])
 finally: shutil.rmtree(tmp, ignore_errors=True)
 for f in fails: print('- ' + f)

@@ -28,4 +28,8 @@ python "${CLAUDE_SKILL_DIR}/scripts/build.py" work/<app>
 2. `blocked` not empty: code 2. Do not delete the element to move forward; see the **preflight** skill.
 3. A connector version was lowered: read the release notes between the two versions.
 
+## A defect of the application
+
+When a run on Mule reveals a defect, the person chooses: reproduce it, or fix it. A fix is written in `analysis/decisions.yaml` (`id`, `kind: defect fixed`, `file`, `before`, `after`, `reason`) and `adapt.py --force` applies it to the copy, every time. Never edit `mule-ce/` by hand, and never fix without the person's decision: the source stays as it is, and the report names the gap.
+
 Never put real secrets in `--values`. The systems are simulated, any value will do.

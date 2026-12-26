@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Runs a chain of Camel steps outside any project. Same Camel version as catalog/camel-quarkus.json: evals/run.py checks it. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>m2c</groupId>
+  <artifactId>transform-runner</artifactId>
+  <version>1</version>
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <camel.version>4.22.2</camel.version>
+  </properties>
+  <dependencyManagement>
+    <dependencies>
+      <dependency><groupId>org.apache.camel</groupId><artifactId>camel-bom</artifactId><version>${camel.version}</version><type>pom</type><scope>import</scope></dependency>
+    </dependencies>
+  </dependencyManagement>
+  <dependencies>
+    <dependency><groupId>org.apache.camel</groupId><artifactId>camel-core</artifactId></dependency>
+    <dependency><groupId>org.apache.camel</groupId><artifactId>camel-jsonata</artifactId></dependency>
+    <dependency><groupId>org.apache.camel</groupId><artifactId>camel-xj</artifactId></dependency>
+    <dependency><groupId>org.apache.camel</groupId><artifactId>camel-xslt-saxon</artifactId></dependency>
+    <dependency><groupId>org.apache.camel</groupId><artifactId>camel-jsonpath</artifactId></dependency>
+    <dependency><groupId>org.apache.camel</groupId><artifactId>camel-jackson</artifactId></dependency>
+    <dependency><groupId>org.apache.camel</groupId><artifactId>camel-jacksonxml</artifactId></dependency>
+    <dependency><groupId>org.apache.camel</groupId><artifactId>camel-csv</artifactId></dependency>
+    <dependency><groupId>org.apache.camel</groupId><artifactId>camel-flatpack</artifactId></dependency>
+    <dependency><groupId>org.apache.camel</groupId><artifactId>camel-json-validator</artifactId></dependency>
+    <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-nop</artifactId><version>2.0.17</version></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-dependency-plugin</artifactId><version>3.8.1</version>
+        <executions><execution><phase>package</phase><goals><goal>copy-dependencies</goal></goals><configuration><outputDirectory>${project.build.directory}/lib</outputDirectory><includeScope>runtime</includeScope></configuration></execution></executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

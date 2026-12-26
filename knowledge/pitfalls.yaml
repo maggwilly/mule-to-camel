@@ -151,3 +151,15 @@
   fix: freeze.py lock checks the coverage itself. Link each case to its obligations (covers) or leave them out with a reason (waived).
   skill: baseline-freeze
   fixed: true
+- id: mule-output-type-not-inferred
+  match: 'Unable to infer a output media type as more than one is being used'
+  cause: An expression without an output directive reads inputs of different types (a JSON variable and a header, for example). DataWeave refuses it, in the original application too; MUnit suites that mock the variables or the calls do not show it.
+  fix: Not an effect of the CE adaptation. Report it as a defect of the application and let the person choose, reproduce the 500 or add an output directive to that expression, before freezing.
+  skill: test-case-design
+  fixed: false
+- id: dataweave-cli-differs-from-mule
+  match: 'identical samples on the DataWeave CLI'
+  cause: The DataWeave CLI has a newer engine than Mule 4.9; CSV output and the trailing zeros of numbers in XML are different.
+  fix: Use the CLI to work fast, and close the translate stage with verify_transform.py --mule, required by state.py.
+  skill: dataweave-to-jsonata
+  fixed: true
