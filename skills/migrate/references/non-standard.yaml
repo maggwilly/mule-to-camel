@@ -1,0 +1,24 @@
+# What makes a project non-standard. A standard project is approved automatically at every stage;
+# a non-standard one waits for a person while the other projects go on.
+# found: script   checked by state.py when a stage is closed, from the files of the analysis (scripts/criteria.py)
+# found: agent    reported by the agent of the stage, recorded by the lead with state.py classify
+criteria:
+- {id: out-of-bench, stage: preflight, found: script, when: 'preflight does not answer ce: Mule 3, batch, Enterprise connector, unknown module, no Mule CE of that version'}
+- {id: custom-connector, stage: adapt, found: script, when: 'a custom connector other than a logger is replaced: the tests judge the replacement, not the original'}
+- {id: defect-fixed, stage: adapt, found: script, when: 'the copy fixes a defect of the source: the reference is no longer the original behaviour'}
+- {id: unusual-workaround, stage: map, found: script, when: 'an element has no Camel equivalent and is not in standardWorkarounds below'}
+- {id: many-waivers, stage: cases, found: script, when: 'more than a quarter of the obligations have no test'}
+- {id: unproven-transformation, stage: translate, found: script, when: 'a transformation is written another way than JSONata, xj or XSLT and was not compared with DataWeave'}
+- {id: red-on-camel, stage: parity, found: script, when: 'a test stays red on Camel and is only explained'}
+- {id: harmful-original, stage: any, found: agent, when: 'the original application can lose or duplicate money or data, or expose personal data, whether this is kept or fixed'}
+- {id: sensitive-log, stage: map, found: agent, when: 'a log holds sensitive data and masking it is not obviously right'}
+- {id: contract-loss, stage: contract, found: agent, when: 'the OpenAPI contract cannot say what the RAML said'}
+- {id: unstable-reference, stage: mule-green, found: agent, when: 'two runs on Mule disagree, or a case only passes with a tolerance'}
+- {id: frozen-test-wrong, stage: any, found: agent, when: 'a frozen test must change'}
+- {id: too-much-java, stage: camel, found: agent, when: 'more than three project classes, or one above 60 lines'}
+- {id: no-parity, stage: parity, found: agent, when: 'five attempts on a case without success'}
+- {id: other, stage: any, found: agent, when: 'anything a careful colleague would not decide alone; say what'}
+
+# Known and always handled the same way: no approval.
+standardWorkarounds: ['api-gateway:.*', 'secure-properties:.*', 'mule-secure-configuration-property-module', 'tracking:.*']
+maxWaived: 0.25

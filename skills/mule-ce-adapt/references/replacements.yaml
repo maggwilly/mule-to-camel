@@ -1,5 +1,5 @@
 # Custom connectors replaced by standard elements in the CE copy. The first matching rule wins.
-# A project adds its own in work/<app>/analysis/replacements.yaml, same format, plus reason and approvedBy.
+# A project adds its own in work/<app>/analysis/replacements.yaml, same format, plus a reason; the project is then non-standard, unless it is a logger.
 #   namespace : regular expression on the whole namespace address     plugin : regular expression on groupId:artifactId, removed from the POM
 #   logs      : free when the rule replaces a logger: the log format no longer has to match the original
 #   elements  : element name -> remove | unwrap (keep what it contains) | the replacement XML

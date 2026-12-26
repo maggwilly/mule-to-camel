@@ -8,7 +8,7 @@ description: Records the log format of a Mule 4 application (log4j2 layout, fiel
 python "${CLAUDE_SKILL_DIR}/scripts/log_map.py" <source application> work/<app>
 ```
 
-The gate closes on a logger that writes the whole message or a sensitive field. Decide with the person, in `analysis/logs.decisions.yaml`: `{"identifier": keep | mask | remove}`.
+The gate closes on a logger that writes the whole message or a sensitive field. Write the decision in `analysis/logs.decisions.yaml`: `{"identifier": keep | mask | remove}`. `mask` and `remove` are standard; keeping sensitive data in clear is for a person (criterion `sensitive-log`).
 
 ## A custom logger that was replaced
 

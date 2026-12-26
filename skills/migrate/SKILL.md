@@ -26,7 +26,7 @@ python "${CLAUDE_SKILL_DIR}/scripts/state.py" show [project]  # where are we
 
 Run it from the workspace (or with `--root`). Always begin with `next`: it reads `state.json` and resumes at the first unfinished stage, after an interruption too.
 
-**One project or all of them.** Asked for one project: `next <project>` until it is finished. Asked for the whole folder: `next` until it answers that nothing is left. In both cases projects are migrated **one after the other**: a second project does not start while the first is unfinished. When `next` answers that a person is awaited, ask for the approval and stop there. A project that cannot go on (Enterprise module, missing source) is set aside with `block <project> --reason "…"`, and the queue continues.
+**One project or all of them.** Asked for one project: `next <project>` until it is finished. Asked for the whole folder: `next` until it answers that nothing is left. In both cases projects are migrated **one after the other**: a second project does not start while the first is unfinished. A project that waits for a person does not hold the others: `next` goes on with the following one and comes back to it once accepted. Ask nothing in the middle of a folder; at the end, show `output/REPORT.md`, which lists the non-standard projects with what a person must decide. A project that cannot go on for another reason (removed, out of reach) is set aside with `block`.
 
 ## The stages
 
@@ -35,28 +35,43 @@ Run it from the workspace (or with `--root`). Always begin with `next`: it reads
 | preflight | mule-analyst | preflight | verdict `ce`, or reasons handled |
 | inventory | mule-analyst | mule-inventory | gate open |
 | adapt | bench-operator | mule-ce-adapt | `dist/mule/app.jar` exists |
-| map | mule-analyst | mule-flow-map, mule-error-map, mule-log-map, camel-dependency-map | gates open, **human approval** of the workarounds |
-| cases | test-designer | test-case-design | every obligation covered, **human approval** |
+| map | mule-analyst | mule-flow-map, mule-error-map, mule-log-map, camel-dependency-map | gates open |
+| cases | test-designer | test-case-design | every obligation covered |
 | tests | test-designer | citrus-author | Citrus YAML written |
 | mule-green | bench-operator | bench-env, parity-run | two green runs on Mule |
-| freeze | bench-operator | baseline-freeze | LOCK set, **human approval** |
+| freeze | bench-operator | baseline-freeze | LOCK set |
 | contract | mule-analyst | raml-to-openapi | OpenAPI contract, losses decided |
 | translate | translator | dataweave-to-jsonata | each transformation equal on its samples |
 | camel | camel-builder | camel-project, camel-examples | check green, `dist/camel` exists |
-| parity | bench-operator, parity-judge, camel-builder | parity-run, parity-diagnose | every case green, REPORT.md, **human approval** |
+| parity | bench-operator, parity-judge, camel-builder | parity-run, parity-diagnose | every case green, REPORT.md |
 
 For each stage:
 
 1. `state.py start <project> <stage>` opens `steps/<project>/<stage>.md`.
 2. Do the stage. Fill in the report as you go: **Done** (with the exact last line of each gate), **Worked around** (no equivalent, what replaces it), **Remarks** (doubts, defects found, decisions and who took them). Write `None` rather than leaving a section empty. A person who was not there must understand it.
 3. `state.py done <project> <stage>` checks the evidence and the report, then writes the final status.
-4. `state.py approve <project> <stage> --by <name>` where approval is required. Record an approval only if the person gave it in the conversation.
+4. If the agent reports a criterion of a non-standard project, `state.py classify <project> --criterion <id> --reason "…"`, before `done`. With `--now` when the stage cannot be finished without a person.
 
 **Everything written is in English**: stage reports, `REPORT.md`, `TRACE.md`, comments, reasons given to `block`, whatever language the person speaks. Only texts of the application (messages, contract, data) keep theirs. `state.py done` refuses a French document. To correct the documents of a finished project: edit them in `work/<project>/`, then `state.py redeliver <project>`, which refuses any other change.
 
 `state.py` writes the status block and the final status: never edit them, nor `state.json`. Redoing a stage invalidates the following ones, on purpose; their reports say so.
 
 `contract` produces the OpenAPI file, which `cases` uses for its contract obligations. When the source contract is RAML, run `convert.py` before `cases`, then confirm the stage in its turn.
+
+## Standard or non-standard
+
+**A standard project is approved automatically.** Its gates are enough: nobody is asked anything, and `state.py` writes "approved automatically" at `map`, `cases`, `freeze` and `parity`.
+
+**A non-standard project waits for a person**, at whatever stage it was found, from the very first. The criteria are in `references/non-standard.yaml`:
+
+- `found: script`: `done` checks them by itself in the files of the stage;
+- `found: agent`: the agent of the stage reports them, you record them with `classify`. Have **mule-analyst** check them at `preflight` and after `map`, before you close the stage.
+
+The stage in progress is finished, then the project pauses and the queue goes on with the next one. When the person accepts, `state.py approve <project> --by <name>`: the project takes its turn again, and stays standard for everything else until another criterion is met. If they refuse, redo the stage as they say, then record their acceptance.
+
+Only a person closes a mark: record an acceptance only if they gave it in the conversation, for that point. Do not avoid a mark by wording the reason away, and do not mark a project to be on the safe side: a usual difficulty goes under *Remarks*.
+
+The classification is written by `state.py`, never by hand: at the end of the project's `REPORT.md`, and in `output/REPORT.md` for the whole folder. If a criterion turns out to be too wide or too narrow, change the file (**capitalize** skill), not the project.
 
 ## Delegating
 
@@ -84,4 +99,4 @@ Triage first with `preflight.py --all input`: it tells which projects the bench 
 
 ## REPORT.md
 
-`work/<project>/REPORT.md`, copied into the output, in English. Write: cases passed, dependencies worked around, project Java classes and why no component was enough, accepted differences and by whom, properties to provide in production, and what the bench did **not** verify (gateway policies, simulated connectors, load).
+`work/<project>/REPORT.md`, copied into the output, in English. Write: cases passed, dependencies worked around, project Java classes and why no component was enough, accepted differences and by whom (`state.py` adds the classification), properties to provide in production, and what the bench did **not** verify (gateway policies, simulated connectors, load).

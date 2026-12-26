@@ -17,10 +17,14 @@ python "${CLAUDE_SKILL_DIR}/scripts/preflight.py" --all <root folder>
 
 It also chooses the Mule CE to test on, from the project's own version (see **bench-env**). Compare it with production; `--mule <version>` corrects it.
 
+## Standard or not, from the start
+
+Any verdict other than `ce` makes the project non-standard (`out-of-bench`) as soon as the stage closes: a person decides, and the other projects go on. A project that is `ce` can still be non-standard for what it does: the **mule-analyst** agent checks the criteria of the **migrate** skill at this first stage, then again after `map`.
+
 ## Handling `review`
 
 1. **Unknown module**: custom connector: write a replacement rule (**mule-ce-adapt** skill). Otherwise find its target in the Camel catalogue, add it with the **capitalize** skill, run again.
-2. **Enterprise connector that speaks HTTP** (Salesforce, ServiceNow, NetSuite…): it does not start on CE. The baseline can then come from a run under licence, or from recorded exchanges. Ask the person what they have.
+2. **Enterprise connector that speaks HTTP** (Salesforce, ServiceNow, NetSuite…): it does not start on CE. The baseline can then come from a run under licence, or from recorded exchanges. Say in the reason what the person can provide.
 3. **Batch** (`batch:job`): reserved for Enterprise. Same choice. Do not rewrite the batch to run it on CE: we would test our rewrite, not the original.
 4. **Mule domain**: ask for the domain project, it carries shared configurations.
 

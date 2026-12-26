@@ -35,7 +35,6 @@ A connector written in-house often comes from a private repository, needs a lice
   namespace: 'http://www\.mulesoft\.org/schema/mule/acme-audit'
   plugin: '.*:acme-audit-connector'
   reason: private connector, posts the event to the audit service
-  approvedBy: <name>
   elements:
     config: remove
     send: '<http:request method="POST" config-ref="Audit" path="/events"><http:body>{>body}</http:body></http:request>'
@@ -45,7 +44,7 @@ A connector written in-house often comes from a private repository, needs a lice
 1. Read what the connector really does: its source or its documentation, not its name. Not found: ask the person.
 2. Write the rule. What it does not carry over appears after `dropped:` in `ce-adaptations.json`: read each one.
 3. **A logger is secondary to business code.** It becomes the ordinary `<logger>` with no approval (`logs: free`): the layout may differ from the original. Message, level, correlation id and masking of sensitive data stay.
-4. **Any other connector changes behaviour**: `reason` and `approvedBy` are required, because the tests then run on the replacement and not on the original. Say it in the step report, under *Worked around*.
+4. **Any other connector changes behaviour**: `reason` is required, because the tests then run on the replacement and not on the original. The project becomes non-standard by itself when `adapt` closes. Say it in the step report, under *Worked around*.
 5. Useful to other projects: move the rule to `references/replacements.yaml` with the **capitalize** skill.
 
 ## Check before going on
@@ -56,6 +55,6 @@ A connector written in-house often comes from a private repository, needs a lice
 
 ## A defect of the application
 
-When a run on Mule reveals a defect, the person chooses: reproduce it, or fix it. A fix is written in `analysis/decisions.yaml` (`id`, `kind: defect fixed`, `file`, `before`, `after`, `reason`) and `adapt.py --force` applies it to the copy, every time. Never edit `mule-ce/` by hand, and never fix without the person's decision: the source stays as it is, and the report names the gap.
+When a run on Mule reveals a defect, reproduce it: that is the standard. If it can lose or duplicate money or data, or makes the application useless, the project is non-standard (`harmful-original`, see the **migrate** skill) and the person chooses: reproduce it, or fix it. A fix is written in `analysis/decisions.yaml` (`id`, `kind: defect fixed`, `file`, `before`, `after`, `reason`) and `adapt.py --force` applies it to the copy, every time. Never edit `mule-ce/` by hand, and never fix without the person's decision: the source stays as it is, and the report names the gap.
 
 Never put real secrets in `--values`. The systems are simulated, any value will do.

@@ -51,7 +51,7 @@ def main():
     n = lambda t: sum(r['type'] == t for r in rows)
     print(f"{len(rows)} rows: {n('direct')} direct, {n('adapt')} to adapt, {n('workaround')} workarounds")
     for r in rows:
-        if r['type'] == 'workaround' and not r.get('decided'): print(f"needs approval: {r['name']} -> {', '.join(c['name'] for c in r['camel']) or '-'}; {r['note']}")
+        if r['type'] == 'workaround' and not r.get('decided'): print(f"workaround: {r['name']} -> {', '.join(c['name'] for c in r['camel']) or '-'}; {r['note']}")
     gate(problems, 'every element has a target')
 
 

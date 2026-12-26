@@ -19,7 +19,7 @@ It relies on two files shared by all projects, at the plugin root:
 |---|---|
 | `direct` | same role, copy the settings |
 | `adapt` | equivalent, but some behaviour differs: read `note` |
-| `workaround` | no equivalent: **human approval** before going on |
+| `workaround` | no equivalent. Usual ones (gateway policies, encrypted properties) are accepted automatically; any other makes the project non-standard |
 
 ## Choosing a workaround
 

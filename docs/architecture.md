@@ -16,7 +16,7 @@ Three rules carry everything else:
 
 1. **A script judges, not the agent.** Each stage ends with a gate: `GATE OPEN`, or `GATE CLOSED` with the list of problems.
 2. **Whoever writes Camel does not see the tests.** Otherwise the expected answers could be copied.
-3. **A person decides what commits the business**: workarounds, test cases, freeze, final result.
+3. **A person decides on what is out of the ordinary, and only on that.** A standard project is approved automatically by its gates. A project classified as non-standard waits for a person, without holding the others.
 
 ## 1.2 The building blocks
 
@@ -24,7 +24,7 @@ Three rules carry everything else:
 
 | Block | Role |
 |---|---|
-| Lead | the Claude Code session that applies the `migrate` skill: it delegates, runs each gate again itself, asks for the approvals |
+| Lead | the Claude Code session that applies the `migrate` skill: it delegates, runs each gate again itself, records what is non-standard |
 | Agents | six specialists, each with its own writing rights |
 | Skills | nineteen pieces of know-how: a method, scripts, a gate |
 | Shared knowledge | Camel Quarkus catalogue, Mule equivalents, pitfalls already met, Camel examples |
@@ -35,9 +35,20 @@ Three rules carry everything else:
 
 ![The twelve stages](architecture/02-stages.png)
 
-The projects of `input/` are migrated **one after the other**, a single one or all of them. The next one starts when the previous one is finished, or set aside with a reason. After an interruption, `state.json` tells where to resume.
+The projects of `input/` are migrated **one after the other**, a single one or all of them. The next one starts when the previous one is finished, set aside with a reason, or waiting for a person because it is non-standard. After an interruption, `state.json` tells where to resume.
 
-## 1.4 Entry filters and adaptation
+## 1.4 Standard and non-standard projects
+
+| | Standard project | Non-standard project |
+|---|---|---|
+| Approval | automatic, at every stage | a person, on the point that is out of the ordinary |
+| When it is known | | at any stage, from the very first |
+| Effect on the other projects | | none: the queue goes on |
+| Where it is written | final report | final report, with the criterion, the reason and the decision |
+
+The `mule-analyst` agent classifies, from preflight and again after the maps. The scripts find by themselves what the files can prove, and any other agent can report a criterion at its own stage. Section 2.2 gives the criteria.
+
+## 1.5 Entry filters and adaptation
 
 ![Entry filters and adaptation](architecture/11-entry-filters-and-adaptation.png)
 
@@ -51,15 +62,15 @@ The projects of `input/` are migrated **one after the other**, a single one or a
 
 MuleSoft does not publish every Enterprise patch as CE. The toolbox then takes the closest published release of the same 4.x line and shows both numbers. If production runs another version than the project says, give it with `preflight.py … --mule <version>`.
 
-**Custom connectors are replaced by rules.** JSON Logger becomes the ordinary `logger`. Logs being secondary to business code, their format no longer has to be identical; the message, the level, the correlation identifier and the masking of sensitive data remain. For any other connector, the rule carries a reason and the name of the person who accepts it, because the tests then judge the replacement and not the original.
+**Custom connectors are replaced by rules.** JSON Logger becomes the ordinary `logger`. Logs being secondary to business code, their format no longer has to be identical; the message, the level, the correlation identifier and the masking of sensitive data remain. For any other connector, the rule carries a reason and the project becomes non-standard, because the tests then judge the replacement and not the original.
 
-## 1.5 The folders
+## 1.6 The folders
 
 ![Folders](architecture/09-folders.png)
 
 The toolbox is shared through GitHub. The projects, their data and their follow-up stay on the machine that migrates.
 
-## 1.6 Accounts and access
+## 1.7 Accounts and access
 
 | Element | Account needed |
 |---|---|
@@ -80,34 +91,62 @@ On a VPS, Claude Code is signed in separately: `/login` for personal use, or an 
 | Gate of the stage | the script of the skill | moving on with a known problem |
 | Evidence on disk | `state.py done` | declaring a stage finished without a result |
 | Complete report | `state.py done` | leaving "done", "worked around" or "remarks" empty, or writing them in French |
-| Human approval | `state.py approve --by` | letting a workaround through in silence |
+| Classification | `state.py done`, or `classify` on the report of an agent | letting something out of the ordinary through in silence |
+| Decision of a person | `state.py approve --by`, non-standard projects only | going on without the person where one is needed |
 | Frozen tests | `freeze.py`, hash of each file | changing a test so that it passes |
 | Delivery | `state.py`, at `parity` | delivering with an unexplained red test, or overwriting a delivery that was modified |
 
-## 2.2 The twelve stages
+## 2.2 The criteria of a non-standard project
 
-| Stage | Agent | Evidence required in `work/<project>/` | Approval |
+They are in `skills/migrate/references/non-standard.yaml`; to widen or narrow one, change that file.
+
+| Criterion | Stage | Found by | When |
 |---|---|---|---|
-| 1. `preflight` | mule-analyst | `analysis/preflight.json` (verdict, Mule version) | |
-| 2. `inventory` | mule-analyst | `analysis/inventory.json` | |
-| 3. `adapt` | bench-operator | `analysis/ce-adaptations.json`, `dist/mule/app.jar` | |
-| 4. `map` | mule-analyst | `flow-map.md`, `errors.json`, `logs.json`, `dependencies.json` | yes |
-| 5. `cases` | test-designer | `analysis/obligations.json`, `analysis/test-cases.yaml` | yes |
-| 6. `tests` | test-designer | `tests/` | |
-| 7. `mule-green` | bench-operator | `runs/`, two green runs | |
-| 8. `freeze` | bench-operator | `baseline/LOCK` | yes |
-| 9. `contract` | mule-analyst | `contract/openapi.yaml` | |
-| 10. `translate` | translator | `analysis/transformations.json`, `analysis/verified-on-mule.json` | |
-| 11. `camel` | camel-builder | `camel/pom.xml`, `camel/TRACE.md`, `dist/camel/quarkus-run.jar` | |
-| 12. `parity` | bench-operator, then parity-judge if a case is red | `REPORT.md` | yes |
+| `out-of-bench` | preflight | script | preflight does not answer ce: Mule 3, batch, Enterprise connector, unknown module, no Mule CE of that version |
+| `custom-connector` | adapt | script | a custom connector other than a logger is replaced: the tests judge the replacement, not the original |
+| `defect-fixed` | adapt | script | the copy fixes a defect of the source: the reference is no longer the original behaviour |
+| `unusual-workaround` | map | script | an element has no Camel equivalent and is not in standardWorkarounds below |
+| `many-waivers` | cases | script | more than a quarter of the obligations have no test |
+| `unproven-transformation` | translate | script | a transformation is written another way than JSONata, xj or XSLT and was not compared with DataWeave |
+| `red-on-camel` | parity | script | a test stays red on Camel and is only explained |
+| `harmful-original` | any | agent | the original application can lose or duplicate money or data, or expose personal data, whether this is kept or fixed |
+| `sensitive-log` | map | agent | a log holds sensitive data and masking it is not obviously right |
+| `contract-loss` | contract | agent | the OpenAPI contract cannot say what the RAML said |
+| `unstable-reference` | mule-green | agent | two runs on Mule disagree, or a case only passes with a tolerance |
+| `frozen-test-wrong` | any | agent | a frozen test must change |
+| `too-much-java` | camel | agent | more than three project classes, or one above 60 lines |
+| `no-parity` | parity | agent | five attempts on a case without success |
+| `other` | any | agent | anything a careful colleague would not decide alone; say what |
 
-## 2.3 The agents and their sequence
+- **Usual workarounds are standard**: policies of the API gateway, encrypted properties, JSON Logger. So are a misleading status or an odd message of the original: they are reproduced and written in the report.
+- **What happens then**: the stage in progress is finished, the project pauses, the queue goes on. After `approve`, the project takes its turn again and everything else stays automatic, until another criterion is met.
+- **Only a person closes a mark.** Doing the stage again removes a mark found by a script if its cause is gone, never one reported by an agent.
+- **Where it is written**: at the end of the project's `REPORT.md`, and in `output/REPORT.md`, the final report of the whole folder.
+
+## 2.3 The twelve stages
+
+| Stage | Agent | Evidence required in `work/<project>/` |
+|---|---|---|
+| 1. `preflight` | mule-analyst | `analysis/preflight.json` (verdict, Mule version) |
+| 2. `inventory` | mule-analyst | `analysis/inventory.json` |
+| 3. `adapt` | bench-operator | `analysis/ce-adaptations.json`, `dist/mule/app.jar` |
+| 4. `map` | mule-analyst | `flow-map.md`, `errors.json`, `logs.json`, `dependencies.json` |
+| 5. `cases` | test-designer | `analysis/obligations.json`, `analysis/test-cases.yaml` |
+| 6. `tests` | test-designer | `tests/` |
+| 7. `mule-green` | bench-operator | `runs/`, two green runs |
+| 8. `freeze` | bench-operator | `baseline/LOCK` |
+| 9. `contract` | mule-analyst | `contract/openapi.yaml` |
+| 10. `translate` | translator | `analysis/transformations.json`, `analysis/verified-on-mule.json` |
+| 11. `camel` | camel-builder | `camel/pom.xml`, `camel/TRACE.md`, `dist/camel/quarkus-run.jar` |
+| 12. `parity` | bench-operator, then parity-judge if a case is red | `REPORT.md` |
+
+## 2.4 The agents and their sequence
 
 ![Sequence of the agents](architecture/04-agent-sequence.png)
 
 | Agent | Role | Writes in |
 |---|---|---|
-| `mule-analyst` | understands the application: content, flows, errors, logs, dependencies, contract | `analysis/`, `contract/` |
+| `mule-analyst` | understands the application: content, flows, errors, logs, dependencies, contract; **classifies the project as standard or non-standard** | `analysis/`, `contract/` |
 | `bench-operator` | adapts the Mule copy, runs the bench, freezes the tests; fixes neither tests nor routes | `mule-ce/`, `bench/`, `dist/`, `runs/`, `baseline/` |
 | `test-designer` | designs the cases and writes the Citrus tests in YAML | `test-cases.yaml`, `obligations.json`, `tests/` |
 | `translator` | translates DataWeave and proves that the results are equal | `mapping/`, `xslt/` of the Camel project |
@@ -120,15 +159,15 @@ On a VPS, Claude Code is signed in separately: `/login` for personal use, or an 
 
 These prohibitions are instructions given to the agents: no technical lock enforces them yet. The frozen tests themselves are protected by their hash.
 
-## 2.4 The skills
+## 2.5 The skills
 
 ![The skills of each agent](architecture/06-skills-by-agent.png)
 
 | Skill | Main script | Role in the bench |
 |---|---|---|
-| `migrate` | `state.py` | order of the stages, follow-up, resume, delivery |
+| `migrate` | `state.py`, `criteria.py` | order of the stages, follow-up, resume, criteria of non-standard projects, final reports, delivery |
 | `capitalize` | `pitfalls.py` | recognises a known pitfall in a log, records the new ones |
-| `preflight` | `preflight.py` | says whether the bench can take the project, chooses the Mule version, triages a portfolio |
+| `preflight` | `preflight.py` | says whether the bench can take the project, chooses the Mule version, triages a portfolio; first look for non-standard projects |
 | `mule-inventory` | `inventory.py` | lists the whole content; the other stages read it |
 | `mule-flow-map` | `flow_map.py` | draws the flows, lists the branches to test |
 | `mule-error-map` | `error_map.py` | links each possible error to its handling and its answer |
@@ -146,7 +185,7 @@ These prohibitions are instructions given to the agents: no technical lock enfor
 | `camel-examples` | `find.py` | finds the part of an example to reuse |
 | `parity-diagnose` | none | method to find the cause of a difference |
 
-## 2.5 A run of the bench
+## 2.6 A run of the bench
 
 ![A run of the bench](architecture/07-bench-run.png)
 
@@ -154,7 +193,7 @@ These prohibitions are instructions given to the agents: no technical lock enfor
 - `bench.py` only stops what it started. A port in use is reported, never freed by force.
 - Nothing isolates the application from the network: all its addresses must point to `localhost` before the first run.
 
-## 2.6 The proof of the transformations
+## 2.7 The proof of the transformations
 
 ![Proof of the transformations](architecture/08-transformation-proof.png)
 
@@ -167,7 +206,7 @@ These prohibitions are instructions given to the agents: no technical lock enfor
 
 The DataWeave CLI answers within seconds during the work. The proof that closes the stage runs on Mule CE, in the version of the project. `--gaps` removes the fields one by one, because JSONata says nothing where DataWeave stops with an error.
 
-## 2.7 The follow-up of a project
+## 2.8 The follow-up of a project
 
 ![States of a project](architecture/10-project-states.png)
 
@@ -176,18 +215,21 @@ The DataWeave CLI answers within seconds during the work. The proof that closes 
 | `scan` | registers the projects of `input/` |
 | `next [project]` | says what to do now; also used to resume |
 | `start`, `done` | opens and closes a stage with its report |
-| `approve --by` | records the approval of a person |
+| `classify --criterion --reason` | marks a project non-standard; `--now` when the stage cannot be finished without a person |
+| `approve --by` | records what a person accepts on a non-standard project |
 | `block --reason`, `unblock` | sets a project aside, takes it back |
 | `redeliver` | refreshes the documents of a delivery, never its code |
 | `show [project]` | shows where the projects stand |
 
-## 2.8 Language and documents
+## 2.9 Language and documents
 
 Everything the bench writes is in English: reports, `TRACE.md`, comments, documentation. `state.py` refuses a stage whose documents are in French, and `evals/run.py` checks the toolbox itself. Texts that belong to the application (messages, contract, test data) keep their language.
 
+`output/REPORT.md` is the final report of the folder: class, status and tests of each project, then the non-standard ones with what a person decides. It is written by `state.py`.
+
 A delivery holds two documents: `REPORT.md`, the result of the migration, and `TRACE.md`, which Camel route replaces each Mule flow.
 
-## 2.9 What the bench does not prove
+## 2.10 What the bench does not prove
 
 - load and response times;
 - the policies of the API gateway (quotas, client control);

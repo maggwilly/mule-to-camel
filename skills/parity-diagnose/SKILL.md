@@ -23,7 +23,7 @@ description: Finds why a test that is green on Mule is red on Camel and how to c
 
 A difference is not a reason to write Java: the cause is almost always an option, a header, a handler or an expression.
 
-At most five attempts per case. Then stop and present to the person: the exact difference, the probable cause, the options (reproduce, accept, change component).
+At most five attempts per case. Then stop: the project is non-standard (`no-parity`). Give for the person: the exact difference, the probable cause, the options (reproduce, accept, change component).
 
 Forbidden: changing a test or an expected value, adding `@ignore@`, hard-coding an expected value, handling a special case based on the test data.
 
