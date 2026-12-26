@@ -66,7 +66,7 @@ public class ContractRouter {
     public void route(Exchange exchange) {
         var in = exchange.getMessage();
         String method = in.getHeader(Exchange.HTTP_METHOD, String.class);
-        String path = in.getHeader(Exchange.HTTP_URI, String.class);
+        String path = in.getHeader(Exchange.HTTP_URI, String.class).split("\\?", 2)[0];   // CamelHttpUri holds the query too
         path = path.startsWith(basePath) ? path.substring(basePath.length()) : path;
         if (!path.startsWith("/")) path = "/" + path;
         for (Route r : routes) {

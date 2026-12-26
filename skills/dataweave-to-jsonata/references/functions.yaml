@@ -61,8 +61,10 @@ rules:
 - {fn: 'as String', dw: 'payload.x as String', js: '$string(x)'}
 - {fn: 'as String number format', dw: 'payload.big as String {format: "#,##0.00", locale: "en"}', js: '$formatNumber(big, "#,##0.00")', note: 'without locale, DataWeave uses the server language: the same script gives "1 234 567,89" on a French machine'}
 - {fn: 'as String format and locale', dw: 'payload.big as String {format: "#,##0.00", locale: "de"}', js: '$dwFormat(big, "#,##0.00", "de")', via: java}
+- {fn: number given as text in a computation, dw: '"15050" / 100', js: '$number("15050") / 100', note: 'DataWeave converts by itself, JSONata fails: convert first when a system may send a number as text'}
 - {fn: 'as Number', dw: 'payload.num as Number', js: '$number(num)'}
 - {fn: 'as Boolean', dw: '"true" as Boolean', js: '"true" = "true"', note: '$boolean("false") is true: compare with the text'}
+- {fn: 'number format, exact half', dw: '0.125 as String {format: "#,##0.00", locale: "de"}', js: '$dwFormat(0.125, "#,##0.00", "de")', via: java, note: 'DataWeave rounds half up; $formatNumber rounds half to even and gives 0.12'}
 - {fn: 'as DateTime then format', dw: '(payload.d as DateTime) as String {format: "yyyyMMdd"}', js: '$fromMillis($toMillis(d), "[Y0001][M01][D01]")'}
 - {fn: 'as Date then format', dw: '(payload.day as Date) as String {format: "dd/MM/yyyy"}', js: '$fromMillis($toMillis(day & "T00:00:00Z"), "[D01]/[M01]/[Y0001]")'}
 - {fn: 'date parsing with format', dw: '("29/03/2026" as Date {format: "dd/MM/yyyy"}) as String {format: "yyyy-MM-dd"}', js: '$dwDate("29/03/2026", "dd/MM/yyyy", "yyyy-MM-dd")', via: java}

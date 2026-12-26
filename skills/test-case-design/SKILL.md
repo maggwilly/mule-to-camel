@@ -18,6 +18,8 @@ Write `analysis/test-cases.yaml` (format: `references/test-cases.md`). Each obli
 - The body sent to the downstream system matters as much as the response: that is where transformation differences hide.
 - An expected value comes from a **measurement on Mule**, then a review. If Mule has a defect, note it and ask: reproduce it or fix it?
 
+- **One request with a query parameter the contract does not declare**: APIkit ignores it, a hand-made router may answer 404.
+
 ## Data that reveals differences between DataWeave and JSONata
 
 Put it in the nominal cases, not aside:

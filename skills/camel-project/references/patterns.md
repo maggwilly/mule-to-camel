@@ -111,6 +111,8 @@ A `flow` called by `flow-ref`, on the contrary, keeps its own handler: name noth
 | body on an operation that declares none | accepted | 400: drop the body first |
 | HTTP verb that does not exist | 405 | technical error |
 
+`CamelHttpUri` holds the query string too. A condition of the entry route on the path must read `CamelHttpPath`, otherwise `?a=1` changes the branch.
+
 `matchOnUriPrefix` on `/api` also matches `/apifoo`: listen on `/api/`.
 
 ## Answer of a downstream system read by a condition
@@ -118,6 +120,8 @@ A `flow` called by `flow-ref`, on the contrary, keeps its own handler: name noth
 A business code inside an HTTP 200 decides the rest of the flow, and DataWeave is strict about it. `["000"]` or `0` is not `"000"`, a missing code is null, an answer that is not JSON fails. A plain JSONata comparison lets the first two through. Give the classification its own `.jsonata`, test the type with `$type`, read the field with `$lookup`, and send `{"payload":${body}}` so that an empty or cut answer fails too.
 
 Preemptive basic authentication is written on `http`: `authMethod: Basic`, `authUsername`, `authPassword: RAW({{…}})`, `authenticationPreemptive: true`.
+
+JSONata reads a list of one object as the object itself, where DataWeave fails or answers a list. Refuse a list before the mapping when the answer must be an object.
 
 ## Error type and logs
 

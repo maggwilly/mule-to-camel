@@ -41,8 +41,11 @@ public class M2cFunctions {
         frame.bind("dwBetween", (Object a, Object b) -> Period.between(LocalDate.parse((String) b), LocalDate.parse((String) a)).toString());
         frame.bind("dwHash", (Object algo, Object s) -> digest((String) algo, bytes(s)));
         fn3(frame, "dwHmac", (algo, key, s) -> hmac((String) algo, bytes(key), bytes(s)));
-        fn3(frame, "dwFormat", (n, pattern, locale) -> new DecimalFormat((String) pattern,
-                DecimalFormatSymbols.getInstance(Locale.forLanguageTag((String) locale))).format(dec(n)));
+        fn3(frame, "dwFormat", (n, pattern, locale) -> {
+            var f = new DecimalFormat((String) pattern, DecimalFormatSymbols.getInstance(Locale.forLanguageTag((String) locale)));
+            f.setRoundingMode(java.math.RoundingMode.HALF_UP);   // as DataWeave; Java's default gives 0.12 for 0.125
+            return f.format(dec(n));
+        });
         fn3(frame, "dwDate", (s, in, out) -> format(out).format(format(in).parse((String) s)));
         fn3(frame, "dwZone", (s, zone, out) -> format(out).format(OffsetDateTime.parse((String) s).atZoneSameInstant(ZoneId.of((String) zone))));
         fn3(frame, "dwPlus", (s, amount, out) -> format(out).format((TemporalAccessor) plus((String) s, (String) amount)));
