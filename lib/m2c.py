@@ -98,6 +98,17 @@ def load_yaml(path):
     return yaml.safe_load(path.read_text(encoding='utf-8'))
 
 
+def replacements(work=None):
+    """Custom connectors replaced by standard elements: the project's rules, then the toolbox's."""
+    own = Path(work) / 'analysis/replacements.yaml' if work else None; own = (load_yaml(own) or []) if own and own.exists() else []
+    for r in own:
+        if len(str(r.get('reason') or '')) < 10 or not r.get('approvedBy'): fail(f"replacements.yaml, {r.get('id')}: reason and approvedBy are required, replacing a connector changes what the tests run on")
+    return own + load_yaml(PLUGIN / 'skills/mule-ce-adapt/references/replacements.yaml')
+
+
+def replacement(rules, uri): return next((r for r in rules if re.fullmatch(r['namespace'], uri)), None)
+
+
 def fail(message, code=1):
     print('ERROR ' + message, file=sys.stderr); sys.exit(code)
 

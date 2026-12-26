@@ -5,13 +5,14 @@ adapt.py <source application> <work/app folder> [--env local] [--values test-val
 
 Writes work/app/mule-ce/ and work/app/analysis/ce-adaptations.json. Applies the defects the person chose to fix,
 written in work/app/analysis/decisions.yaml: [{id, kind: defect fixed, file, before, after, reason}].
+Replaces custom connectors by standard elements: references/replacements.yaml, then work/app/analysis/replacements.yaml.
 Codes: 0 adapted, 2 elements to handle by hand or Enterprise runtime required, 1 usage error.
 """
 import argparse, re, shutil, sys
 from pathlib import Path
-from xml.sax.saxutils import quoteattr
+from xml.sax.saxutils import escape, quoteattr
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'lib'))
-from m2c import NS, CORE, parse, mule_files, save_json, load_yaml, fail
+from m2c import NS, CORE, parse, mule_files, save_json, load_yaml, replacements, replacement, fail
 
 EE, SECURE, GATEWAY = NS + 'ee/core', NS + 'secure-properties', NS + 'api-gateway'
 DOC_NAME = 'doc:name'
@@ -19,6 +20,7 @@ MARK = '.m2c-ce'
 # Modules with no equivalent in CE: never rewritten.
 EE_ONLY = {'ee/batch': 'batch processing', 'batch': 'batch processing', 'ee/tracking': 'business tracking',
            'tracking': 'business tracking', 'ee/data-weave': 'Enterprise DataWeave module', 'ee/cache': 'cache'}
+BUILD_PLUGIN = '4.1.2'   # builds with JDK 8 and 17
 EE_PLUGINS = load_yaml(Path(__file__).resolve().parents[1] / 'references/enterprise-plugins.yaml')
 
 
@@ -27,7 +29,7 @@ class Adapter:
         self.src, self.dst, self.env, self.values = src, work / 'mule-ce', env, values
         self.work, self.changes, self.blockers, self.warnings = work, [], [], []
         self.res = self.dst / 'src/main/resources'
-        self.scripts = 0; self.secure = {}
+        self.scripts = 0; self.secure = {}; self.rules = replacements(work)
 
     def change(self, rule, file, line, before, after):
         self.changes.append(dict(rule=rule, file=str(file), line=line, before=before, after=after))
@@ -49,7 +51,7 @@ class Adapter:
         for path in mule_files(self.dst):
             data, edits = path.read_bytes(), []
             root, rel = parse(data), path.relative_to(self.dst).as_posix()
-            self.visit(root, rel, edits)
+            self.data = data; self.visit(root, rel, edits)
             head_end = root.children[0].start if root.children else root.end
             for s, e, new in sorted(edits, key=lambda x: -x[0]):
                 data = data[:s] + new.encode('utf-8') + data[e:]
@@ -64,10 +66,12 @@ class Adapter:
             n = re.sub(r"""p\((['"])secure::""", r'p(\1ce-secure.', t)
             if n != t: dwl.write_text(n, encoding='utf-8', newline='\n')
 
-    def visit(self, node, rel, edits):
-        for c in node.children:
+    def visit(self, node, rel, edits, only=None):
+        for c in node.children if only is None else only:
             short = c.ns[len(NS):] if c.ns.startswith(NS) else c.ns
-            if c.ns == EE and c.local == 'transform':
+            rule = replacement(self.rules, c.ns)
+            if rule: edits.append((c.start, c.end, self.replace(c, rule, rel)))
+            elif c.ns == EE and c.local == 'transform':
                 new = self.transform(c, rel)
                 if new is not None: edits.append((c.start, c.end, new))
             elif c.ns == EE:
@@ -81,6 +85,28 @@ class Adapter:
                 edits.append((c.start, c.end, self.secure_config(c, rel)))
             else:
                 self.visit(c, rel, edits)
+
+    def replace(self, c, rule, rel):
+        """A custom connector's element, rewritten with standard elements."""
+        to = (rule.get('elements') or {}).get(c.local)
+        if to is None: self.block(rel, c.line, c.tag, f"no rule for this element in the replacement {rule['id']}"); return ''
+        params = [x for x in c.children if x.ns == c.ns and x.local not in rule['elements']]; inner = [x for x in c.children if x not in params]; edits, body = [(x.start, x.end, '') for x in params if inner and inner[0].start < x.start < inner[-1].start], ''; self.visit(c, rel, edits, inner)
+        if inner:
+            body = self.data[inner[0].start:inner[-1].end]; base = inner[0].start
+            for s, e, new in sorted(edits, key=lambda x: -x[0]): body = body[:s - base] + new.encode('utf-8') + body[e - base:]
+            body = body.decode('utf-8')
+        used = set()
+        def fill(m):
+            name, _, default = m[1].partition('|'); used.add(name)
+            if name == '*': return body
+            v = next((x.text.strip() for x in params if x.local == name[1:]), None) if name[0] == '>' else c.attr(name)
+            return escape(default if v is None else v, {'"': '&quot;', '\n': '&#10;'})
+        out = '' if to == 'remove' else body if to == 'unwrap' else re.sub(r'\{(\*|>?[\w:-]+(?:\|[^{}]*)?)\}', fill, to)
+        if inner and to != 'unwrap' and '*' not in used: self.block(rel, c.line, c.tag, f"the replacement {rule['id']} loses the {len(inner)} processor(s) it contains: use {{*}} or unwrap")
+        for p in set(re.findall(r'</?([\w-]+):', to)) - set(c.nsmap): self.block(rel, c.line, c.tag, f"the replacement {rule['id']} uses the prefix {p}, which this file does not declare")
+        lost = sorted({k for k in c.attrs if not k.startswith('doc:') and k not in used | {'config-ref', 'configurationRef', 'name'}} | {'>' + x.local for x in params if '>' + x.local not in used}) if to != 'remove' else []
+        self.change(f"replaced: {rule['id']}", rel, c.line, c.tag, (to if to in ('remove', 'unwrap') else out) + (f"; dropped: {', '.join(lost)}" if lost else ''))
+        return out
 
     def transform(self, t, rel):
         outs = []
@@ -134,7 +160,7 @@ class Adapter:
         head_len = len(data) - (len(data) - head_end) if head_end <= len(data) else len(data)
         head, rest = data[:head_len].decode('utf-8'), data[head_len:]
         for prefix, uri in list(root.nsmap.items()):
-            if uri in (EE, SECURE, GATEWAY) and uri not in used:
+            if (uri in (EE, SECURE, GATEWAY) or replacement(self.rules, uri)) and uri not in used:
                 head = re.sub(r'\s+xmlns:%s\s*=\s*("[^"]*"|\'[^\']*\')' % re.escape(prefix), '', head)
                 head = re.sub(r'%s\s+\S+?\.xsd' % re.escape(uri), '', head)
         return head.encode('utf-8') + rest
@@ -176,20 +202,28 @@ class Adapter:
         pom = self.dst / 'pom.xml'
         if not pom.exists(): fail('pom.xml is missing')
         self.parents(pom, self.src / 'pom.xml', 1)
-        for f in [pom, *sorted((self.dst / '.parents').glob('*/pom.xml'))]:
-            data = f.read_bytes(); edits = []
+        poms = [pom, *sorted((self.dst / '.parents').glob('*/pom.xml'))]; props = {}
+        for f in poms: [props.setdefault(x.local, x.text.strip()) for x in parse(f.read_bytes()).walk() if x.parent is not None and x.parent.local == 'properties']
+        for f in poms:
+            data = f.read_bytes(); edits, tags = [], []
             for n in parse(data).walk():
                 val = lambda k: next((c.text.strip() for c in n.children if c.local == k), '')
                 gav = val('groupId') + ':' + val('artifactId')
                 if n.local == 'dependency':
                     if val('artifactId') == 'mule-secure-configuration-property-module' or val('groupId') == 'com.mulesoft.munit':
                         edits.append((n.start, n.end)); self.change('pom', f.relative_to(self.dst).as_posix(), n.line, gav, 'dependency removed')
+                    elif r := next((r for r in self.rules if r.get('plugin') and re.fullmatch(r['plugin'], gav)), None):
+                        edits.append((n.start, n.end)); self.change('pom', f.relative_to(self.dst).as_posix(), n.line, gav, f"dependency removed, replaced: {r['id']}")
                     elif val('classifier') == 'mule-plugin' and f == pom:
                         why = next((p['reason'] for p in EE_PLUGINS if re.fullmatch(p['match'], gav)), None)
                         if why: self.block('pom.xml', n.line, gav, why)
+                elif n.local == 'plugin' and val('artifactId') == 'mule-maven-plugin' and (v := next((c for c in n.children if c.local == 'version'), None)) is not None:
+                    now = re.sub(r'\$\{([^}]+)\}', lambda m: props.get(m[1], m[0]), v.text.strip())
+                    # Plugins 3.x need classes that Maven 3.9 no longer has. It builds the JAR and is not part of it.
+                    if re.match(r'\d', now) and version(now) < (4, 0): tags.append((v.start, v.end)); self.change('pom', f.relative_to(self.dst).as_posix(), v.line, f'mule-maven-plugin {now}', f'mule-maven-plugin {BUILD_PLUGIN}, build tool only')
                 elif n.local == 'plugin' and val('artifactId') == 'munit-maven-plugin':
                     edits.append((n.start, n.end)); self.change('pom', f.relative_to(self.dst).as_posix(), n.line, gav, 'plugin removed')
-            for s, e in sorted(edits, reverse=True): data = data[:s] + data[e:]
+            for s, e, new in sorted([(s, e, b'') for s, e in edits] + [(s, e, f'<version>{BUILD_PLUGIN}</version>'.encode()) for s, e in tags], reverse=True): data = data[:s] + new + data[e:]
             f.write_bytes(data)
         art = self.dst / 'mule-artifact.json'
         if art.exists():

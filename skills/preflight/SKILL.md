@@ -15,9 +15,11 @@ python "${CLAUDE_SKILL_DIR}/scripts/preflight.py" --all <root folder>
 | `review` | Enterprise module, batch, domain, unknown module | see below |
 | `out` | Mule 3, or a project without flows | leave it out of the batch |
 
+It also chooses the Mule CE to test on, from the project's own version (see **bench-env**). Compare it with production; `--mule <version>` corrects it.
+
 ## Handling `review`
 
-1. **Unknown module**: find its target in the Camel catalogue, add it with the **capitalize** skill, run again.
+1. **Unknown module**: custom connector: write a replacement rule (**mule-ce-adapt** skill). Otherwise find its target in the Camel catalogue, add it with the **capitalize** skill, run again.
 2. **Enterprise connector that speaks HTTP** (Salesforce, ServiceNow, NetSuite…): it does not start on CE. The baseline can then come from a run under licence, or from recorded exchanges. Ask the person what they have.
 3. **Batch** (`batch:job`): reserved for Enterprise. Same choice. Do not rewrite the batch to run it on CE: we would test our rewrite, not the original.
 4. **Mule domain**: ask for the domain project, it carries shared configurations.

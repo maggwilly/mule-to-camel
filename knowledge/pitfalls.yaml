@@ -169,3 +169,15 @@
   fix: host.py gives them back at each start.
   skill: bench-env
   fixed: true
+- id: old-mule-maven-plugin
+  match: 'mule-maven-plugin:3\.\d+\.\d+.*(A required class was missing|BasicRepositoryConnectorFactory)|connector/basic/BasicRepositoryConnectorFactory'
+  cause: mule-maven-plugin 3.x needs Maven classes that Maven 3.9 no longer has.
+  fix: adapt.py raises it to 4.1.2 in the copy; that version builds with JDK 8 and 17 and is not part of the JAR.
+  skill: mule-ce-adapt
+  fixed: true
+- id: properties-ignored-by-old-launcher
+  match: 'charset=windows-1252|Ã©'
+  cause: The launcher of Mule 4.2 ignores -M-D parameters without a word. Encoding, time zone and the addresses of simulated systems were lost.
+  fix: host.py passes them in JAVA_TOOL_OPTIONS, which every JVM reads. Never go back to -M-D.
+  skill: bench-env
+  fixed: true

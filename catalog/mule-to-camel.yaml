@@ -4,6 +4,7 @@
 #   type  : direct | adapt | workaround | none
 #   edition : EE when the module requires a Mule Enterprise runtime
 connectors:
+- {match: 'json-logger', camel: [log], ops: {config: log, logger: log, logger-scope: log}, type: adapt, note: 'custom logger: ordinary log step; message, level and correlation id kept, layout free'}
 - {match: 'http|mule-http-connector', camel: [platform-http, http], ops: {listener: platform-http, listener-config: platform-http, request: http, request-config: http}, type: adapt, note: 'the Camel client raises an error outside 200-299; align okStatusCodeRange with response-validator and timeouts with responseTimeout'}
 - {match: 'mule-apikit|mule-apikit-module', camel: [rest-openapi, platform-http], type: adapt, note: 'direct:operationId routes; request validation; reproduce statuses and bodies of APIKIT errors'}
 - {match: 'apikit-soap|mule-soapkit-module', camel: [cxf], type: adapt, note: 'WSDL contract kept; SOAP faults to reproduce'}

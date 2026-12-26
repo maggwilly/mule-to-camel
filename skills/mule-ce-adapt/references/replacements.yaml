@@ -1,0 +1,15 @@
+# Custom connectors replaced by standard elements in the CE copy. The first matching rule wins.
+# A project adds its own in work/<app>/analysis/replacements.yaml, same format, plus reason and approvedBy.
+#   namespace : regular expression on the whole namespace address     plugin : regular expression on groupId:artifactId, removed from the POM
+#   logs      : free when the rule replaces a logger: the log format no longer has to match the original
+#   elements  : element name -> remove | unwrap (keep what it contains) | the replacement XML
+#     {name} an attribute   {name|default} with a default   {>child} the text of a child element   {*} the processors it contains
+#     An attribute or child the template does not use is listed as dropped in ce-adaptations.json.
+- id: json-logger
+  namespace: 'http://www\.mulesoft\.org/schema/mule/json-logger'
+  plugin: '.*:json-logger'
+  logs: free
+  elements:
+    config: remove
+    logger: '<logger level="{priority|INFO}" message="{message}"/>'
+    logger-scope: unwrap

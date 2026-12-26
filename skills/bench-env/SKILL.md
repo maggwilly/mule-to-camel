@@ -6,7 +6,7 @@ description: Prepares and drives the migration bench on the local machine, where
 
 ```bash
 python "${CLAUDE_SKILL_DIR}/scripts/bench.py" setup      # once per machine
-python "${CLAUDE_SKILL_DIR}/scripts/bench.py" doctor
+python "${CLAUDE_SKILL_DIR}/scripts/bench.py" doctor [work/<app>]
 python "${CLAUDE_SKILL_DIR}/scripts/bench.py" run work/<app> mule|camel
 ```
 
@@ -14,11 +14,15 @@ Needed beforehand: Python 3.10 with PyYAML; on Linux, `sh install.sh` at the roo
 
 | Program | Fixed | Changes per project |
 |---|---|---|
-| Mule CE 4.9.0, JDK 17 | a private copy of the runtime per application | `dist/mule/app.jar` |
+| Mule CE of the project's version, JDK 8 or 17 | a private copy of the runtime per application | `dist/mule/app.jar` |
 | Camel, JDK 21 | | `dist/camel/` (quarkus-app) |
 | Citrus 5.2.1, JDK 21 | launcher in `bench/citrus-runner` | `tests/*.yaml`, `runs/` |
 
 `run` starts the application, waits until it is deployed, runs the tests, keeps `app.log` and `citrus.log` in `runs/<id>/`, then stops what it started. Language, time zone and encoding are forced to the same values everywhere (`lib/host.py`), because they change what DataWeave writes.
+
+## The Mule version
+
+Each application runs on the Mule CE of **its own** version: DataWeave, the HTTP connector and error texts change from one version to the next. **preflight** reads it (`app.runtime` of the POM or its parents, else `minMuleVersion`), `setup work/<app>` downloads it once, and several versions live side by side in `~/.m2c`. MuleSoft does not publish every Enterprise patch as CE: the closest release of the same 4.x line is taken, and preflight shows both. The project may be behind production: ask the person, then `preflight.py … --mule <version>`. JDK: 8 up to 4.5, 8 or 17 from 4.6 to 4.8 as the application declares, 17 from 4.9.
 
 ## Application settings: `bench/bench.yaml`
 

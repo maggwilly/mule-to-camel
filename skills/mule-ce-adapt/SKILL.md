@@ -21,6 +21,32 @@ python "${CLAUDE_SKILL_DIR}/scripts/build.py" work/<app>
 | `api-gateway:autodiscovery` | removed, policies noted |
 | `mule-artifact.json` | `requiredProduct: MULE`, Java 17 declared from Mule 4.9 |
 | module too recent for the runtime | lowered to its latest compatible version |
+| custom connector with a replacement rule (JSON Logger…) | the standard element |
+| `mule-maven-plugin` 3.x | 4.1.2, build tool only: 3.x does not run under Maven 3.9 |
+
+The runtime is the project's own version, chosen by **preflight**; `bench.py setup work/<app>` installs it.
+
+## Replacing a custom connector
+
+A connector written in-house often comes from a private repository, needs a licence, or has no source any more. A rule rewrites its elements with standard ones. `references/replacements.yaml` holds the rules for everyone (JSON Logger); a project adds its own in `analysis/replacements.yaml`:
+
+```yaml
+- id: acme-audit
+  namespace: 'http://www\.mulesoft\.org/schema/mule/acme-audit'
+  plugin: '.*:acme-audit-connector'
+  reason: private connector, posts the event to the audit service
+  approvedBy: <name>
+  elements:
+    config: remove
+    send: '<http:request method="POST" config-ref="Audit" path="/events"><http:body>{>body}</http:body></http:request>'
+    audited: unwrap
+```
+
+1. Read what the connector really does: its source or its documentation, not its name. Not found: ask the person.
+2. Write the rule. What it does not carry over appears after `dropped:` in `ce-adaptations.json`: read each one.
+3. **A logger is secondary to business code.** It becomes the ordinary `<logger>` with no approval (`logs: free`): the layout may differ from the original. Message, level, correlation id and masking of sensitive data stay.
+4. **Any other connector changes behaviour**: `reason` and `approvedBy` are required, because the tests then run on the replacement and not on the original. Say it in the step report, under *Worked around*.
+5. Useful to other projects: move the rule to `references/replacements.yaml` with the **capitalize** skill.
 
 ## Check before going on
 

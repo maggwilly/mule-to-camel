@@ -71,14 +71,14 @@ def on_mule(cases, src, a):
             text = transform.output_of((src / c['t']['dwl']).read_text(encoding='utf-8')) not in (None, 'application/json', 'application/java')
             (app / f'c/{i}.dwl').write_text('%dw 2.0\noutput application/json indent=false\n---\n' + ('payload.^raw as String\n' if text else 'payload\n'), encoding='utf-8'); steps.append(case_step(i, before))
         return steps, ''
-    out = mule(fill, host.mule_home(a.mule_home), a.cache, a.wait, unwrap=False)
+    m = host.app_mule(a.work); out = mule(fill, host.mule_home(a.mule_home, m['ce']), a.cache, a.wait, unwrap=False, version=m['ce'], major=m['java'])
     return {i: r if 'error' in r else {'value': r['value'] if isinstance(r['value'], str) else json.dumps(r['value'])} for i, r in out.items()}
 
 
-def on_cli(cases, src):
+def on_cli(cases, src, level):
     def one(c):
         s = c['s']; ins = {'payload': (s['payload'], s['mime']) if s.get('mime') else s.get('payload'), **{k: s[k] for k in CONTEXT if k in s}}
-        return c['id'], transform.dataweave((src / c['t']['dwl']).read_text(encoding='utf-8'), ins, src)
+        return c['id'], transform.dataweave((src / c['t']['dwl']).read_text(encoding='utf-8'), ins, src, level)
     with ThreadPoolExecutor(4) as ex: return dict(ex.map(one, cases))
 
 
@@ -103,7 +103,7 @@ def main():
         if '\n---' in f.read_text(encoding='utf-8') and r not in listed: problems.append(f'{r} has no declared translation')
     proof, out = a.work / 'analysis/verified-on-mule.json', []
     def prove():
-        if a.mule and not a.part and not a.gaps and not problems: save_json(proof, {'mule': host.MULE, 'compared': [c['label'] for c in cases], 'cli only': [c['label'] for c in out]})
+        if a.mule and not a.part and not a.gaps and not problems: save_json(proof, {'mule': host.app_mule(a.work)['ce'], 'compared': [c['label'] for c in cases], 'cli only': [c['label'] for c in out]})
     if a.mule and not a.part and not a.gaps: proof.unlink(missing_ok=True)
     if not cases: prove(); gate(problems, 'nothing to compare')
     if not a.mule:
@@ -113,7 +113,7 @@ def main():
     if a.mule:   # Mule sets error, attributes and correlationId itself: they cannot be given to it
         out = [c for c in cases if set(c['s']) & set(CONTEXT[1:])]; cases = [c for c in cases if c not in out]
         if out: print(f'{len(out)} sample(s) with attributes, error or correlationId: compared with the CLI only')
-    ref = {} if not cases else on_mule(cases, src, a) if a.mule else on_cli(cases, src); cam = transform.camel([{k: c[k] for k in ('id', 'steps', 'input')} for c in cases], res)
+    ref = {} if not cases else on_mule(cases, src, a) if a.mule else on_cli(cases, src, transform.level_of(host.app_mule(a.work)['ce'])); cam = transform.camel([{k: c[k] for k in ('id', 'steps', 'input')} for c in cases], res)
     for c in cases:
         d, j = ref.get(c['id'], {'error': 'not executed'}), cam[c['id']]
         ok = 'error' in d and 'error' in j if c['s'].get('expect') == 'error' or c['s'].get('gap') and 'error' in d else 'error' not in d and 'error' not in j and transform.equal(d['value'], j['value'], same)

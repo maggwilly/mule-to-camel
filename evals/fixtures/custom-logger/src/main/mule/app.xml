@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:json-logger="http://www.mulesoft.org/schema/mule/json-logger" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/json-logger http://www.mulesoft.org/schema/mule/json-logger/current/mule-json-logger.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+  <http:listener-config name="L"><http:listener-connection host="0.0.0.0" port="8081"/></http:listener-config>
+  <json-logger:config name="JSON_Logger_Config" environment="dev"/>
+  <flow name="hello">
+    <http:listener config-ref="L" path="/test/hello"/>
+    <json-logger:logger doc:name="Start" config-ref="JSON_Logger_Config" message="#['start &amp; &quot;go&quot; ' ++ (1 &lt; 2)]" tracePoint="START" priority="WARN"><json-logger:content><![CDATA[#[payload]]]></json-logger:content></json-logger:logger>
+    <json-logger:logger-scope doc:name="Scope" configurationRef="JSON_Logger_Config">
+      <ee:transform><ee:message><ee:set-payload><![CDATA[%dw 2.0
+output text/plain
+---
+"scoped é " ++ mule.version]]></ee:set-payload></ee:message></ee:transform>
+      <json-logger:logger message="inside" config-ref="JSON_Logger_Config"/>
+    </json-logger:logger-scope>
+  </flow>
+</mule>

@@ -86,4 +86,6 @@ Projects are migrated one after the other. Each goes through twelve stages and s
 
 ## Licence
 
+The architecture, with draw.io diagrams (in French): [docs/architecture.md](docs/architecture.md).
+
 Apache License 2.0, see `LICENSE`. Mule CE is not part of this repository: `setup` downloads it from MuleSoft, under its own licence.

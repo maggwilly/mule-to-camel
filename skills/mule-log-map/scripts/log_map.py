@@ -7,7 +7,7 @@ import re, sys
 from pathlib import Path
 import xml.etree.ElementTree as ET
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'lib'))
-from m2c import load_json, load_yaml, save_json, gate, fail
+from m2c import load_json, load_yaml, save_json, replacements, gate, fail
 
 SENSIBLE = re.compile(r'password|passwd|secret|token|api_?key|authorization|\bpan\b|card_?number|cvv|iban|\bssn\b|\bcpf\b', re.I)
 QUARKUS = {'JsonTemplateLayout': 'quarkus-logging-json', 'JsonLayout': 'quarkus-logging-json', 'JSONLayout': 'quarkus-logging-json', 'PatternLayout': 'quarkus.log.console.format'}
@@ -32,17 +32,18 @@ def main():
             if uri.startswith('classpath:'):
                 p = app / 'src/main/resources' / uri[10:]
                 if p.exists(): a['template'] = load_json(p)
-    logs, problems = [], []
+    logs, problems = [], []; free = [r for r in replacements(work) if r.get('logs') == 'free' and r.get('plugin')]; gone = sorted({r['id'] for r in free for d in inv['dependencies'] if re.fullmatch(r['plugin'], f"{d.get('groupId')}:{d.get('artifactId')}")})
     for e in inv['elements']:
         if e['kind'] != 'core:logger' and 'json-logger' not in e['kind']: continue
-        m = e['attrs'].get('message', '') or ' '.join(p['text'] for p in e['params'])
+        m = e['attrs'].get('message', '') or ('' if gone else ' '.join(p['text'] for p in e['params']))
         fields = re.findall(r'[{,]\s*"?([A-Za-z_]\w*)"?\s*:', m) if '{' in m else []
         ev = re.search(r'event"?\s*:\s*"([^"]+)"', m)
         s = sorted({x.lower() for x in SENSIBLE.findall(m)}); whole = bool(re.search(r'#\[\s*(payload|attributes|message)\s*\]', m))
-        logs.append({'id': e['id'], 'at': f"{e['file']}:{e['line']}", 'level': e['attrs'].get('level', 'INFO'), 'category': e['attrs'].get('category'), 'event': ev[1] if ev else None, 'fields': fields, 'message': m, 'sensitive': s, 'wholeMessage': whole})
+        logs.append({'id': e['id'], 'at': f"{e['file']}:{e['line']}", 'level': e['attrs'].get('level') or e['attrs'].get('priority') or 'INFO', 'category': e['attrs'].get('category'), 'event': ev[1] if ev else None, 'fields': fields, 'message': m, 'sensitive': s, 'wholeMessage': whole})
         if (s or whole) and e['id'] not in dec: problems.append(f"{e['file']}:{e['line']} {'writes the whole message' if whole else 'mentions ' + ', '.join(s)}: decide in logs.decisions.yaml (keep, mask, remove)")
-    save_json(work / 'analysis/logs.json', {'appenders': appenders, 'levels': levels, 'loggers': logs, 'correlation': 'correlationId' in str(appenders) + str(logs)})
+    save_json(work / 'analysis/logs.json', {'format': 'free' if gone else 'same', 'replaced': gone, 'appenders': appenders, 'levels': levels, 'loggers': logs, 'correlation': 'correlationId' in str(appenders) + str(logs)})
     print(f"{len(logs)} loggers, {len(appenders)} destinations, format: {', '.join(sorted({a['layout'] or 'none' for a in appenders})) or 'Mule default (no log4j2.xml)'}")
+    if gone: print(f"{', '.join(gone)} replaced by the standard logger: keep the message, the level, the correlation id and the masking; the layout is free")
     gate(problems, 'format recorded, no sensitive data without a decision')
 
 

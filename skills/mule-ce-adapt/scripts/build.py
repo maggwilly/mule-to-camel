@@ -2,7 +2,7 @@
 """Build the CE copy and check the JAR before any deployment: build.py <work/app> [--mule-home <Mule CE>]
 
 Delivers dist/mule/app.jar, the only file that changes from one project to the next on the bench.
-Uses this machine's Maven and JDK 17, and the Mule CE that bench.py setup installed.
+Uses this machine's Maven, and the Mule CE and JDK of the version the application targets (preflight.py chose it, bench.py setup <work/app> installs it).
 Checks: Enterprise-only module, Mule version too recent, Java version unknown to the runtime.
 A module that is too recent is lowered to its latest compatible version. When another module pulls it in (sockets by HTTP),
 that other module is lowered: Maven and Mule always go back to the version the parent asks for.
@@ -30,11 +30,12 @@ def java_constants(blob, descriptor):
 def runtime(home):
     lib = home / 'lib/mule'; api = next(lib.glob('mule-sdk-api-*.jar'), None)
     ver = next((re.search(r'(\d+\.\d+\.\d+)', p.name)[1] for p in lib.glob('mule-core-4*.jar')), None) or re.search(r'4\.\d+\.\d+', str(home))[0]
+    if not api: return ver, None   # before 4.5 the runtime does not read the Java versions a module names
     with zipfile.ZipFile(api) as z: known = {int(x) for x in re.findall(rb'JAVA_(\d+)', z.read('org/mule/sdk/api/meta/JavaVersion.class'))}
     return ver, known
 
 
-def build(app, repo): return host.maven(['-s', PLUGIN / 'bench/mule-settings.xml', *([f'-Dmaven.repo.local={repo}'] if repo else []), 'clean', 'package', '-DskipTests'], app, 17)
+def build(app, repo, major): return host.maven(['-s', PLUGIN / 'bench/mule-settings.xml', *([f'-Dmaven.repo.local={repo}'] if repo else []), 'clean', 'package', '-DskipTests'], app, major)
 
 
 def inspect(jar, ver, known):
@@ -48,7 +49,7 @@ def inspect(jar, ver, known):
                 except KeyError: d = {}
             if d.get('requiredProduct') == 'MULE_EE': bad.append((g, a, v, 'enterprise', 'is reserved for Mule Enterprise'))
             elif vtuple(d.get('minMuleVersion', '4.0.0')) > vtuple(ver): bad.append((g, a, v, 'version', f"requires Mule {d['minMuleVersion']}"))
-            elif java_constants(blob, d) - known: bad.append((g, a, v, 'java', f'names Java {max(java_constants(blob, d))}, unknown to Mule {ver}'))
+            elif known and java_constants(blob, d) - known: bad.append((g, a, v, 'java', f'names Java {max(java_constants(blob, d))}, unknown to Mule {ver}'))
     return bad
 
 
@@ -89,7 +90,7 @@ def fits(g, a, x, ver, known, seen=()):
     with zipfile.ZipFile(io.BytesIO(blob)) as p:
         try: d = json.loads(p.read('META-INF/mule-artifact/mule-artifact.json'))
         except KeyError: d = {}
-    if d.get('requiredProduct') == 'MULE_EE' or vtuple(d.get('minMuleVersion', '4.0.0')) > vtuple(ver) or java_constants(blob, d) - known: return False
+    if d.get('requiredProduct') == 'MULE_EE' or vtuple(d.get('minMuleVersion', '4.0.0')) > vtuple(ver) or known and java_constants(blob, d) - known: return False
     return all(fits(cg, ca, cv, ver, known, (*seen, (g, a))) for (cg, ca), cv in modules_of(g, a, x).items() if re.fullmatch(r'[\d.]+', cv))
 
 
@@ -123,7 +124,7 @@ def pin(pom, g, a, x):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('work', type=Path); ap.add_argument('--mule-home', type=Path); ap.add_argument('--repo')
-    a = ap.parse_args(); app = (a.work / 'mule-ce').resolve(); ver, known = runtime(host.mule_home(a.mule_home)); pins = []
+    a = ap.parse_args(); app = (a.work / 'mule-ce').resolve(); want = host.app_mule(a.work); ver, known = runtime(host.mule_home(a.mule_home, want['ce'])); pins = []
     # Incompatibilities already found on other projects: fixed before building, with no second pass.
     memory = PLUGIN / 'knowledge/module-pins.json'; mem = load_json(memory, {'': 0})
     declared = {(d.get('groupId'), d.get('artifactId')): d.get('version') for d in load_json(a.work / 'analysis/inventory.json')['dependencies']}
@@ -131,7 +132,7 @@ def main():
         g, art, v = k.split(':')
         if declared.get((g, art)) == v: pin(app / 'pom.xml', g, art, x); pins.append({'module': art, 'from': v, 'to': x, 'reason': 'known incompatibility'}); print(f'{art} {v} lowered to {x} (seen before)', flush=True)
     for _ in range(4):
-        r = build(app, a.repo); (a.work / 'analysis/mule-build.log').write_text(r.stdout + r.stderr, encoding='utf-8')
+        r = build(app, a.repo, want['java']); (a.work / 'analysis/mule-build.log').write_text(r.stdout + r.stderr, encoding='utf-8')
         if r.returncode:
             subprocess.run([sys.executable, str(PLUGIN / 'skills/capitalize/scripts/pitfalls.py'), 'match', str(a.work / 'analysis/mule-build.log')])
             gate([l[:400] for l in r.stdout.splitlines() if l.startswith('[ERROR]') and len(l) > 12][:4] or [r.stderr[-400:]], '')
@@ -146,7 +147,7 @@ def main():
         if not bad: break
     else: gate([f'{x[1]} {x[2]} {x[4]}: pinning was not enough' for x in bad], '')
     out = a.work / 'dist/mule/app.jar'; out.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(jar, out)
-    save_json(a.work / 'analysis/mule-build.json', {'mule': ver, 'java': sorted(known), 'pins': pins, 'size': out.stat().st_size})
+    save_json(a.work / 'analysis/mule-build.json', {'mule': ver, 'jdk': want['java'], 'java': sorted(known or []), 'pins': pins, 'size': out.stat().st_size})
     gate([], f'{out} ready for Mule {ver}')
 
 

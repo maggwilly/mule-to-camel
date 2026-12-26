@@ -10,6 +10,10 @@ python "${CLAUDE_SKILL_DIR}/scripts/log_map.py" <source application> work/<app>
 
 The gate closes on a logger that writes the whole message or a sensitive field. Decide with the person, in `analysis/logs.decisions.yaml`: `{"identifier": keep | mask | remove}`.
 
+## A custom logger that was replaced
+
+`logs.json` says `format: free` when a custom logger (JSON Logger) was replaced by the standard one. The Camel project then uses ordinary `log` steps with the default layout: do not spend time copying fields, `tracePoint` or `content`. Keep the message, the level, the correlation id and the masking. `format: same`: the table below applies. If an alert or a dashboard reads these logs, tell the person.
+
 ## What must survive
 
 Ask what **reads** these logs: dashboards, alerts, audit. A field nobody reads does not need to be identical; a field used by an alert does.

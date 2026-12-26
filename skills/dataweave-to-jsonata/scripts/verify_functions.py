@@ -40,7 +40,7 @@ def rules_app(rules, data, app):
     return [case_step(r['id']) for r in rules], '<set-payload value="#[${file::c/input.dwl}]"/>'
 
 
-def mule(fill, home, cache, wait, unwrap=True):
+def mule(fill, home, cache, wait, unwrap=True, version=host.MULE, major=17):
     """Start Mule CE on a trial application written by fill(app) and return {id: value or error}."""
     run = host.mule_copy(home, cache / 'mule'); app = run / 'apps/verify'
     (app / 'c').mkdir(parents=True)
@@ -55,13 +55,13 @@ def mule(fill, home, cache, wait, unwrap=True):
 <mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd">
 {flows}</mule>''', encoding='utf-8')
     save_json(app / 'META-INF/mule-artifact/mule-artifact.json', {
-        'name': 'verify', 'minMuleVersion': '4.4.0', 'requiredProduct': 'MULE', 'configs': ['verify.xml'],
+        'name': 'verify', 'minMuleVersion': '{}.{}.0'.format(*host.numbers(version)), 'requiredProduct': 'MULE', 'configs': ['verify.xml'],
         'classLoaderModelLoaderDescriptor': {'id': 'mule', 'attributes': {'exportedResources': []}},
         'bundleDescriptorLoader': {'id': 'mule', 'attributes': {'groupId': 'm2c', 'artifactId': 'verify', 'version': '1.0.0', 'type': 'jar', 'classifier': 'mule-application'}}})
     save_json(app / 'META-INF/mule-artifact/classloader-model.json', {
         'version': '1.2.0', 'artifactCoordinates': {'groupId': 'm2c', 'artifactId': 'verify', 'version': '1.0.0', 'type': 'jar', 'classifier': 'mule-application'}, 'dependencies': []})
     log = run / 'logs/mule-app-verify.log'
-    p = host.mule_start(run, {}, cache / 'mule-console.log')
+    p = host.mule_start(run, {}, cache / 'mule-console.log', major)
     text = ''
     try:
         limit = time.time() + wait
