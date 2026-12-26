@@ -70,7 +70,7 @@ class Follow:
         for k in STEPS:
             x, mine = st.get(k, {}), self.open(name, k)
             if x.get('done') and not mine: continue
-            return ('blocked' if p.get('blocked') else 'waiting for approval' if x.get('done') or any(m.get('now') for m in mine) else 'in progress' if st else 'to do'), k
+            return ('blocked' if p.get('blocked') else 'waiting for approval' if x.get('done') or any(m.get('now') for m in mine) else 'to do' if not st else 'in progress' if self.s['current'] == name else 'to resume'), k
         return 'finished', None
 
     # -- report of a stage --------------------------------------------------
@@ -123,13 +123,13 @@ class Follow:
         c = self.s['current']; return c if c in self.s['projects'] and self.status(c)[0] == 'in progress' else None
 
     def next(self, name=None):
-        name = name or self.active() or next((n for n in sorted(self.s['projects'], key=lambda n: (self.status(n)[0] == 'to do', n)) if self.status(n)[0] in ('in progress', 'to do')), None)
+        name = name or self.active() or next((n for n in sorted(self.s['projects'], key=lambda n: (self.status(n)[0] == 'to do', n)) if self.status(n)[0] in ('to resume', 'to do')), None)
         if not name:
             self.show(); wait = [n for n in self.s['projects'] if self.status(n)[0] == 'waiting for approval']
             print(f"nothing left to do without a person: {', '.join(sorted(wait))}" if wait else 'nothing left to migrate'); sys.exit(3)
         p = self.project(name); st, k = self.status(name)
         if self.active() not in (None, name) and st not in ('finished', 'blocked', 'waiting for approval'): fail(f'{self.active()} is in progress: finish it, or set it aside with block. Projects are migrated one at a time')
-        if st != 'in progress' and st != 'to do': print(f"{name}: {st}" + (f' of {k}, see steps/{name}/{k}.md' if st == 'waiting for approval' else f": {p['blocked']}" if st == 'blocked' else '')); sys.exit(3)
+        if st not in ('in progress', 'to resume', 'to do'): print(f"{name}: {st}" + (f' of {k}, see steps/{name}/{k}.md' if st == 'waiting for approval' else f": {p['blocked']}" if st == 'blocked' else '')); sys.exit(3)
         print(f"project  {name}\nstage    {k} ({list(STEPS).index(k) + 1}/{len(STEPS)}){', started' if p['stages'].get(k) else ''}\nskills   {', '.join(STEPS[k][0])}\nsource   {p['source']}\nwork     work/{name}\nreport   steps/{name}/{k}.md")
 
     def before(self, name, step):
@@ -201,10 +201,11 @@ class Follow:
         self.mark(name, k or 'preflight', criterion, reason, 'agent', now_ or not k); self.save(); self.stamp(name, k or 'preflight'); self.show(name)
 
     def approve(self, name, by):
-        p = self.project(name); mine = self.open(name)
+        p = self.project(name); mine = self.open(name); free = not self.active()
         if not by.strip() or by.strip() == AUTO: fail('--by: the name of the person')
         if not mine: fail(f'{name} waits for nothing: a standard project is approved automatically')
         for m in mine: m['by'], m['on'] = by, now()
+        if free and self.status(name)[0] == 'to resume': self.s['current'] = name   # several accepted at once: the first goes on, the others follow
         for k, x in p['stages'].items():
             if x.get('done') and STEPS[k][2] and not x.get('by'): x['by'] = by
         if p.get('delivered') and p['stages'].get('parity', {}).get('done'): self.redeliver(name)

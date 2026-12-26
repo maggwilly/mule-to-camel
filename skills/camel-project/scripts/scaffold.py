@@ -109,6 +109,21 @@ def check_routes(app, cat):
     for f in routes: entries(load_yaml(f))
     bad += [f'{f.name}: only routes/*.camel.yaml is loaded, rename it' for f in (res / 'routes').glob('*.y*ml') if f not in routes]
     if not routes: bad.append('no route in src/main/resources/routes')
+    seen, confs, used = {}, set(), set()   # three mistakes that only show at startup, or never
+    def steps(n, f):
+        if isinstance(n, list): [steps(x, f) for x in n]
+        if not isinstance(n, dict): return
+        for k, v in n.items():
+            if k == 'routeConfiguration' and isinstance(v, dict) and v.get('id'): confs.add(v['id'])
+            if k == 'routeConfigurationId' and isinstance(v, str): used.update(x.strip() for x in v.split(','))
+            if k == 'id' and isinstance(v, str): seen.setdefault(v, []).append(f)
+            e = (v if isinstance(v, str) else v.get('expression') if isinstance(v, dict) else None) if k == 'simple' else None
+            bare = re.sub(r"\$\{[^}]*}|'[^']*'", '', e) if isinstance(e, str) else ''
+            if '(' in bare and '&&' in bare and '||' in bare: bad.append(f'{f}: simple does not accept && and || mixed with parentheses, use two nested choices: {e[:60]}')
+            if k != 'rest': steps(v, f)   # the id of a REST operation may be the one of its route
+    for f in routes: steps(load_yaml(f), f.name)
+    bad += [f'step id {k} is used {len(v)} times ({", ".join(sorted(set(v)))}): startup fails' for k, v in seen.items() if len(v) > 1]
+    if used: bad += [f'routeConfiguration {c}: no route names it in routeConfigurationId, it does nothing' for c in sorted(confs - used)]
     uris, names = gen.uses(app)
     for u in set(uris):
         m = re.match(r'(jsonata|xslt-saxon|xslt|xj|json-validator|validator):(?:classpath:)?([^?]+)', u); file = res / m[2] if m and '$' not in m[2] and m[2] != 'identity' else None

@@ -163,6 +163,12 @@
   fix: Use the CLI to work fast, and close the translate stage with verify_transform.py --mule, required by state.py.
   skill: dataweave-to-jsonata
   fixed: true
+- id: retries-of-an-earlier-case
+  match: "header element 'x-correlation-id', expected '[^']+' but was|Received message while waiting for timeout"
+  cause: A red case made the application call again, and its repetitions reach the simulated system during the next cases.
+  fix: Read the first red case only, correct it, run everything again; the others are usually its consequence.
+  skill: parity-diagnose
+  fixed: false
 - id: mule-wrapper-not-executable
   match: 'wrapper-linux-x86-\d+ \(Found but not executable'
   cause: The Mule zip, extracted by Python on Linux, loses the execution rights of bin and of lib/boot/tanuki/exec.

@@ -10,7 +10,7 @@ criteria:
 - {id: many-waivers, stage: cases, found: script, when: 'more than a quarter of the obligations have no test'}
 - {id: unproven-transformation, stage: translate, found: script, when: 'a transformation is written another way than JSONata, xj or XSLT and was not compared with DataWeave'}
 - {id: red-on-camel, stage: parity, found: script, when: 'a test stays red on Camel and is only explained'}
-- {id: harmful-original, stage: any, found: agent, when: 'the original application can lose or duplicate money or data, or expose personal data, whether this is kept or fixed'}
+- {id: harmful-original, stage: any, found: agent, when: 'the original application can lose or duplicate money or data, or expose personal data, whether this is kept or fixed. Look at each retry around a write that takes 4xx as an answer: after a timeout, is a refusal of the second attempt reported as final although the first one may have succeeded?'}
 - {id: sensitive-log, stage: map, found: agent, when: 'a log holds sensitive data and masking it is not obviously right'}
 - {id: contract-loss, stage: contract, found: agent, when: 'the OpenAPI contract cannot say what the RAML said'}
 - {id: unstable-reference, stage: mule-green, found: agent, when: 'two runs on Mule disagree, or a case only passes with a tolerance'}

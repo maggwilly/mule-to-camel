@@ -100,6 +100,32 @@ A `flow` called by `flow-ref`, on the contrary, keeps its own handler: name noth
 
 `error-mapping`: the same `setProperty` in the `onException` of the calling route.
 
+## Same refusals as APIkit
+
+`ContractRouter` finds the faults of a request, but its choices are those of the validator. APIkit stops at the first fault, in the order headers, `Accept`, `Content-Type`, body, and its fixed texts differ. `templates/error-envelope.jsonata` puts both right: copy it into `mapping/`, call it before `to-api-error`, and list in it the mandatory headers of the contract. In the entry route, check by hand what the validator does not see:
+
+| Request | APIkit | ContractRouter alone |
+|---|---|---|
+| body without `Content-Type` | 415 | accepted |
+| `Accept` on an operation whose success has no body | accepted | 406: remove the header first |
+| body on an operation that declares none | accepted | 400: drop the body first |
+| HTTP verb that does not exist | 405 | technical error |
+
+`matchOnUriPrefix` on `/api` also matches `/apifoo`: listen on `/api/`.
+
+## Answer of a downstream system read by a condition
+
+A business code inside an HTTP 200 decides the rest of the flow, and DataWeave is strict about it. `["000"]` or `0` is not `"000"`, a missing code is null, an answer that is not JSON fails. A plain JSONata comparison lets the first two through. Give the classification its own `.jsonata`, test the type with `$type`, read the field with `$lookup`, and send `{"payload":${body}}` so that an empty or cut answer fails too.
+
+Preemptive basic authentication is written on `http`: `authMethod: Basic`, `authUsername`, `authPassword: RAW({{…}})`, `authenticationPreemptive: true`.
+
+## Error type and logs
+
+- Remove the `muleErrorType` property once an error is handled inside a flow, otherwise the next error takes its type.
+- An inner `on-error-continue` can also be written `doTry` / `doCatch`, with `onWhen` for the type.
+- The MDC takes `camel.mdc.customProperties`; `customExchangeProperties` fails at startup. The stack trace is `${exception.stacktrace}`, all lower case.
+- Start Java with `-Dstdout.encoding=UTF-8`, otherwise accents of the console logs are lost on a machine in another encoding. The bench does it.
+
 ## choice ✔
 
 `when` / `otherwise` with `simple` or `jsonpath`. For a rich DataWeave condition, compute it into a variable with a small JSONata file.
