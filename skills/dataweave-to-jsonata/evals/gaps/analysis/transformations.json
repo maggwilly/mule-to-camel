@@ -1,0 +1,1 @@
+[{"name": "seats", "dwl": "dw/seats.dwl", "jsonata": "seats.jsonata", "samples": [{"payload": {"capacity": 12, "booked": 5, "note": "x"}}, {"payload": {"capacity": 1, "booked": 5}}]}]

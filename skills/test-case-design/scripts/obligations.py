@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Establish what the tests must cover, then check the coverage.
 
-obligations.py list  <work/app> [--contract <openapi>]   write analysis/obligations.json
+obligations.py list  <work/app> [--contract <openapi>]   write analysis/obligations.json; contract/openapi.yaml of the application by default
 obligations.py check <work/app>                          compare with analysis/test-cases.yaml
 """
 import re, sys
@@ -31,6 +31,7 @@ def listing(work, contract):
                 if m not in ('get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'): continue
                 for s in op.get('responses', {}): obl.append({'id': f'contract:{m.upper()} {p} {s}', 'kind': 'contract', 'at': str(contract), 'what': f'response {s}'})
                 for q in [*ops.get('parameters', []), *op.get('parameters', [])]:
+                    for k in (q.get('$ref') or '').split('/')[1:]: q = (doc if k == 'components' else q)[k]
                     if q.get('required') and q.get('in') != 'path': obl.append({'id': f"contract:{m.upper()} {p} without {q['name']}", 'kind': 'contract', 'at': str(contract), 'what': f"{q['in']} {q['name']} missing"})
                 if (op.get('requestBody') or {}).get('required'): obl.append({'id': f'contract:{m.upper()} {p} invalid body', 'kind': 'contract', 'at': str(contract), 'what': 'body that violates the schema'})
     seen = {}; [seen.setdefault(o['id'], o) for o in obl]
@@ -60,6 +61,6 @@ def check(work):
 
 
 a = sys.argv
-if len(a) >= 3 and a[1] == 'list': listing(Path(a[2]), a[a.index('--contract') + 1] if '--contract' in a else None)
+if len(a) >= 3 and a[1] == 'list': listing(Path(a[2]), a[a.index('--contract') + 1] if '--contract' in a else next((f for f in [Path(a[2]) / 'contract/openapi.yaml'] if f.exists()), None))
 elif len(a) == 3 and a[1] == 'check': check(Path(a[2]))
 else: fail(__doc__)

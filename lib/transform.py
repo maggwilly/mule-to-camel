@@ -16,8 +16,10 @@ RUNNER = host.HOME / 'transform-runner'
 EXT = {'application/json': '.json', 'application/xml': '.xml', 'text/xml': '.xml', 'application/csv': '.csv', 'text/csv': '.csv', 'text/plain': '.txt', 'application/yaml': '.yaml', 'application/x-ndjson': '.ndjson', 'application/x-www-form-urlencoded': '.urlencoded'}
 
 
+def dw_available(): return platform.system() in DW_BUILDS and (platform.system() == 'Darwin') == (platform.machine().lower() in ('arm64', 'aarch64'))
+
+
 def dw_source():
-    if platform.system() not in DW_BUILDS: fail('no DataWeave CLI for this system')
     name, sha = DW_BUILDS[platform.system()]; return f'https://github.com/mulesoft/data-weave-cli/releases/download/v{DW}/dw-cli-{DW}-{name}.zip', sha
 
 
@@ -31,6 +33,7 @@ def output_of(script):
 
 def dataweave(script, inputs, root=None):
     """script: text. inputs: {name: value}, a value being JSON data or ('text', 'mime type'). root: folder of the imported modules."""
+    if not dw_available(): fail('MuleSoft publishes no DataWeave CLI for this machine: compare with verify_transform.py --mule')
     if not dw_exe().exists(): fail('DataWeave CLI not found: run bench.py setup')
     script = re.sub(r'^(\s*)output\s+(application/)?java\b.*$', r'\1output application/json', script, count=1, flags=re.M)   # the CLI has no Java objects
     with tempfile.TemporaryDirectory() as t:

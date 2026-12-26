@@ -34,6 +34,10 @@ try:
     # obligations
     run(0, 'test-case-design/scripts/obligations.py', 'list', w); (w / 'analysis/test-cases.yaml').write_text('servers: {b: {port: 1}}\ncases:\n- {id: TC-001, title: t, covers: ["main#nominal"], when: {method: GET, path: /x}, backend: [{server: b, method: GET, path: /a, respond: {status: 503}}], then: {status: 200, body: {a: 1}}}\n', encoding='utf-8')
     run(2, 'test-case-design/scripts/obligations.py', 'check', w); run(0, 'citrus-author/scripts/generate.py', w)
+    # the contract of the work folder is read without --contract, parameters given by reference included
+    cw = tmp / 'ref-w'; (cw / 'analysis').mkdir(parents=True); (cw / 'contract').mkdir(); [shutil.copyfile(w / 'analysis' / x, cw / 'analysis' / x) for x in ('inventory.json', 'branches.json', 'errors.json')]
+    (cw / 'contract/openapi.yaml').write_text("paths: {/x: {get: {parameters: [{$ref: '#/components/parameters/K'}], responses: {'200': {}}}}}\ncomponents: {parameters: {K: {name: X-K, in: header, required: true}}}\n", encoding='utf-8')
+    run(0, 'test-case-design/scripts/obligations.py', 'list', cw); ok('parameter by reference', 'contract:GET /x without X-K' in [o['id'] for o in load_json(cw / 'analysis/obligations.json')])
     t = load_yaml(w / 'tests/TC-001.citrus.yaml')['actions']; ok('fork', t[0]['http']['sendRequest']['fork'] is True); ok('Content-Type not enforced', 'contentType' not in t[-1]['http']['receiveResponse']['response'])
     ok('YAML only', {f.suffix for f in (w / 'tests').rglob('*') if f.is_file()} == {'.yaml'})
     ok('freeze refused without coverage', 'coverage: not covered' in run(2, 'baseline-freeze/scripts/freeze.py', 'lock', w))
@@ -119,7 +123,7 @@ try:
     pom = (ROOT / 'bench/transform-runner/pom.xml').read_text(encoding='utf-8'); cv = load_json(ROOT / 'catalog/camel-quarkus.json')['camel']; ok('transformation runner on the catalogue version', f'<camel.version>{cv}<' in pom, cv)
     ok('output type', [transform.output_of(x) for x in ('%dw 2.0\noutput application/csv header=true\n---\n1', 'payload', '%dw 2.0\noutput json\n---\n1')] == ['application/csv', None, 'application/json'])
     ok('XML compared by meaning', transform.equal('<a:x xmlns:a="u" p="1" q="2">\n <b/>\n</a:x>', '<z:x xmlns:z="u" q="2" p="1"><b></b></z:x>', same) and not transform.equal('<a>1</a>', '<a>1.0</a>', same) and not transform.equal('a\n', 'a\r\n', same))
-    if transform.dw_exe().exists() and transform.runner_ready(): run(0, 'dataweave-to-jsonata/scripts/verify_transform.py', S / 'dataweave-to-jsonata/evals/formats')
+    if transform.dw_exe().exists() and transform.runner_ready(): run(0, 'dataweave-to-jsonata/scripts/verify_transform.py', S / 'dataweave-to-jsonata/evals/formats'); run(0, 'dataweave-to-jsonata/scripts/verify_transform.py', S / 'dataweave-to-jsonata/evals/gaps', '--gaps')
     else: print('format chains not run: bench.py setup')
     ids = [x['fn'] for x in load_yaml(S / 'dataweave-to-jsonata/references/functions.yaml')['rules']]; ok('unique DataWeave rules', len(ids) == len(set(ids)), [i for i in ids if ids.count(i) > 1])
 finally: shutil.rmtree(tmp, ignore_errors=True)

@@ -2,14 +2,14 @@
 """Drive the bench on this machine: Mule CE, Camel and Citrus are plain programs, no container.
 
 bench.py doctor                        JDK 17 and 21, Maven, Mule CE, Citrus launcher
-bench.py setup                         once per machine: download Mule CE, the DataWeave CLI (and Maven if absent), prepare the Citrus and transformation runners
+bench.py setup                         once per machine: download Mule CE, the DataWeave CLI, and the JDKs and Maven if absent; prepare the Citrus and transformation runners
 bench.py run <work/app> mule|camel     start the application, run the tests, collect the logs, stop everything, give the verdict
 
 Application settings: bench/bench.yaml
   {port: 8081, env: local, mule: {key: value}, camel: {VARIABLE: value}, servers: {name: port}}
 bench/services.yaml, optional: a Compose file for a real database or message queue. It is the only use of Docker.
 """
-import argparse, hashlib, os, re, shutil, subprocess, sys, time, urllib.request, zipfile
+import argparse, hashlib, os, re, shutil, subprocess, sys, tarfile, time, urllib.request, zipfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'lib'))
 import host, transform
@@ -23,28 +23,30 @@ def runner_ready():
     return all((RUNNER / f.relative_to(src)).is_file() and (RUNNER / f.relative_to(src)).read_bytes() == f.read_bytes() for f in [src / 'pom.xml', *(src / 'src').rglob('*.java')]) and (RUNNER / 'target/test-classes/m2c/MigrationIT.class').exists()
 
 
-def doctor(quiet=False):
-    bad = [f'JDK {v} not found: install it, or set M2C_JAVA{v}' for v in (17, 21) if not host.find_java(v)]
-    if quiet: return bad
+def doctor():
+    bad = [f'JDK {v} not found: bench.py setup, or set M2C_JAVA{v}' for v in (17, 21) if not host.find_java(v)]
     if not host.find_maven(): bad.append('Maven not found: bench.py setup')
     if not host.find_mule(): bad.append('Mule CE not found: bench.py setup')
     if not runner_ready(): bad.append('Citrus launcher not ready: bench.py setup')
-    if not transform.dw_exe().exists(): bad.append('DataWeave CLI not found: bench.py setup')
+    if transform.dw_available() and not transform.dw_exe().exists(): bad.append('DataWeave CLI not found: bench.py setup')
     if not transform.runner_ready(): bad.append('Camel transformation runner not ready: bench.py setup')
-    gate(bad, f'JDK 17 {host.find_java(17)}, JDK 21 {host.find_java(21)}, Mule {host.find_mule()}, Citrus launcher and transformation tools ready')
+    gate(bad, f'JDK 17 {host.find_java(17)}, JDK 21 {host.find_java(21)}, Mule {host.find_mule()}, Citrus launcher and transformation tools ready' + ('' if transform.dw_available() else ' (no DataWeave CLI for this machine: use verify_transform.py --mule)'))
 
 
 def fetch(name, url, sha, into=host.HOME, algorithm='sha1'):
     z = host.HOME / 'download.zip'; print(f'downloading {name}', flush=True); urllib.request.urlretrieve(url, z)
     if hashlib.new(algorithm, z.read_bytes()).hexdigest() != sha: z.unlink(); fail(f'{name}: wrong checksum, file deleted')
-    with zipfile.ZipFile(z) as f: f.extractall(into)
+    if url.endswith('.gz'):
+        with tarfile.open(z) as f: f.extractall(into, **({'filter': 'data'} if hasattr(tarfile, 'data_filter') else {}))
+    else:
+        with zipfile.ZipFile(z) as f: f.extractall(into)
     z.unlink()
 
 
 def setup():
-    bad = doctor(True)
-    if bad: gate(bad, '')
     host.HOME.mkdir(parents=True, exist_ok=True)
+    for v in (17, 21):
+        if not host.find_java(v): url, sha = host.jdk_source(v); fetch(f'JDK {v} (190 MB)', url, sha, host.HOME / 'jdks', 'sha256')
     if not host.find_maven():
         fetch(f'Maven {host.MAVEN}', host.MAVEN_URL, host.MAVEN_SHA1)
         if os.name != 'nt': (host.HOME / f'apache-maven-{host.MAVEN}/bin/mvn').chmod(0o755)
@@ -53,7 +55,7 @@ def setup():
         shutil.rmtree(RUNNER, ignore_errors=True); shutil.copytree(PLUGIN / 'bench/citrus-runner', RUNNER, ignore=shutil.ignore_patterns('target')); empty = host.HOME / 'no-tests'; empty.mkdir(exist_ok=True)
         print('preparing the Citrus launcher', flush=True); r = host.maven(['-q', 'verify', f'-Dm2c.tests={empty.as_posix()}', f'-Dm2c.reports={(empty / "out").as_posix()}', '-DfailIfNoTests=false'], RUNNER, 21)   # fills the Maven cache: runs are then offline
         if not runner_ready(): fail('Citrus launcher: ' + r.stdout[-1500:])
-    if not transform.dw_exe().exists():
+    if transform.dw_available() and not transform.dw_exe().exists():
         url, sha = transform.dw_source(); fetch(f'DataWeave CLI {transform.DW} (50 MB)', url, sha, transform.dw_exe().parents[1], 'sha256')
         if os.name != 'nt': transform.dw_exe().chmod(0o755)
     if not transform.runner_ready(): print('preparing the Camel transformation runner', flush=True); transform.runner_setup()

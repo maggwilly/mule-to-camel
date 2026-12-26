@@ -1,0 +1,4 @@
+(
+  $need := function($v, $name){ $type($v) = 'number' ? $v : $error($name & ' is not a number') };
+  { 'free': $max([$need(capacity, 'capacity') - $need(booked, 'booked'), 0]), 'note': $exists(note) ? note : null }
+)

@@ -4,13 +4,13 @@ A Claude Code plugin that migrates a Mule application to Camel Quarkus (YAML rou
 
 ## Install
 
-You need Git, Python 3.10 or later, a JDK 17 (Mule) and a JDK 21 (Camel, tests). No Docker, no Mule licence. On Windows:
+You need Git, and Python 3.10 or later with PyYAML. `setup` downloads the rest into `~/.m2c`, with a checksum for each file: Mule CE, the DataWeave CLI, and the JDK 17, JDK 21 and Maven that the machine does not have. No Docker, no Mule licence.
+
+### Windows
 
 ```powershell
 winget install -e --id Git.Git
 winget install -e --id Python.Python.3.13
-winget install -e --id Microsoft.OpenJDK.17
-winget install -e --id Microsoft.OpenJDK.21
 winget install -e --id Anthropic.ClaudeCode
 ```
 
@@ -20,10 +20,28 @@ Open a new terminal, then:
 git clone https://github.com/maggwilly/mule-to-camel.git
 cd mule-to-camel
 pip install -r requirements.txt
-python skills/bench-env/scripts/bench.py setup    # downloads Mule CE, the DataWeave CLI, and Maven if absent, into ~/.m2c
+python skills/bench-env/scripts/bench.py setup
 python evals/run.py                               # self-check of the toolbox
 claude --plugin-dir .
 ```
+
+### Linux, a VPS for example
+
+```bash
+git clone https://github.com/maggwilly/mule-to-camel.git
+cd mule-to-camel
+sh install.sh                                     # Python and PyYAML if missing (apt or dnf, with sudo), then setup and self-check
+curl -fsSL https://claude.ai/install.sh | bash    # Claude Code
+claude --plugin-dir .
+```
+
+- Tested on Ubuntu 24.04, x86-64. Alpine is not supported: Mule needs glibc.
+- Plan 4 GB of memory and 5 GB of disk.
+- During a run, the application and the simulated systems listen on every network interface, without authentication. Close their ports to the outside: `sudo ufw default deny incoming`, `sudo ufw allow OpenSSH`, `sudo ufw enable`.
+- Start `claude` inside `tmux`, so that a lost connection does not stop a migration.
+- While this repository is private, sign in first with `gh auth login`, or add a read-only deploy key.
+
+### Everywhere
 
 To install it for good, from Claude Code: `/plugin marketplace add maggwilly/mule-to-camel`, then `/plugin install m2c@m2c`.
 

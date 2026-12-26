@@ -3,7 +3,7 @@
 M2C_HOME (default ~/.m2c) holds Mule CE, the Citrus launcher and the caches: outside the toolbox, so that the repository stays clean.
 M2C_JAVA17, M2C_JAVA21 and M2C_MULE_HOME override the search.
 """
-import os, re, shutil, signal, socket, subprocess
+import json, os, platform, re, shutil, signal, socket, subprocess, urllib.request
 from pathlib import Path
 from m2c import fail
 
@@ -20,14 +20,23 @@ LOCALE = {'file.encoding': 'UTF-8', 'user.language': 'en', 'user.country': 'US',
 
 def find_java(major):
     """A JDK of exactly this version: the variable, JAVA_HOME, then the usual folders."""
-    roots = [Path.home() / '.jdks', Path.home() / '.sdkman/candidates/java', *(Path(os.environ.get('ProgramFiles', 'C:/Program Files')) / d for d in ('Java', 'Microsoft', 'Eclipse Adoptium', 'Amazon Corretto', 'Zulu')), Path('/usr/lib/jvm'), Path('/Library/Java/JavaVirtualMachines')]
+    roots = [HOME / 'jdks', Path.home() / '.jdks', Path.home() / '.sdkman/candidates/java', *(Path(os.environ.get('ProgramFiles', 'C:/Program Files')) / d for d in ('Java', 'Microsoft', 'Eclipse Adoptium', 'Amazon Corretto', 'Zulu')), Path('/usr/lib/jvm'), Path('/Library/Java/JavaVirtualMachines')]
     named = [Path(v) for v in (os.environ.get(f'M2C_JAVA{major}'), os.environ.get('JAVA_HOME')) if v]
     for d in [*named, *(p for r in roots if r.is_dir() for p in sorted(r.iterdir(), reverse=True))]:
         d = d / 'Contents/Home' if (d / 'Contents/Home').is_dir() else d; rel = d / 'release'
         if rel.is_file() and re.search(rf'JAVA_VERSION="{major}[."]', rel.read_text(errors='replace')) and (shutil.which('javac', path=str(d / 'bin'))): return d
 
 
-def java(major): return find_java(major) or fail(f'JDK {major} not found: install it, or set M2C_JAVA{major} to its folder')
+def jdk_source(major):
+    """Latest Eclipse Temurin JDK of this version for this machine: (address, SHA-256), as published by Adoptium."""
+    system = {'Windows': 'windows', 'Linux': 'linux', 'Darwin': 'mac'}.get(platform.system()); arch = {'x86_64': 'x64', 'amd64': 'x64', 'aarch64': 'aarch64', 'arm64': 'aarch64'}.get(platform.machine().lower())
+    url = f'https://api.adoptium.net/v3/assets/latest/{major}/hotspot?os={system}&architecture={arch}&image_type=jdk'
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'm2c'}), timeout=60) as r: p = json.load(r)[0]['binary']['package']; return p['link'], p['checksum']
+    except (OSError, LookupError, ValueError) as e: fail(f'no JDK {major} to download for this machine ({e}): install it, or set M2C_JAVA{major} to its folder')
+
+
+def java(major): return find_java(major) or fail(f'JDK {major} not found: run bench.py setup, or set M2C_JAVA{major} to its folder')
 
 
 def find_mule():
@@ -67,7 +76,7 @@ def mule_copy(home, dest):
 
 def mule_start(run, props, out):
     exe = ['cmd', '/c', str(run / 'bin/mule.bat')] if os.name == 'nt' else [str(run / 'bin/mule')]
-    for f in (run / 'bin').glob('*'):
+    for f in [*(run / 'bin').glob('*'), *(run / 'lib/boot/tanuki/exec').glob('*')]:
         if os.name != 'nt' and f.is_file(): f.chmod(0o755)   # the zip does not carry the rights
     return start([*exe, 'console', *(f'-M-D{k}={v}' for k, v in {**LOCALE, **props}.items())], env(17, MULE_HOME=str(run), MULE_BASE=str(run)), out)
 
@@ -84,6 +93,9 @@ def stop(p):
         except ProcessLookupError: pass
     try: p.wait(20)
     except subprocess.TimeoutExpired: pass
+    if os.name != 'nt':   # what ignored the request, in the group created by start()
+        try: os.killpg(p.pid, signal.SIGKILL); p.wait(10)
+        except (ProcessLookupError, PermissionError, subprocess.TimeoutExpired): pass
 
 
 def busy(port):

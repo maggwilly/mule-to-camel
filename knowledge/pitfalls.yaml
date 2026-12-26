@@ -163,3 +163,9 @@
   fix: Use the CLI to work fast, and close the translate stage with verify_transform.py --mule, required by state.py.
   skill: dataweave-to-jsonata
   fixed: true
+- id: mule-wrapper-not-executable
+  match: 'wrapper-linux-x86-\d+ \(Found but not executable'
+  cause: The Mule zip, extracted by Python on Linux, loses the execution rights of bin and of lib/boot/tanuki/exec.
+  fix: host.py gives them back at each start.
+  skill: bench-env
+  fixed: true

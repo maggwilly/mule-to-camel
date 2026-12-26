@@ -10,7 +10,7 @@ python "${CLAUDE_SKILL_DIR}/scripts/bench.py" doctor
 python "${CLAUDE_SKILL_DIR}/scripts/bench.py" run work/<app> mule|camel
 ```
 
-Needed beforehand: Python 3.10 with PyYAML, a JDK 17 (Mule) and a JDK 21 (Camel, Citrus). `setup` downloads Mule CE from MuleSoft's public repository, the DataWeave CLI from its GitHub releases, and Maven if there is none, checks their checksums, and prepares the Citrus launcher and the runner that tries Camel transformations (jsonata, xj, xslt-saxon, csv…). Everything goes into `~/.m2c` (`M2C_HOME`), nothing into the toolbox.
+Needed beforehand: Python 3.10 with PyYAML; on Linux, `sh install.sh` at the root of the toolbox installs them and runs `setup`. `setup` downloads the JDK 17 (Mule) and 21 (Camel, Citrus) that the machine lacks, Mule CE from MuleSoft's public repository, the DataWeave CLI from its GitHub releases, and Maven if there is none, checks their checksums, and prepares the Citrus launcher and the runner that tries Camel transformations (jsonata, xj, xslt-saxon, csv…). Everything goes into `~/.m2c` (`M2C_HOME`), nothing into the toolbox.
 
 | Program | Fixed | Changes per project |
 |---|---|---|

@@ -17,7 +17,7 @@ You receive the work folder, the list of `.dwl` files assigned to you, the Mule 
 2. Look up every function in `functions.yaml`. Do not translate from memory.
 3. Write the `.jsonata` (or `.xsl`) with the same name as the script.
 4. Write at least two samples per transformation, one of them tricky: absent and null fields, lists with zero, one and several elements, amounts, dates.
-5. Work with `try.py` (one side, one second), then run `verify_transform.py` with `--part <your list>` and `--cache <your folder>`. Correct until every sample is equal, then once more with `--mule`: Mule CE is the reference, the CLI only a fast approximation. Never remove a sample because it fails, and never adjust the input to hide a difference.
+5. Work with `try.py` (one side, one second), then run `verify_transform.py` with `--part <your list>` and `--cache <your folder>`. Correct until every sample is equal, run `--gaps` and correct every field whose absence gives another result, then once more with `--mule`: Mule CE is the reference, the CLI only a fast approximation. Never remove a sample because it fails, and never adjust the input to hide a difference.
 
 ## Java
 
