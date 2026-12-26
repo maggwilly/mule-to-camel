@@ -1,6 +1,6 @@
 #!/bin/sh
 # usage: app.sh start <project> <log> [java -D options...] | app.sh stop
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../examples" && pwd)"
+ROOT="$(cd "$(dirname "$0")/../examples" && pwd)"
 
 stop_all() {
   powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='java.exe'\" | Where-Object { \$_.CommandLine -like '*quarkus-run.jar*' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force }"
