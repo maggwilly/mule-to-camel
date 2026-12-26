@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Self-check of the toolbox, without network or Mule. Run it after any change to a script, the catalogue or a card."""
-import importlib.util, json, re, shutil, subprocess, sys, tempfile
+import html, importlib.util, json, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]; sys.path[:0] = [str(ROOT / 'lib'), str(ROOT / 'skills/dataweave-to-jsonata/scripts')]
 from m2c import load_json, load_yaml, parse, mule_files
@@ -67,7 +67,7 @@ try:
     run(0, 'camel-project/scripts/scaffold.py', 'init', w); r = w / 'camel/src/main/resources/routes/r.camel.yaml'
     ok('HTTP retries disabled', 'automaticRetriesDisabled = true' in (r.parents[1] / 'application.properties').read_text(encoding='utf-8'))
     r.write_text('- route: {id: a, from: {uri: "direct:a", steps: [{to: "kafka:x"}, {to: "jsonata:jsonata/n.jsonata"}, {to: "direct:nowhere"}]}}\n', encoding='utf-8'); out = run(2, 'camel-project/scripts/scaffold.py', 'check', w)
-    for x in ('pom.xml is not the generated one', 'inputType=JsonString', 'direct:nowhere', 'TRACE.yaml'): ok(f'check sees {x}', x in out, out)
+    for x in ('pom.xml is not the generated one', 'inputType=JsonString', 'direct:nowhere', 'TRACE.md'): ok(f'check sees {x}', x in out, out)
     # new projects start from the blank template
     pom = (w / 'camel/pom.xml').read_text(encoding='utf-8'); ok('from blank', 'quarkus-camel-bom' in pom and 'camel-quarkus-observability-services' in pom and '<artifactId>kitchen-sink</artifactId>' in pom); parse(pom.encode())
     ok('single version', set(re.findall(r'<version>(3\.[\d.]+)</version>', pom)) == {load_json(w / 'analysis/dependencies.json')['quarkus']}, re.findall(r'<version>([^<]+)', pom))
@@ -134,6 +134,8 @@ try:
     for k in stages: close('a', k)
     ok('delivered under the same name', (ws / 'output/a/pom.xml').exists()); ok('approved in the report', 'Finished, approved by someone' in (ws / 'steps/a/parity.md').read_text(encoding='utf-8')); ok('one report per stage', {f.stem for f in (ws / 'steps/a').iterdir()} == set(stages))
     ok('then the next project', 'project  b' in st(0, 'next')); st(0, 'start', 'b', 'preflight'); st(0, 'block', 'b', '--reason', 'needs an Enterprise batch module'); ok('blocked is written', 'locked: needs an Enterprise' in (ws / 'steps/b/preflight.md').read_text(encoding='utf-8')); ok('queue finished', 'nothing left' in st(3, 'next')); st(0, 'unblock', 'b'); ok('resumed', 'started' in st(0, 'next'))
+    wa = ws / 'work/a'; (wa / 'REPORT.md').write_text('# Rapport\n\nLes tests sont verts sur Camel et le projet est livré dans le dossier.', encoding='utf-8'); ok('French report refused', 'write in English: REPORT.md' in st(1, 'redeliver', 'a')); (wa / 'REPORT.md').write_text('# Report\n\nAll green.', encoding='utf-8'); st(0, 'redeliver', 'a')
+    ok('documents delivered again, approval kept', 'All green' in (ws / 'output/a/REPORT.md').read_text(encoding='utf-8') and 'finished' in st(0, 'show', 'a')); (wa / 'camel/pom.xml').write_text('changed'); ok('code is not redelivered', 'not only documents' in st(1, 'redeliver', 'a')); (wa / 'camel/pom.xml').write_text('x')
     st(0, 'block', 'b', '--reason', 'needs an Enterprise batch module'); st(0, 'start', 'a', 'translate'); ok('following stages to redo', 'To redo' in (ws / 'steps/a/parity.md').read_text(encoding='utf-8'))
     ok('state file', set(load_json(ws / 'state.json')['projects']) == {'a', 'b'})
     # well-formed skills, existing references
@@ -153,7 +155,13 @@ try:
     used = {x for h in ag.values() for x in h['skills']} | {'migrate', 'capitalize'}; ok('every skill has an owner', used == {p.name for p in S.iterdir() if p.is_dir()}, {p.name for p in S.iterdir() if p.is_dir()} ^ used)
     # the toolbox is written in English
     for f in [p for d_ in ('skills', 'agents', 'lib', 'catalog', 'knowledge', 'bench', '.claude-plugin') for p in (ROOT / d_).rglob('*') if p.suffix not in ('.pyc', '.png', '.p12', '.cer') and not re.search(r'camel-examples.(examples|docs|fixtures|upstream)|templates.blank', str(p)) and p.is_file()]:
-        t = f.read_text(encoding='utf-8'); fr = re.findall(r"\b(?:une|les|dans|avec|pour|aucune?|n'est|doit|qui|sont|fichier|erreur)\b", t); ok(f'{f.relative_to(ROOT).as_posix()} in English', len(fr) == 0, fr[:4])
+        t = re.sub(r'(?m)^FRENCH = .*$', '', f.read_text(encoding='utf-8')); fr = re.findall(r"\b(?:une|les|dans|avec|pour|aucune?|n'est|doit|qui|sont|fichier|erreur)\b", t); ok(f'{f.relative_to(ROOT).as_posix()} in English', len(fr) == 0, fr[:4])
+    from m2c import french, trace_rows
+    ok('French document seen', french('# Résultat\n\nLes tests passent sur Camel et les routes sont dans le dossier.') and french('# Result\n\nAll green.\n\nLe projet est livré avec les tests, pour la personne.')); ok('English document accepted', not french('The tests pass on Camel. The message `les tests sont dans le dossier` stays, as does "une erreur est survenue dans le système".'))
+    for f in [ROOT / 'README.md', *(p for p in (ROOT / 'docs').rglob('*') if p.suffix in ('.md', '.html', '.drawio'))]:
+        t = re.sub(r'<(style|script).*?</\1>', ' ', f.read_text(encoding='utf-8'), flags=re.S); t = re.sub(r'<[^>]*>', ' ', html.unescape(' \n\n'.join(re.findall(r'value="([^"]*)"', t)) if f.suffix == '.drawio' else t)); ok(f'{f.relative_to(ROOT).as_posix()} in English', not french(t) and not re.search(r"\b(?:une|les|dans|avec|qui|sont|étape|projet|porte)\b", t, re.I), re.findall(r"\b(?:une|les|dans|avec|qui|sont|étape|projet|porte)\b", t, re.I)[:5])
+    for x in re.findall(r'\]\((architecture/[^)]+)\)', (ROOT / 'docs/architecture.md').read_text(encoding='utf-8')): ok(f'docs/{x}', (ROOT / 'docs' / x).exists())
+    ok('trace read', trace_rows('| Mule flow | Camel route |\n|---|---|\n| `get:\\a\\(id):c` | `x`, y | None |') == {'get:\\a\\(id):c': '`x`, y'})
     # transformation tools; the six format chains run only where bench.py setup has been done
     import transform; from verify_functions import same
     pom = (ROOT / 'bench/transform-runner/pom.xml').read_text(encoding='utf-8'); cv = load_json(ROOT / 'catalog/camel-quarkus.json')['camel']; ok('transformation runner on the catalogue version', f'<camel.version>{cv}<' in pom, cv)

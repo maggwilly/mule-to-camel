@@ -98,6 +98,27 @@ def load_yaml(path):
     return yaml.safe_load(path.read_text(encoding='utf-8'))
 
 
+FRENCH = set('le la les des une du et est sont dans avec pour sur qui que ne pas par ou au aux ce cette sans plus chaque mais donc'.split())
+
+
+def french(text):
+    """True when a document is written in French. Code, quotes and quoted messages are left out: application texts keep their language."""
+    text = re.sub(r'```.*?```|`[^`\n]*`|"[^"\n]*"|“[^”\n]*”|<!--.*?-->', ' ', text, flags=re.S)
+    for part in re.split(r'\n\s*\n', text):   # by paragraph, so that one French section in an English document is seen
+        w = re.findall(r"[^\W\d_]+", part.lower()); n = [x for x in w if x in FRENCH]
+        if len(n) >= 3 and len(set(n)) >= 2 and len(n) > .08 * len(w): return True
+    return False
+
+
+def trace_rows(text):
+    """The Mule flows of a TRACE.md: {flow: Camel route or reason}."""
+    rows = {}
+    for l in text.splitlines():
+        m = re.match(r'\|\s*`([^`]+)`\s*\|(.*)\|\s*$', l)
+        if m: rows[m[1].replace('\\|', '|')] = m[2].split(' | ')[0].strip()
+    return rows
+
+
 def replacements(work=None):
     """Custom connectors replaced by standard elements: the project's rules, then the toolbox's."""
     own = Path(work) / 'analysis/replacements.yaml' if work else None; own = (load_yaml(own) or []) if own and own.exists() else []

@@ -10,7 +10,7 @@ import json, re, shutil, subprocess, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'lib')); sys.path.insert(0, str(Path(__file__).resolve().parent))
 import host, pom as gen
-from m2c import PLUGIN, load_json, load_yaml, save_json, fail, gate, slug
+from m2c import PLUGIN, french, load_json, load_yaml, save_json, trace_rows, fail, gate, slug
 
 HERE = Path(__file__).resolve().parents[1]
 SHARED = {'MuleError', 'ErrorInfo', 'ContractRouter', 'M2cFunctions'}   # same code in every project
@@ -127,9 +127,11 @@ def check(work):
     xml, pom_bad = gen.generate(app, platform(work), cat); bad += [b for b in pom_bad if b not in bad]
     if (app / 'pom.xml').read_text(encoding='utf-8') != xml: bad.append('pom.xml is not the generated one: run scaffold.py pom (libraries go into .camel.json)')
     java_bad, beans = check_java(work, text, cat); bad += java_bad
-    trace = app / 'TRACE.yaml'; tr = (load_yaml(trace) or {}) if trace.exists() else {}
+    trace = app / 'TRACE.md'; tr = trace_rows(trace.read_text(encoding='utf-8')) if trace.exists() else {}
+    if (app / 'TRACE.yaml').exists(): bad.append('TRACE.yaml: the trace is a document, write TRACE.md and delete it')
+    if trace.exists() and french(trace.read_text(encoding='utf-8')): bad.append('TRACE.md: write it in English')
     for f in inv['flows']:
-        if f['name'] not in set(inv['unreachable']) and f['name'] not in tr: bad.append(f"{f['name']} is not in TRACE.yaml (Mule flow -> Camel route, or a reason)")
+        if f['name'] not in set(inv['unreachable']) and not tr.get(f['name']): bad.append(f"{f['name']} is not in TRACE.md (| `Mule flow` | Camel route, or a reason | remarks |)")
     for p in (app / 'src').rglob('*'):
         if p.is_file() and p.suffix in ('.yaml', '.properties', '.java', '.jsonata', '.xsl') and re.search(r'mulesoft|%dw|\$\{file::', p.read_text(encoding='utf-8')) and p.name != 'openapi.yaml': bad.append(f'{p.name}: Mule leftover')
     for l in props.read_text(encoding='utf-8').splitlines():

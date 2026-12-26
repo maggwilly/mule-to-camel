@@ -1,189 +1,196 @@
-# Architecture du banc de migration Mule vers Camel
+# Architecture of the Mule to Camel migration bench
 
-Ce document décrit l'outil m2c : ses grands blocs, l'enchaînement d'une migration, les filtres et validations, les agents, les skills et les dossiers. La première partie donne la vue d'ensemble, la seconde le détail.
+This document describes the m2c toolbox: its building blocks, the course of a migration, the filters and approvals, the agents, the skills and the folders. Part 1 gives the overview, part 2 the detail.
 
-Les schémas s'ouvrent et se modifient dans draw.io : chaque image a son fichier `.drawio` du même nom dans [`architecture/`](architecture/).
+The diagrams open and can be edited in draw.io: each image has its `.drawio` file of the same name in [`architecture/`](architecture/).
 
-**Couleurs** : bleu, agent ou Claude Code ; orange, décision d'une personne ; vert, contrôle réussi ; rouge, refus ; violet, programme qui tourne ; blanc, fichier.
+**Colours**: blue, agent or Claude Code; orange, decision of a person; green, check passed; red, refusal; purple, running program; white, file.
 
-# Partie 1. Architecture de haut niveau
+# Part 1. High-level architecture
 
-## 1.1 Le principe
+## 1.1 The principle
 
-L'application Mule d'origine sert de référence. On écrit des tests qui passent sur elle, on les fige, puis on construit le projet Camel jusqu'à ce que **les mêmes tests** passent dessus.
+The original Mule application is the reference. Tests are written and pass on it, they are frozen, then the Camel project is built until **the same tests** pass on it.
 
-Trois règles portent tout le reste :
+Three rules carry everything else:
 
-1. **Un script juge, pas l'agent.** Chaque étape finit par une porte : `GATE OPEN` ou `GATE CLOSED` avec la liste des problèmes.
-2. **Celui qui écrit Camel ne voit pas les tests.** Sinon il pourrait recopier les réponses attendues.
-3. **Une personne tranche ce qui engage le métier** : contournements, cas de test, gel, résultat final.
+1. **A script judges, not the agent.** Each stage ends with a gate: `GATE OPEN`, or `GATE CLOSED` with the list of problems.
+2. **Whoever writes Camel does not see the tests.** Otherwise the expected answers could be copied.
+3. **A person decides what commits the business**: workarounds, test cases, freeze, final result.
 
-## 1.2 Les grands blocs
+## 1.2 The building blocks
 
-![Les grands blocs](architecture/01-grands-blocs.png)
+![Building blocks](architecture/01-building-blocks.png)
 
-| Bloc | Rôle |
+| Block | Role |
 |---|---|
-| Meneur | la session Claude Code qui applique le skill `migrate` : il délègue, relance chaque porte lui-même, demande les accords |
-| Agents | six spécialistes, chacun avec ses droits d'écriture |
-| Skills | dix-neuf savoir-faire : une méthode, des scripts, une porte |
-| Savoir commun | catalogue Camel Quarkus, équivalences Mule, pièges déjà rencontrés, exemples Camel |
-| Espace de travail | les projets, leurs analyses et leur suivi, en simples fichiers |
-| Banc | Mule CE, Camel et Citrus, lancés comme des programmes ordinaires. Docker ne sert que si un test exige une vraie base ou une vraie file de messages |
+| Lead | the Claude Code session that applies the `migrate` skill: it delegates, runs each gate again itself, asks for the approvals |
+| Agents | six specialists, each with its own writing rights |
+| Skills | nineteen pieces of know-how: a method, scripts, a gate |
+| Shared knowledge | Camel Quarkus catalogue, Mule equivalents, pitfalls already met, Camel examples |
+| Workspace | the projects, their analysis and their follow-up, as plain files |
+| Bench | Mule CE, Camel and Citrus, run as ordinary programs. Docker is only used when a test needs a real database or message queue |
 
-## 1.3 L'enchaînement d'une migration
+## 1.3 The course of a migration
 
-![L'enchaînement des douze étapes](architecture/02-enchainement.png)
+![The twelve stages](architecture/02-stages.png)
 
-Les projets de `input/` sont migrés **l'un après l'autre**, un seul ou tous. Le suivant démarre quand le précédent est terminé ou mis de côté avec une raison. Après une interruption, `state.json` indique où reprendre.
+The projects of `input/` are migrated **one after the other**, a single one or all of them. The next one starts when the previous one is finished, or set aside with a reason. After an interruption, `state.json` tells where to resume.
 
-## 1.4 Les filtres à l'entrée et l'adaptation
+## 1.4 Entry filters and adaptation
 
-![Filtres d'entrée et adaptation](architecture/11-filtres-et-adaptation.png)
+![Entry filters and adaptation](architecture/11-entry-filters-and-adaptation.png)
 
-**La version de Mule vient du projet.** L'outil lit `app.runtime` dans le POM ou ses parents, sinon `minMuleVersion`. Il télécharge le Mule CE correspondant et prend le JDK adapté.
+**The Mule version comes from the project.** The toolbox reads `app.runtime` in the POM or its parents, else `minMuleVersion`. It downloads the matching Mule CE and takes the right JDK.
 
 | Mule | JDK |
 |---|---|
-| jusqu'à 4.5 | 8 |
-| 4.6 à 4.8 | 17 si l'application le déclare, sinon 8 |
-| 4.9 et plus | 17 |
+| up to 4.5 | 8 |
+| 4.6 to 4.8 | 17 if the application declares it, else 8 |
+| 4.9 and later | 17 |
 
-MuleSoft ne publie pas chaque correctif Enterprise en CE. L'outil prend alors la version publiée la plus proche dans la même lignée 4.x et affiche les deux numéros. Si la production tourne sur une autre version que celle du projet, on la donne avec `preflight.py … --mule <version>`.
+MuleSoft does not publish every Enterprise patch as CE. The toolbox then takes the closest published release of the same 4.x line and shows both numbers. If production runs another version than the project says, give it with `preflight.py … --mule <version>`.
 
-**Les connecteurs maison sont remplacés par des règles.** Le JSON Logger devient le `logger` ordinaire. Un journal étant secondaire par rapport au code métier, son format n'a plus à être identique ; le message, le niveau, l'identifiant de corrélation et le masquage des données sensibles restent. Pour tout autre connecteur, la règle porte une raison et le nom de la personne qui l'accepte, car les tests jugent alors le remplacement et non l'original.
+**Custom connectors are replaced by rules.** JSON Logger becomes the ordinary `logger`. Logs being secondary to business code, their format no longer has to be identical; the message, the level, the correlation identifier and the masking of sensitive data remain. For any other connector, the rule carries a reason and the name of the person who accepts it, because the tests then judge the replacement and not the original.
 
-## 1.5 L'organisation des dossiers
+## 1.5 The folders
 
-![Organisation des dossiers](architecture/09-dossiers.png)
+![Folders](architecture/09-folders.png)
 
-L'outil est partagé par GitHub. Les projets, leurs données et leur suivi restent sur la machine qui migre.
+The toolbox is shared through GitHub. The projects, their data and their follow-up stay on the machine that migrates.
 
-## 1.6 Comptes et accès
+## 1.6 Accounts and access
 
-| Élément | Compte nécessaire |
+| Element | Account needed |
 |---|---|
-| Meneur et agents | celui de la session Claude Code. Les agents n'ont pas de compte à eux : ce sont des sous-tâches de cette session |
-| Scripts, Mule CE, Camel, Citrus | aucun |
-| Connecteur gardé dans un Exchange privé | identifiants Maven d'Anypoint, sauf si une règle le remplace |
+| Lead and agents | the one of the Claude Code session. Agents have no account of their own: they are subtasks of that session |
+| Scripts, Mule CE, Camel, Citrus | none |
+| Connector kept in a private Exchange | Anypoint Maven credentials, unless a rule replaces it |
 
-Sur un VPS, on y connecte Claude Code séparément : `/login` pour un usage personnel, ou une clé API dans `ANTHROPIC_API_KEY` pour un serveur d'équipe. Il faut un utilisateur Linux dédié, car qui accède à ce compte Linux peut utiliser la connexion. Aucune clé ne va dans le dépôt.
+On a VPS, Claude Code is signed in separately: `/login` for personal use, or an API key in `ANTHROPIC_API_KEY` for a team server. Use a dedicated Linux user, because anyone who can use that Linux account can use the sign-in. No key goes into the repository.
 
-# Partie 2. Architecture de bas niveau
+# Part 2. Low-level architecture
 
-## 2.1 Une étape, de l'ouverture à la validation
+## 2.1 A stage, from opening to approval
 
-![Portes et validations](architecture/03-portes-et-validations.png)
+![Gates and approvals](architecture/03-gates-and-approvals.png)
 
-| Validation | Faite par | Ce qu'elle empêche |
+| Check | Done by | What it prevents |
 |---|---|---|
-| Porte de l'étape | le script du skill | avancer avec un problème connu |
-| Preuves sur le disque | `state.py done` | déclarer une étape finie sans résultat |
-| Compte rendu complet | `state.py done` | laisser vide « fait », « contourné » ou « remarques » |
-| Accord humain | `state.py approve --by` | faire passer un contournement en silence |
-| Tests figés | `freeze.py`, empreinte de chaque fichier | modifier un test pour qu'il passe |
-| Livraison | `state.py`, à `parity` | livrer avec un test rouge non expliqué, ou écraser une livraison modifiée |
+| Gate of the stage | the script of the skill | moving on with a known problem |
+| Evidence on disk | `state.py done` | declaring a stage finished without a result |
+| Complete report | `state.py done` | leaving "done", "worked around" or "remarks" empty, or writing them in French |
+| Human approval | `state.py approve --by` | letting a workaround through in silence |
+| Frozen tests | `freeze.py`, hash of each file | changing a test so that it passes |
+| Delivery | `state.py`, at `parity` | delivering with an unexplained red test, or overwriting a delivery that was modified |
 
-## 2.2 Les douze étapes
+## 2.2 The twelve stages
 
-| Étape | Agent | Preuve exigée dans `work/<projet>/` | Accord |
+| Stage | Agent | Evidence required in `work/<project>/` | Approval |
 |---|---|---|---|
-| 1. `preflight` | mule-analyst | `analysis/preflight.json` (verdict, version de Mule) | |
+| 1. `preflight` | mule-analyst | `analysis/preflight.json` (verdict, Mule version) | |
 | 2. `inventory` | mule-analyst | `analysis/inventory.json` | |
 | 3. `adapt` | bench-operator | `analysis/ce-adaptations.json`, `dist/mule/app.jar` | |
-| 4. `map` | mule-analyst | `flow-map.md`, `errors.json`, `logs.json`, `dependencies.json` | oui |
-| 5. `cases` | test-designer | `analysis/obligations.json`, `analysis/test-cases.yaml` | oui |
+| 4. `map` | mule-analyst | `flow-map.md`, `errors.json`, `logs.json`, `dependencies.json` | yes |
+| 5. `cases` | test-designer | `analysis/obligations.json`, `analysis/test-cases.yaml` | yes |
 | 6. `tests` | test-designer | `tests/` | |
-| 7. `mule-green` | bench-operator | `runs/`, deux passages verts | |
-| 8. `freeze` | bench-operator | `baseline/LOCK` | oui |
+| 7. `mule-green` | bench-operator | `runs/`, two green runs | |
+| 8. `freeze` | bench-operator | `baseline/LOCK` | yes |
 | 9. `contract` | mule-analyst | `contract/openapi.yaml` | |
 | 10. `translate` | translator | `analysis/transformations.json`, `analysis/verified-on-mule.json` | |
-| 11. `camel` | camel-builder | `camel/pom.xml`, `dist/camel/quarkus-run.jar` | |
-| 12. `parity` | bench-operator, puis parity-judge si un cas est rouge | `REPORT.md` | oui |
+| 11. `camel` | camel-builder | `camel/pom.xml`, `camel/TRACE.md`, `dist/camel/quarkus-run.jar` | |
+| 12. `parity` | bench-operator, then parity-judge if a case is red | `REPORT.md` | yes |
 
-## 2.3 Les agents et leur enchaînement
+## 2.3 The agents and their sequence
 
-![Enchaînement des agents](architecture/04-agents-enchainement.png)
+![Sequence of the agents](architecture/04-agent-sequence.png)
 
-| Agent | Rôle | Écrit dans |
+| Agent | Role | Writes in |
 |---|---|---|
-| `mule-analyst` | comprend l'application : contenu, flux, erreurs, journaux, dépendances, contrat | `analysis/`, `contract/` |
-| `bench-operator` | adapte la copie Mule, lance le banc, fige les tests ; ne corrige ni test, ni route | `mule-ce/`, `bench/`, `dist/`, `runs/`, `baseline/` |
-| `test-designer` | conçoit les cas et écrit les tests Citrus en YAML | `test-cases.yaml`, `obligations.json`, `tests/` |
-| `translator` | traduit DataWeave et prouve l'égalité des résultats | `mapping/`, `xslt/` du projet Camel |
-| `camel-builder` | écrit les routes YAML ; Java en dernier recours, justifié dans `JAVA.yaml` | `camel/`, `dist/camel/` |
-| `parity-judge` | trouve la cause unique d'un écart et dit qui corrige | rien, il n'a pas les outils d'écriture |
+| `mule-analyst` | understands the application: content, flows, errors, logs, dependencies, contract | `analysis/`, `contract/` |
+| `bench-operator` | adapts the Mule copy, runs the bench, freezes the tests; fixes neither tests nor routes | `mule-ce/`, `bench/`, `dist/`, `runs/`, `baseline/` |
+| `test-designer` | designs the cases and writes the Citrus tests in YAML | `test-cases.yaml`, `obligations.json`, `tests/` |
+| `translator` | translates DataWeave and proves that the results are equal | `mapping/`, `xslt/` of the Camel project |
+| `camel-builder` | writes the YAML routes; Java as a last resort, justified in `JAVA.yaml` | `camel/`, `dist/camel/` |
+| `parity-judge` | finds the single cause of a difference and says who fixes it | nothing, it has no writing tools |
 
-### L'indépendance entre tests et Camel
+### Independence between the tests and Camel
 
-![Indépendance des agents](architecture/05-independance-des-agents.png)
+![Independence of the agents](architecture/05-agent-independence.png)
 
-Ces interdictions sont des consignes données aux agents : aucun verrou technique ne les impose encore. Les tests figés, eux, sont protégés par leur empreinte.
+These prohibitions are instructions given to the agents: no technical lock enforces them yet. The frozen tests themselves are protected by their hash.
 
-## 2.4 Les skills
+## 2.4 The skills
 
-![Les skills de chaque agent](architecture/06-skills-par-agent.png)
+![The skills of each agent](architecture/06-skills-by-agent.png)
 
-| Skill | Script principal | Rôle dans le banc |
+| Skill | Main script | Role in the bench |
 |---|---|---|
-| `migrate` | `state.py` | ordre des étapes, suivi, reprise, livraison |
-| `capitalize` | `pitfalls.py` | reconnaît un piège déjà vu dans un journal, enregistre les nouveaux |
-| `preflight` | `preflight.py` | dit si le projet entre dans le banc, choisit la version de Mule, trie un portefeuille |
-| `mule-inventory` | `inventory.py` | liste tout le contenu ; les autres étapes le lisent |
-| `mule-flow-map` | `flow_map.py` | dessine les flux, liste les branches à tester |
-| `mule-error-map` | `error_map.py` | relie chaque erreur possible à son traitement et à sa réponse |
-| `mule-log-map` | `log_map.py` | relève format et journaux, signale les données sensibles |
-| `camel-dependency-map` | `map_dependencies.py` | donne l'équivalent Camel, vérifié dans le catalogue officiel |
-| `raml-to-openapi` | `convert.py` | convertit RAML en OpenAPI, ou normalise l'existant |
-| `mule-ce-adapt` | `adapt.py`, `build.py` | prépare la copie pour Mule CE, remplace les connecteurs maison, construit le JAR |
-| `bench-env` | `bench.py` | installe les programmes, lance Mule ou Camel avec les tests |
-| `parity-run` | `collect.py` | lit les résultats et donne le verdict |
-| `baseline-freeze` | `freeze.py` | fige les tests après deux passages verts, vérifie leur intégrité |
-| `test-case-design` | `obligations.py` | déduit ce qu'il faut couvrir et refuse un oubli |
-| `citrus-author` | `generate.py` | génère les tests Citrus et les systèmes simulés |
-| `dataweave-to-jsonata` | `try.py`, `verify_transform.py` | essaie une transformation, compare avec Mule |
-| `camel-project` | `scaffold.py`, `pom.py` | crée le projet, génère le POM, contrôle et construit |
-| `camel-examples` | `find.py` | trouve la partie d'exemple à réutiliser |
-| `parity-diagnose` | aucun | méthode pour trouver la cause d'un écart |
+| `migrate` | `state.py` | order of the stages, follow-up, resume, delivery |
+| `capitalize` | `pitfalls.py` | recognises a known pitfall in a log, records the new ones |
+| `preflight` | `preflight.py` | says whether the bench can take the project, chooses the Mule version, triages a portfolio |
+| `mule-inventory` | `inventory.py` | lists the whole content; the other stages read it |
+| `mule-flow-map` | `flow_map.py` | draws the flows, lists the branches to test |
+| `mule-error-map` | `error_map.py` | links each possible error to its handling and its answer |
+| `mule-log-map` | `log_map.py` | records format and loggers, reports sensitive data |
+| `camel-dependency-map` | `map_dependencies.py` | gives the Camel equivalent, checked in the official catalogue |
+| `raml-to-openapi` | `convert.py` | converts RAML to OpenAPI, or normalises an existing contract |
+| `mule-ce-adapt` | `adapt.py`, `build.py` | prepares the copy for Mule CE, replaces custom connectors, builds the JAR |
+| `bench-env` | `bench.py` | installs the programs, runs Mule or Camel with the tests |
+| `parity-run` | `collect.py` | reads the results and gives the verdict |
+| `baseline-freeze` | `freeze.py` | freezes the tests after two green runs, checks their integrity |
+| `test-case-design` | `obligations.py` | works out what must be covered and refuses an omission |
+| `citrus-author` | `generate.py` | generates the Citrus tests and the simulated systems |
+| `dataweave-to-jsonata` | `try.py`, `verify_transform.py` | tries a transformation, compares it with Mule |
+| `camel-project` | `scaffold.py`, `pom.py` | creates the project, generates the POM, checks and builds |
+| `camel-examples` | `find.py` | finds the part of an example to reuse |
+| `parity-diagnose` | none | method to find the cause of a difference |
 
-## 2.5 Un passage du banc
+## 2.5 A run of the bench
 
-![Un passage du banc](architecture/07-execution-du-banc.png)
+![A run of the bench](architecture/07-bench-run.png)
 
-- Langue, fuseau horaire et encodage sont imposés, car ils changent ce que DataWeave écrit.
-- `bench.py` n'arrête que ce qu'il a démarré. Un port occupé est signalé, jamais libéré de force.
-- Rien n'isole l'application du réseau : toutes ses adresses doivent pointer vers `localhost` avant le premier passage.
+- Language, time zone and encoding are forced, because they change what DataWeave writes.
+- `bench.py` only stops what it started. A port in use is reported, never freed by force.
+- Nothing isolates the application from the network: all its addresses must point to `localhost` before the first run.
 
-## 2.6 La preuve des transformations
+## 2.6 The proof of the transformations
 
-![Preuve des transformations](architecture/08-preuve-des-transformations.png)
+![Proof of the transformations](architecture/08-transformation-proof.png)
 
-| Transformation | Traduction |
+| Transformation | Translation |
 |---|---|
-| JSON vers JSON | fichier JSONata du classpath |
-| XML vers JSON | XPath ou composant Camel (`xj`…), puis JSONata |
-| JSON vers XML | JSONata, puis `xj` |
-| XML vers XML | XSLT |
+| JSON to JSON | JSONata file of the classpath |
+| XML to JSON | XPath or a Camel component (`xj`…), then JSONata |
+| JSON to XML | JSONata, then `xj` |
+| XML to XML | XSLT |
 
-Le DataWeave CLI donne une réponse en quelques secondes pendant le travail. La preuve qui ferme l'étape se fait sur Mule CE, dans la version du projet. `--gaps` retire chaque champ un par un, parce que JSONata se tait là où DataWeave s'arrête en erreur.
+The DataWeave CLI answers within seconds during the work. The proof that closes the stage runs on Mule CE, in the version of the project. `--gaps` removes the fields one by one, because JSONata says nothing where DataWeave stops with an error.
 
-## 2.7 Le suivi d'un projet
+## 2.7 The follow-up of a project
 
-![États d'un projet](architecture/10-etats-d-un-projet.png)
+![States of a project](architecture/10-project-states.png)
 
-| Commande de `state.py` | Effet |
+| `state.py` command | Effect |
 |---|---|
-| `scan` | enregistre les projets de `input/` |
-| `next [projet]` | dit quoi faire maintenant ; sert aussi à reprendre |
-| `start`, `done` | ouvre et ferme une étape avec son compte rendu |
-| `approve --by` | enregistre l'accord d'une personne |
-| `block --reason`, `unblock` | met un projet de côté, le reprend |
-| `show [projet]` | montre où en sont les projets |
+| `scan` | registers the projects of `input/` |
+| `next [project]` | says what to do now; also used to resume |
+| `start`, `done` | opens and closes a stage with its report |
+| `approve --by` | records the approval of a person |
+| `block --reason`, `unblock` | sets a project aside, takes it back |
+| `redeliver` | refreshes the documents of a delivery, never its code |
+| `show [project]` | shows where the projects stand |
 
-## 2.8 Ce que le banc ne prouve pas
+## 2.8 Language and documents
 
-- la charge et les temps de réponse ;
-- les politiques de la passerelle API (quotas, contrôle des clients) ;
-- le comportement des vrais systèmes, qui sont simulés ;
-- ce qui exige Mule Enterprise, comme `batch` ;
-- le comportement d'un connecteur maison, une fois remplacé.
+Everything the bench writes is in English: reports, `TRACE.md`, comments, documentation. `state.py` refuses a stage whose documents are in French, and `evals/run.py` checks the toolbox itself. Texts that belong to the application (messages, contract, test data) keep their language.
+
+A delivery holds two documents: `REPORT.md`, the result of the migration, and `TRACE.md`, which Camel route replaces each Mule flow.
+
+## 2.9 What the bench does not prove
+
+- load and response times;
+- the policies of the API gateway (quotas, client control);
+- the behaviour of the real systems, which are simulated;
+- what needs Mule Enterprise, such as `batch`;
+- the behaviour of a custom connector, once replaced.

@@ -52,6 +52,8 @@ For each stage:
 3. `state.py done <project> <stage>` checks the evidence and the report, then writes the final status.
 4. `state.py approve <project> <stage> --by <name>` where approval is required. Record an approval only if the person gave it in the conversation.
 
+**Everything written is in English**: stage reports, `REPORT.md`, `TRACE.md`, comments, reasons given to `block`, whatever language the person speaks. Only texts of the application (messages, contract, data) keep theirs. `state.py done` refuses a French document. To correct the documents of a finished project: edit them in `work/<project>/`, then `state.py redeliver <project>`, which refuses any other change.
+
 `state.py` writes the status block and the final status: never edit them, nor `state.json`. Redoing a stage invalidates the following ones, on purpose; their reports say so.
 
 `contract` produces the OpenAPI file, which `cases` uses for its contract obligations. When the source contract is RAML, run `convert.py` before `cases`, then confirm the stage in its turn.
@@ -82,4 +84,4 @@ Triage first with `preflight.py --all input`: it tells which projects the bench 
 
 ## REPORT.md
 
-`work/<project>/REPORT.md`, copied into the output. Write: cases passed, dependencies worked around, project Java classes and why no component was enough, accepted differences and by whom, properties to provide in production, and what the bench did **not** verify (gateway policies, simulated connectors, load).
+`work/<project>/REPORT.md`, copied into the output, in English. Write: cases passed, dependencies worked around, project Java classes and why no component was enough, accepted differences and by whom, properties to provide in production, and what the bench did **not** verify (gateway policies, simulated connectors, load).

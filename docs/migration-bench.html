@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mule to Camel migration bench</title>
+<meta name="claude:search" content="Design file of a tool that migrates MuleSoft applications to Apache Camel with skills, agents and Citrus. It covers the stages and their gates, the skills, the agents, the adaptation to Mule CE, the DataWeave to JSONata translation, the connector mappings and the build order. White page with serif headings, red accents, diagram of the bench at the top. Other names: architecture plan, migration blueprint.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:wght@600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef2f4);--soft:light-dark(#4a5358,#aab8bf);--red:light-dark(#d10f08,#ff6a5f);--slate:light-dark(#2e6f8e,#7fc0de);--pane:light-dark(#e3ecf0,#1b2930);--line:light-dark(#b9c7ce,#3a4c55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+section,header,footer{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+section>*,header>*,footer>*{max-width:1180px;margin-inline:auto}
+header{padding-top:0}
+header::before{content:"";display:block;width:56px;height:18px;background:var(--red);margin:0 auto 28px 0}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px);margin-block:0 16px}
+h2{font-size:clamp(26px,3.2vw,36px);margin-block:0 14px}
+h3{font-size:18px;line-height:1.3;margin:28px auto 8px}
+p,ul,ol{margin-block:0 14px}
+section>p,header>p{max-width:1180px}section>p{padding-right:max(0px,calc(100% - 70ch))}
+.lead{font-size:18px;padding-right:max(0px,calc(100% - 68ch))}
+li{margin-bottom:6px;max-width:75ch}
+.pane{background:var(--pane)}
+nav{position:static;scrollbar-width:none;background:var(--bg);border-block:1px solid var(--line);padding:0 max(5vw,16px);display:flex;gap:22px;white-space:nowrap;z-index:2}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;padding:13px 0;flex:none}
+nav a:hover{color:var(--red)}
+a{color:var(--slate)}a:focus-visible,button:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+@media(min-width:900px){nav{position:sticky;top:0}}
+pre,.scroll{overflow-x:auto}
+code,pre{font-family:"JetBrains Mono",Consolas,monospace;font-size:13.5px}
+code{overflow-wrap:anywhere}pre code{overflow-wrap:normal}
+pre{margin:0;padding:16px;line-height:1.5}
+.code{border:1px solid var(--line);background:var(--bg);margin-block:14px 20px}
+.code>div{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-left:16px;font-size:14px;font-weight:500}
+button{font:500 14px Inter,sans-serif;min-height:44px;padding:0 16px;border:0;border-left:1px solid var(--line);background:none;color:var(--slate);cursor:pointer}
+button:hover{background:var(--pane)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-block:14px 20px}
+th{text-align:left;font-weight:600;border-bottom:2px solid var(--ink);padding:8px 14px 8px 0;vertical-align:bottom}
+td{border-bottom:1px solid var(--line);padding:10px 14px 10px 0;vertical-align:top}
+td:first-child{font-weight:500}
+figure{margin-block:26px 0}svg{display:block;width:100%;height:auto;min-width:660px}figcaption{font-size:14px;color:var(--soft);margin-top:10px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:8px 36px}
+.two h3{margin-top:14px}
+.step{display:grid;grid-template-columns:44px minmax(0,1.5fr) minmax(0,1fr);gap:4px 22px;border-top:1px solid var(--line);padding-block:18px}
+.step>b{font:600 28px/1 "Source Serif 4",serif;color:var(--red)}
+.step h3{margin:0 0 4px}.step p{margin:0 0 6px}.step .gate{background:var(--pane);padding:12px 14px;font-size:15px}
+.pane .step .gate{background:var(--bg)}
+.ph{font-weight:600;color:var(--slate);margin:26px auto 8px;font-size:17px}
+.st{font-weight:600;white-space:nowrap}.w{color:var(--red)}
+@media(max-width:700px){.step{grid-template-columns:34px minmax(0,1fr)}.step .gate{grid-column:2}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;font-weight:400;color:var(--soft);font-size:14px}}
+</style></head><body>
+<header>
+<h1>One test suite judges Mule, then Camel</h1>
+<p><strong>This page is the initial plan, kept for the record.</strong> Several points have changed since (stages, approvals, folders, Mule version). The current description is in <a href="architecture.md">architecture.md</a>.</p>
+<p class="lead">The tool takes a MuleSoft application and returns an Apache Camel application whose behaviour is proved identical. Skills carry the method, agents apply it, the bench runs both applications on the same machine, and Citrus decides. The tests are first made green on Mule, then frozen: they become the acceptance criteria for Camel.</p>
+<figure><div class="scroll"><svg viewBox="0 0 960 372" role="img" aria-label="The Citrus suite calls the application under test through the network alias sut, which points to Mule and then to Camel, and also plays the external systems that are called" font-family="Inter,sans-serif" font-size="15" fill="currentColor">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="currentColor"/></marker></defs>
+<g style="fill:var(--pane)"><rect x="0" y="24" width="960" height="282"/></g>
+<text x="16" y="50" font-size="14" style="fill:var(--soft)">The bench, on the machine</text>
+<rect x="24" y="86" width="210" height="176" style="fill:var(--red)"/>
+<g fill="#fff" style="fill:var(--bg)"><text x="44" y="122" font-size="22" font-weight="600">Citrus suite</text><text x="44" y="152">plays the client</text><text x="44" y="176">checks the response</text><text x="44" y="200">frozen once it is</text><text x="44" y="222">green on Mule</text></g>
+<g fill="none" style="stroke:currentColor"><rect x="384" y="78" width="210" height="82" style="fill:var(--bg)"/><rect x="384" y="188" width="210" height="82" style="fill:var(--bg)"/></g>
+<text x="404" y="111" font-size="20" font-weight="600">1. Mule</text><text x="404" y="138">the reference</text>
+<text x="404" y="221" font-size="20" font-weight="600">2. Camel</text><text x="404" y="248">the candidate</text>
+<rect x="744" y="86" width="192" height="176" style="fill:var(--slate)"/>
+<g style="fill:var(--bg)"><text x="762" y="122" font-size="18" font-weight="600">External systems</text><text x="762" y="152">HTTP played by Citrus</text><text x="762" y="176">real databases, queues</text><text x="762" y="200">and SFTP, if needed</text></g>
+<g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a)"><path d="M234 146 380 120" /><path d="M234 204 380 230" stroke-dasharray="7 5"/><path d="M594 120 740 146"/><path d="M594 230 740 204" stroke-dasharray="7 5"/></g>
+<text x="307" y="112" text-anchor="middle" font-size="14">http://sut:8081</text><text x="307" y="252" text-anchor="middle" font-size="14">same address</text>
+<text x="667" y="112" text-anchor="middle" font-size="14">outgoing calls</text><text x="667" y="252" text-anchor="middle" font-size="14">same calls</text>
+<text x="0" y="344">Solid line: first run, which sets the reference. Dashed line: second run, which validates the migration.</text>
+</svg></div><figcaption>Mule and Camel take the network alias <code>sut</code> in turn. The suite does not know which of the two it is calling, so it cannot be adapted to one or the other.</figcaption></figure>
+</header>
+<nav class="scroll" aria-label="Sections"><a href="#rules">Rules</a><a href="#stages">Stages</a><a href="#skills">Skills</a><a href="#transformations">Transformations</a><a href="#ce">Mule CE</a><a href="#agents">Agents</a><a href="#folders">Folders</a><a href="#tests">Test cases</a><a href="#mappings">Mappings</a><a href="#errors">Errors and logs</a><a href="#docker">Bench</a><a href="#execution">Execution</a><a href="#construction">Construction</a><a href="#status">Status</a><a href="#decisions">Decisions</a></nav>
+
+<section id="rules"><h2>Five rules make the result credible</h2>
+<div class="two"><div>
+<h3>Observed behaviour is the authority</h3><p>If the code, the spec and the execution of Mule contradict each other, the execution decides. A Mule defect is reproduced and reported, never corrected in silence.</p>
+<h3>A script establishes the facts, an agent interprets them</h3><p>Counting flows, connectors and errors is a job for an XML parser. The agent explains, connects and proposes.</p>
+<h3>Each stage leaves a file that can be checked</h3><p>Agents pass each other files with a known schema, not conversation summaries. You can stop, review and resume anywhere.</p></div><div>
+<h3>A gate is a program</h3><p>Moving to the next stage depends on an exit code. No agent declares that its own work is good.</p>
+<h3>The one who writes Camel does not touch the tests</h3><p>From the freeze onwards, a hook refuses writes to the tests, and their fingerprint is recomputed before each run.</p></div></div></section>
+
+<section id="stages" class="pane"><h2>Twelve stages, each closed by a gate</h2>
+<p>The order follows your approach: understand, test Mule, freeze, translate, then replay the same tests.</p><div id="steps"></div></section>
+
+<section id="skills"><h2>Nineteen skills, one of which orchestrates</h2>
+<p>A skill is one piece of reusable know-how, with its scripts and references. It is generic: it contains nothing specific to one application.</p>
+<table class="stack"><thead><tr><th>Skill</th><th>What it can do</th><th>Produces</th><th>Bundled script</th></tr></thead><tbody id="sk"></tbody></table></section>
+
+<section id="transformations" class="pane"><h2>A dedicated skill translates each DataWeave script into JSONata</h2>
+<p><code>dataweave-to-jsonata</code> is the most delicate skill of the bench. It handles one transformation at a time, with its own input and output examples. Each result is a file <code>src/main/resources/jsonata/&lt;name&gt;.jsonata</code>, loaded from the classpath.</p>
+<h3>The path depends on the input and output formats</h3>
+<table class="stack"><thead><tr><th>Case</th><th>Path in Camel</th><th>Status</th></tr></thead><tbody id="tr"></tbody></table>
+<h3>Method of the skill, for one transformation</h3>
+<ol><li><b>Locate.</b> Read the <code>.dwl</code> file or the inline script, its imports, and everything it reads: <code>payload</code>, <code>vars</code>, <code>attributes</code>, <code>error</code>, properties.</li>
+<li><b>Set the examples.</b> Gather the input and output pairs: MUnit fixtures if there are any, exchanges captured by Citrus on Mule, added edge cases.</li>
+<li><b>Compose the input.</b> A JSONata expression reads a single document. If the script reads several sources, the route builds an envelope <code>{ "payload": …, "vars": …, "attributes": … }</code>. This avoids the <code>allowContextMapAll</code> option, whose documentation warns of the risk.</li>
+<li><b>Convert if needed.</b> XML to JSON with <code>xj</code>, or XPath for a few fields. The intermediate JSON is saved: it is the real input of the JSONata.</li>
+<li><b>Write the JSONata</b>, with a comment at the top that names the original DataWeave file.</li>
+<li><b>Compare.</b> A test runs the file with the Java library embedded by Camel and compares the resulting JSON, types included, with the expected output.</li>
+<li><b>Declare what is left.</b> What JSONata cannot do goes through a Java function exposed with <code>frameBinding</code>, recorded in <code>transformations.json</code>.</li></ol>
+<div class="two"><div class="code"><div>Example: original DataWeave<button>Copy</button></div><pre><code>%dw 2.0
+output application/json
+---
+{
+  orderId: payload.order_id,
+  customer: upper(payload.customer.name),
+  lines: payload.items map (i) -> {
+    sku: i.sku,
+    cents: round(i.price * 100)
+  }
+}</code></pre></div>
+<div class="code"><div>jsonata/order.jsonata<button>Copy</button></div><pre><code>/* source: dw/order.dwl */
+{
+  "orderId": order_id,
+  "customer": $uppercase(customer.name),
+  "lines": [items.{
+    "sku": sku,
+    "cents": $toCents(price)
+  }]
+}</code></pre></div></div>
+<div class="code"><div>Route when the input is XML: xj, then JSONata<button>Copy</button></div><pre><code>- route:
+    id: tr-order
+    from:
+      uri: direct:tr-order
+      steps:
+        - to:
+            uri: xj:identity
+            parameters:
+              transformDirection: XML2JSON
+        - to:
+            uri: jsonata:jsonata/order.jsonata
+            parameters:
+              inputType: JsonString
+              outputType: JsonString</code></pre></div>
+<p>For an input that is already JSON, the first step disappears. <code>$toCents</code> is a Java function based on <code>BigDecimal</code>, exposed with <code>frameBinding</code>. These extracts show the expected form; they have not been run in Camel yet.</p>
+<h3>Pitfalls the skill must test every time</h3>
+<table class="stack"><thead><tr><th>Pitfall</th><th>What happens</th><th>Remedy</th></tr></thead><tbody id="tp"></tbody></table>
+<p>Camel can also run a <code>.dwl</code> file by converting it to DataSonnet. The bench does not use it as a target, since the rule is JSONata, but this result can serve as a second opinion during a diagnosis.</p></section>
+
+<section id="ce"><h2>Mule CE serves as the reference, after a controlled adaptation</h2>
+<p>Mule CE 4.9.0 is free and contains the DataWeave engine. It lacks the Enterprise modules, including <code>ee:transform</code>, which is very common in projects. The <code>mule-ce-adapt</code> skill rewrites these elements in a copy, without adding Enterprise code to the runtime.</p>
+<div class="two"><div class="code"><div>In the original project<button>Copy</button></div><pre><code>&lt;ee:transform&gt;
+  &lt;ee:message&gt;
+    &lt;ee:set-payload
+      resource="dw/order.dwl"/&gt;
+  &lt;/ee:message&gt;
+&lt;/ee:transform&gt;</code></pre></div>
+<div class="code"><div>In the copy for Mule CE<button>Copy</button></div><pre><code>&lt;set-payload
+  value="#[${file::dw/order.dwl}]"/&gt;</code></pre></div></div>
+<p><b>Trial of 26 December 2026 on Mule CE 4.9.0, Windows, JDK 17.</b> The second form deploys and runs, with a module import, comments, variables and Java output. The first is refused at deployment. The trial used a small application written for the occasion, not yet a real project.</p>
+<table class="stack"><thead><tr><th>Element found</th><th>What the skill does</th><th>Effect on the proof</th></tr></thead><tbody id="cet"></tbody></table>
+<p>Each replacement is recorded in <code>analysis/ce-adaptations.json</code>. The report therefore states that the reference is “Mule adapted to CE”. You approve this list before the freeze.</p></section>
+
+<section id="agents"><h2>Six agents with separate rights</h2>
+<p>The main session orchestrates with the <code>migrate</code> skill. Each agent receives its skills preloaded, because a subagent does not inherit those of the session.</p>
+<table class="stack"><thead><tr><th>Agent</th><th>Mission</th><th>Skills</th><th>Writes to</th><th>Is not allowed to</th></tr></thead><tbody id="ag"></tbody></table>
+<div class="two"><div class="code"><div>agents/camel-builder.md<button>Copy</button></div><pre><code>---
+name: camel-builder
+description: Writes or corrects the Camel project…
+tools: Read, Grep, Glob, Edit, Write, Bash
+skills:
+  - camel-project
+  - camel-examples
+---
+1. scaffold.py init: the project starts from
+   the “blank” template.
+2. find.py for work/&lt;app&gt;: for each need,
+   the part of an example to read.
+3. One route per flow, with no Java class
+   if a component is enough.
+4. scaffold.py check, then build.</code></pre></div>
+<div class="code"><div>hooks/guard-frozen.mjs, not written yet<button>Copy</button></div><pre><code>import { readFileSync, existsSync } from 'node:fs';
+
+const input = JSON.parse(readFileSync(0, 'utf8'));
+const file = (input.tool_input?.file_path ?? '')
+  .replaceAll('\\', '/');
+const m = file.match(
+  /^(.*\/work\/[^/]+)\/(source|tests|baseline)\//);
+
+if (m && (m[2] === 'source'
+    || existsSync(`${m[1]}/baseline/LOCK`))) {
+  console.error('Protected file: ' + file);
+  process.exit(2); // refuses the write
+}</code></pre></div></div>
+<p>The hook is attached to <code>PreToolUse</code> with the filter <code>Edit|Write</code>, in the <code>hooks/hooks.json</code> file of the plugin: hooks declared in a plugin agent are ignored. It does not see writes made through the terminal. This is why <code>parity-run</code> also recomputes the SHA-256 fingerprints before each run.</p></section>
+
+<section id="folders" class="pane"><h2>One reusable plugin, one folder per migrated application</h2>
+<div class="two"><div class="code"><div>The tool<button>Copy</button></div><pre><code>mule-to-camel/
+├─ .claude-plugin/plugin.json
+├─ skills/            19 skills
+│  └─ dataweave-to-jsonata/
+│     ├─ SKILL.md
+│     ├─ references/  functions, pitfalls
+│     ├─ scripts/     comparison
+│     └─ evals/       check examples
+├─ agents/            6 agents
+├─ hooks/             guard and gates
+├─ schemas/           JSON schemas of the deliverables
+├─ catalog/           connectors to Camel
+├─ knowledge/         difficulties already met
+├─ evals/             check of the tool
+└─ bench/             Citrus launcher, Maven settings</code></pre></div>
+<div class="code"><div>One migration<button>Copy</button></div><pre><code>work/&lt;app&gt;/
+├─ state.json         stage, gates, attempts
+├─ source/            Mule copy, read-only
+├─ mule-ce/           copy adapted to Mule CE
+├─ analysis/
+│  ├─ inventory.json  flow-map.md
+│  ├─ dependencies.json
+│  ├─ errors.json     logs.json
+│  └─ test-cases.yaml
+├─ tests/             Citrus suite
+├─ baseline/          Mule results, LOCK
+├─ contract/          openapi.yaml
+├─ camel/             application produced
+├─ runs/              reports, logs, diagnoses
+└─ REPORT.md</code></pre></div></div>
+<p>Each element of the inventory has a stable identifier. It links the Mule component, the test case that covers it and the Camel route that replaces it. This chain forms the map.</p></section>
+
+<section id="tests"><h2>Test cases come from the code, not from inspiration</h2>
+<p>The <code>test-case-design</code> skill applies these rules to the inventory. The agent then adds the business cases that the rules do not see.</p>
+<table class="stack"><thead><tr><th>Element found in Mule</th><th>Cases generated</th></tr></thead><tbody id="tc"></tbody></table>
+<div class="two"><div class="code"><div>analysis/test-cases.yaml<button>Copy</button></div><pre><code>- id: TC-014
+  title: stock unavailable after the retries
+  covers: [flow.create-order, retry.stock,
+           error.MULE.RETRY_EXHAUSTED]
+  given:
+    stock: answers 500 to every call
+  when: POST /orders
+  then:
+    status: 503
+    body.code: UPSTREAM_UNAVAILABLE
+    stock.calls: 4
+    log.event: request.failed
+  origin: rule</code></pre></div>
+<div class="code"><div>Citrus test, general form<button>Copy</button></div><pre><code>name: TC-001-create-order
+endpoints:
+  - http:
+      server: { name: stock, port: 9090, autoStart: true }
+actions:
+  - http:
+      client: "http://sut:8081"
+      sendRequest:
+        fork: true
+        POST:
+          path: "/api/orders"
+          contentType: "application/json"
+          body: { data: '{"sku":"A1","qty":2}' }
+  - http:
+      server: stock
+      receiveRequest:
+        POST: { path: "/reservations" }
+  - http:
+      server: stock
+      sendResponse:
+        response: { status: "201" }
+  - http:
+      client: "http://sut:8081"
+      receiveResponse:
+        response: { status: "201" }</code></pre></div></div>
+<p>Citrus itself receives the outgoing calls. It therefore checks what the application sends, and not only what it answers. Before the freeze, a negative check deliberately falsifies one response per case: the test must turn red, otherwise it proves nothing.</p></section>
+
+<section id="mappings" class="pane"><h2>Each dependency gets an equivalent or a workaround</h2>
+<p>This table is the starting point of <code>catalog/</code>. The skill checks each component in the catalogue of the chosen Camel version, with the Camel MCP server if needed. A connector without a decision blocks the gate.</p>
+<table class="stack"><thead><tr><th>Mule</th><th>Camel</th><th>Type</th><th>Point to watch</th></tr></thead><tbody id="dp"></tbody></table></section>
+
+<section id="errors"><h2>Errors and logs become tested contracts</h2>
+<h3>Error handling</h3>
+<p>For each error type, <code>errors.json</code> records where it starts, which handler catches it, the status and body returned, the log level and the effects already produced.</p>
+<table class="stack"><thead><tr><th>Mule</th><th>Camel</th><th>What the test checks</th></tr></thead><tbody id="er"></tbody></table>
+<h3>Log format</h3>
+<p>The <code>mule-log-map</code> skill reads <code>log4j2.xml</code> and every <code>logger</code>, then describes each event in <code>logs.json</code>. After each run, a script extracts the logs of the application and compares them with this contract.</p>
+<div class="two"><ul><li><b>Must be identical:</b> event name, level, business fields, correlation identifier, number of occurrences, order within one request.</li></ul><ul><li><b>May differ:</b> timestamp, thread name, Java class, stack trace.</li><li><b>Forbidden:</b> a secret or personal data that is absent from the Mule logs.</li></ul></div></section>
+
+<section id="docker" class="pane"><h2>The bench runs on the machine, without Docker</h2>
+<div class="code"><div>Install and run<button>Copy</button></div><pre><code>python skills/bench-env/scripts/bench.py setup     # once per machine
+python skills/bench-env/scripts/bench.py doctor
+python skills/bench-env/scripts/bench.py run work/&lt;app&gt; mule
+python skills/bench-env/scripts/bench.py run work/&lt;app&gt; camel</code></pre></div>
+<table class="stack"><thead><tr><th>What Docker provided</th><th>What replaces it</th><th>Checked</th></tr></thead><tbody>
+<tr><td>Mule CE image</td><td>Mule CE 4.9.0 downloaded from the public MuleSoft repository, checksum verified, one private copy per application</td><td>10 green cases out of 10</td></tr>
+<tr><td>Camel image</td><td>JDK 21 of the machine and <code>quarkus-run.jar</code></td><td>10 green cases out of 10</td></tr>
+<tr><td>Maven and Citrus images</td><td>Maven of the machine and a Citrus launcher prepared once</td><td>Yes</td></tr>
+<tr><td>Same language, time zone and encoding everywhere</td><td>Values imposed on each program that is started</td><td>184 identical rules out of 184</td></tr>
+<tr><td>Network isolation</td><td><b>Nothing.</b> A forgotten address reaches the real system: the configuration must be checked before the first start</td><td>Human check</td></tr>
+<tr><td>Real database or message queue</td><td>Local service, or <code>bench/services.yaml</code>: the only remaining use of Docker</td><td>Not yet</td></tr></tbody></table>
+<div class="two"><ul><li><b>From one project to another, the only things that change</b> are the Mule JAR, the <code>quarkus-app</code> folder and the YAML tests.</li><li><b>Ready means ready.</b> The bench waits until the application is really deployed, not only until the port is open.</li></ul>
+<ul><li><b>A busy port stops the bench</b> before anything starts. Two applications run together if their ports differ.</li><li><b>An Enterprise project</b> needs a runtime under your licence, named by <code>M2C_MULE_HOME</code>.</li></ul></div>
+<h3>Starting versions</h3>
+<table class="stack"><thead><tr><th>Tool</th><th>Version</th><th>Reason</th></tr></thead><tbody>
+<tr><td>Camel Quarkus</td><td>3.40.1 LTS, as a fast-jar</td><td>Latest LTS listed; read the exact Camel version in its BOM. The extensions <code>jsonata</code>, <code>xj</code>, <code>xslt-saxon</code>, <code>yaml-dsl</code> and <code>rest-openapi</code> exist</td></tr>
+<tr><td>Citrus</td><td>5.2.1</td><td>Most recent version listed; its classes are compiled for Java 21</td></tr>
+<tr><td>Java</td><td>21 for Camel and Citrus</td><td>Common to both; Mule keeps the JDK required by its version</td></tr>
+<tr><td>Mule</td><td>CE 4.9.0</td><td>Free. <code>preflight</code> reports any project that targets another version</td></tr></tbody></table></section>
+
+<section id="execution"><h2>One command starts the migration, three human approvals mark its progress</h2>
+<div class="code"><div>In Claude Code<button>Copy</button></div><pre><code>/m2c:migrate path/to/mule-app              # starts or resumes
+/m2c:migrate mule-app --until baseline     # stops once Mule is frozen
+/m2c:migrate mule-app --from transformations
+/m2c:parity-run mule-app --target camel    # replays the suite only</code></pre></div>
+<div class="two"><div><h3>What the orchestrator does</h3>
+<ol><li>It reads <code>state.json</code> and chooses the next stage whose input is ready.</li><li>It hands the stage to the planned agent, with the paths of the files to read.</li><li>It runs the gate. On failure, the agent receives the exact error message.</li><li>It records the result, then continues or asks for an approval.</li></ol>
+<h3>What can run in parallel</h3>
+<p>The maps of the flows, errors and logs. The transformations, one per agent. Several applications, each with its own folder and ports. Test runs of the same application stay in sequence.</p></div>
+<div><h3>Three approvals to give</h3>
+<ol><li><b>Before the tests are written:</b> list of cases and proposed workarounds.</li><li><b>Before the freeze:</b> results on Mule and known defects to reproduce. This signs off the acceptance criteria.</li><li><b>At the end:</b> remaining differences and report.</li></ol>
+<h3>When a test is red on Camel</h3>
+<p><code>parity-judge</code> compares the two runs and returns a single cause with its proof: transformation, error, protocol, log, or bench. <code>camel-builder</code> or <code>translator</code> corrects, then the whole suite runs again. After five attempts on the same case, the bench stops and presents the file to you.</p></div></div>
+<h3>The migration is accepted if all of this is true</h3>
+<div class="two"><ul><li>All the cases that are green on Mule are green on Camel.</li><li>The fingerprints of the tests have not changed since the freeze.</li><li>Each element of the inventory is covered, or set aside with a signed reason.</li></ul><ul><li>Each dependency and each transformation has its tested equivalent.</li><li>The error and log contracts are respected.</li><li>The application meets the OpenAPI contract and no longer depends on any Mule library.</li></ul></div></section>
+
+<section id="construction" class="pane"><h2>Build the tool in six batches, the bench before the agents</h2>
+<p>The first risk is failing to run Mule CE with its dependencies redirected and its Enterprise elements replaced. So it is removed first.</p><div id="batches"></div>
+<h3>What the examples in the folder teach the tool</h3>
+<ul><li><code>mule-api-led-main</code> contains five applications, whose contracts are already in OpenAPI 3.0. The RAML stage must therefore be able to shrink to a simple check.</li><li>Its documentation says that its 77 MUnit tests have never been run. Existing tests are a clue, not a reference.</li><li>It has no RAML, no XML, no database and no message queue. At least one more example that contains them is needed to validate the tool.</li></ul></section>
+
+<section id="status"><h2>Status on 26 December 2026: the chain works on one example, without Docker</h2>
+<div class="two"><ul><li><b>Proved:</b> the same 10 YAML tests are green on Mule CE 4.9.0, then on a Camel project created from the <code>blank</code> template.</li><li><b>Proved:</b> 184 DataWeave to JSONata rules give the same result on both engines.</li><li><b>Proved:</b> the POM generator reproduces the POMs of the 28 examples exactly.</li><li><b>Written:</b> 19 skills and 6 agents, in English.</li></ul><ul><li><b>Not tried yet:</b> XML, CSV, databases and message queues.</li><li><b>Not tried yet:</b> a complete migration led by the agents.</li><li><b>Incomplete:</b> on the trial application, 29 test obligations are not linked to a case. The freeze refuses them.</li><li><b>Not written yet:</b> the hook that protects the frozen tests.</li></ul></div></section>
+
+<section id="decisions"><h2>The choices are made</h2>
+<table class="stack"><thead><tr><th>Subject</th><th>Choice</th><th>Consequence</th></tr></thead><tbody>
+<tr><td>Camel engine</td><td>Quarkus, as a fast-jar</td><td>Standard Java, without the limits of native mode</td></tr>
+<tr><td>Route style</td><td>YAML</td><td><code>camel-project</code> isolates this choice</td></tr>
+<tr><td>Starting project</td><td><code>blank</code> template, then parts of the 28 examples</td><td>POM generated from the routes, never written by hand</td></tr>
+<tr><td>Java</td><td>Last resort</td><td>Every class is justified in <code>JAVA.yaml</code>; three small ones at most without approval</td></tr>
+<tr><td>Docker</td><td>Optional</td><td>Only for a real database or a message queue</td></tr>
+<tr><td>XML to XML</td><td>XSLT</td><td>Same method of proof: input and output examples</td></tr>
+<tr><td>Mule runtime</td><td>Mule CE 4.9.0</td><td>Adaptation by <code>mule-ce-adapt</code>; licensed Enterprise for premium cases</td></tr>
+<tr><td>Performance</td><td>No criterion</td><td>Durations are not measured. Only timeouts and retries are tested</td></tr>
+<tr><td class="w">JSON to XML</td><td>JSONata then <code>xj</code></td><td>Pattern written, not run yet</td></tr></tbody></table></section>
+
+<footer class="pane"><p><b>Sources checked on 26 December 2026:</b> <a href="https://camel.apache.org/download/">Camel versions</a>, <a href="https://camel.apache.org/components/4.22.x/jsonata-component.html">JSONata component</a>, <a href="https://camel.apache.org/components/4.22.x/xj-component.html">XJ component</a>, <a href="https://camel.apache.org/manual/rest-dsl-openapi.html">REST from OpenAPI</a>, <a href="https://camel.apache.org/manual/camel-jbang-mcp.html">Camel MCP server</a>, <a href="https://citrusframework.org/docs/history/">Citrus versions</a>, <a href="https://docs.jsonata.org/numeric-functions">JSONata functions</a>, <a href="https://code.claude.com/docs/en/sub-agents">subagents</a> and <a href="https://code.claude.com/docs/en/hooks">Claude Code hooks</a>.</p>
+<p>The table of mappings and the equivalence of errors come from knowledge of the two products. The bench must confirm them case by case.</p></footer>
+<script>{
+const $=i=>document.getElementById(i);
+const S=[
+['Understand',[
+['Prepare','Copy the source as read-only. Check the Mule version, JDK, Enterprise elements and access to the Maven repositories.','The application builds, or the list of blockers is complete.'],
+['Take the inventory','Extract flows, connectors, properties, contracts, transformations and existing tests.','Every XML element is classified. No unknowns.'],
+['Map','Describe the path of the data, the errors, the logs and the dependencies, with their Camel equivalent or a workaround.','Each error type, log event and dependency has its entry.'],
+['Choose the cases','Apply the rules to the inventory, then add the business cases.','Every element is covered or set aside with a reason. First human approval.']]],
+['Set the reference on Mule',[
+['Start Mule','Adapt the copy to Mule CE, build the JAR, start the dependencies, redirect outgoing calls to Citrus.','The application is deployed and answers a probe call.'],
+['Write and pass the tests','Write the Citrus suite and correct the tests until they are green, without touching Mule.','Three green runs in a row, and a successful negative check.'],
+['Freeze','Save results, exchanges and logs. Compute the fingerprints and set the lock.','Second human approval. The tests are the acceptance criteria.']]],
+['Translate',[
+['Translate the contract','Convert RAML to OpenAPI and give a stable operationId to each operation, because Camel binds its routes to it. If the contract is already in OpenAPI, check it.','Same paths, fields, constraints and statuses. All the captured exchanges comply.'],
+['Translate the transformations','Turn each DataWeave script into JSONata, with an XML conversion first if necessary.','Each pair of examples gives the same JSON.'],
+['Write the Camel application','Generate the project, the routes per operation, the retries, the errors and the logs.','Compilation succeeds, routes are valid, no operation is missing.']]],
+['Validate Camel',[
+['Replay the suite','Start Camel under the alias sut and run the frozen tests, then diagnose and correct.','100% of the cases green and fingerprints intact.'],
+['Conclude','Gather the map, the differences, the workarounds and the proofs in a report.','Third human approval.']]]];
+let n=0;$('steps').innerHTML=S.map(([p,l])=>`<p class="ph">${p}</p>`+l.map(([t,d,g])=>`<div class="step"><b>${++n}</b><div><h3>${t}</h3><p>${d}</p></div><div class="gate"><b>Gate.</b> ${g}</div></div>`).join('')).join('');
+const L=[['Bare bench','Installation of the machine, <code>mule-ce-adapt</code>, <code>bench-env</code>, <code>parity-run</code> and one Citrus test written by hand.','This test passes on a real Mule application, adapted to CE and started by the bench.'],
+['Analysis','<code>preflight</code>, <code>mule-inventory</code>, the three maps, <code>camel-dependency-map</code> and the schemas.','Two different applications are inventoried with no unknown element.'],
+['Tests and lock','<code>test-case-design</code>, <code>citrus-author</code>, <code>baseline-freeze</code> and the guard hook.','A generated suite is green on Mule, and any change after the lock is detected.'],
+['Translation','<code>raml-to-openapi</code>, <code>dataweave-to-jsonata</code> and <code>camel-project</code>.','A first Camel application passes the frozen suite.'],
+['Agents','The six agents, <code>parity-diagnose</code> and the orchestrator <code>migrate</code>.','A complete migration succeeds with the three approvals as the only interventions.'],
+['Generalisation','An example with RAML, XML, a database and messaging. The catalogue and the pitfalls grow.','An application never seen before is migrated without changing the tool.']];
+$('batches').innerHTML=L.map(([t,d,g],i)=>`<div class="step"><b>${i+1}</b><div><h3>${t}</h3><p>${d}</p></div><div class="gate"><b>Done when:</b> ${g}</div></div>`).join('');
+const rows=(id,a)=>{const h=[...$(id).closest('table').querySelectorAll('th')].map(x=>x.textContent);$(id).innerHTML=a.map(r=>'<tr>'+r.map((c,i)=>`<td data-l="${h[i]}">${c}</td>`).join('')+'</tr>').join('')};
+const c=s=>`<code>${s}</code>`;
+rows('sk',[
+['migrate','Run the stages in order, call the agents, resume after a stop','state.json, REPORT.md','reading and updating the state'],
+['preflight','Check that the application can be built and started','preflight.json','check of versions and access'],
+['mule-inventory','List all the elements of a Mule project and give them an identifier','inventory.json','XML and POM parser'],
+['mule-ce-adapt','Adapt a copy of the project so that it starts on Mule CE, and record each change','ce-adaptations.json','XML rewriting and list of blockers'],
+['mule-flow-map','Follow the data, variables and effects of a flow, calls included','flow-map.md','graph of the flow-refs'],
+['mule-error-map','Explain where an error starts, who handles it and what the client sees','errors.json','list of types and handlers'],
+['mule-log-map','Describe the log format and each event','logs.json','extraction of the loggers'],
+['camel-dependency-map','Find the Camel equivalent, or propose a workaround','dependencies.json','search in the catalogue'],
+['test-case-design','Work out the cases to cover and measure coverage','test-cases.yaml','computation of uncovered elements'],
+['bench-env','Install the bench, start Mule or Camel and run the tests','runs/','installation, start and wait'],
+['citrus-author','Write a Citrus test that plays the client and the systems called','tests/','link between test and case'],
+['parity-run','Run the suite on a target and gather the proofs','runs/','fingerprints, execution, log comparison'],
+['baseline-freeze','Freeze the tests and the Mule reference','baseline/, LOCK','computation of the SHA-256 values'],
+['raml-to-openapi','Convert the contract, handle traits, types and fragments','openapi.yaml','conversion and comparison'],
+['<span class="w">dataweave-to-jsonata</span>','Translate a transformation and prove that the results are equal','*.jsonata, transformations.json','execution and comparison'],
+['camel-project','Write routes, retries, errors, logs and configuration','camel/','generation and validation'],
+['camel-examples','Find, in 28 working Camel projects, the part to reuse','file and line to read','search by component, pattern or application'],
+['parity-diagnose','Find the single cause of a difference between Mule and Camel','diagnosis','comparison of the two runs'],
+['capitalize','Store each difficulty where the next project will find it','pitfalls.yaml','check of the entries and recognition in the logs']]);
+rows('tr',[
+['JSON to JSON',c('jsonata:')+' with a file from the classpath','Rule set'],
+['XML to JSON',c('xj')+' in '+c('XML2JSON')+', then '+c('jsonata:'),'Rule set'],
+['XML to JSON, a few fields','XPath to a small JSON, then '+c('jsonata:'),'Rule set'],
+['CSV or flat file to JSON','Format '+c('csv')+' or '+c('bindy')+', JSON by Jackson, then '+c('jsonata:'),'Written, not run yet'],
+['JSON to XML',c('jsonata:')+', then '+c('xj')+' in '+c('JSON2XML'),'Written, not run yet'],
+['XML to XML','XSLT stylesheet from the classpath, with '+c('xslt-saxon'),'Rule set'],
+['Simple read, for example '+c('#[vars.id]'),'Camel Simple language, without a file','Proposed']]);
+rows('tp',[
+['Rounding',c('$round(12.5)')+' gives 12 in JSONata; DataWeave gives 13, observed on Mule CE 4.9.0','Shared Java function, with halves rounded up'],
+['Amounts','1.255 in cents gives 126 in Mule, but 125 in floating point with '+c('$floor(x * 100 + 0.5)'),'Java function in '+c('BigDecimal')+' for every amount, never a direct calculation'],
+['Spaces',c('$trim')+' also reduces inner spaces','Regular expression that only touches the ends'],
+['List with one element','JSONata may return the element alone','Wrap in '+c('[ ]')+' and test 0, 1 and 2 elements'],
+['Absent or null field','JSONata omits an absent field; DataWeave may write '+c('null'),'One case with an absent field, one with '+c('null')],
+['Types after XML',c('xj')+' returns text as strings: 42 becomes '+c('"42"'),'Explicit '+c('$number')+', or hint '+c('xj:type')],
+['Attributes and namespaces','The '+c('xj')+' documentation does not say how attributes come out','XSLT stylesheet or XPath, and a check of the intermediate JSON'],
+['Time zones','A name such as Europe/Paris is not a simple offset','Compute the date in the route or in a Java function']]);
+rows('cet',[
+[c('ee:transform')+', external script','Same file, loaded with '+c('${file::…}'),'None expected: same script, same engine'],
+[c('ee:transform')+', inline script','Script extracted to a file, then loaded in the same way','None expected'],
+['Several outputs in one '+c('ee:transform'),'All the outputs computed into temporary variables, then assigned','The order matters: dedicated test case'],
+[c('secure-properties'),'Test values in clear text, never the real ones','Decryption is not covered'],
+[c('api-gateway:autodiscovery'),'Removed','The policies are listed and moved to the gateway'],
+['Batch, cache, premium connector','No rewriting: the project is directed to a licensed Enterprise runtime','The bench stays the same, only the runtime changes']]);
+rows('ag',[
+['mule-analyst','Understand and map','preflight, mule-inventory, the three maps, camel-dependency-map',c('analysis/'),'change the source'],
+['test-designer','Choose the cases and write the suite','test-case-design, citrus-author',c('analysis/test-cases.yaml')+', '+c('tests/'),'act after the lock'],
+['bench-operator','Build, start, run, freeze','mule-ce-adapt, bench-env, parity-run, baseline-freeze',c('mule-ce/')+', '+c('runs/')+', '+c('baseline/'),'correct a test or code'],
+['translator','Translate contract and transformations','raml-to-openapi, dataweave-to-jsonata, camel-examples',c('contract/')+', '+c('.jsonata')+' files','write routes'],
+['camel-builder','Write and correct Camel','camel-project, camel-examples',c('camel/'),'touch the tests'],
+['parity-judge','Diagnose a difference','parity-diagnose','nothing: it gives its opinion to the orchestrator','correct what it judges']]);
+rows('tc',[
+['Operation of the contract','One nominal case, then one case per documented response'],
+['Constraint of the contract','Required field absent, value outside the list, invalid format, content type refused'],
+[c('choice'),'One case per branch, including the default branch'],
+['Outgoing call','Success, 4xx, 5xx, timeout, connection refused'],
+[c('until-successful'),'Success after a failure, total failure, exact number of calls'],
+['Error type or handler','One case that triggers it, with status, body and log'],
+['Transformation','Nominal, absent or null fields, lists of 0, 1 and 2 elements, accents, edge amounts'],
+[c('scatter-gather')+', '+c('foreach')+', '+c('batch'),'Everything succeeds, one element fails, empty list'],
+['Queue, file or scheduler','Message processed, message rejected, retry, duplicate'],
+['Transaction or compensation','Failure at each step, then final state of the systems'],
+['Propagated header','Present, absent, passed on to outgoing calls']]);
+const D='<span class="st">Direct</span>',A='<span class="st">To adapt</span>',W='<span class="st w">Workaround</span>';
+rows('dp',[
+['HTTP Listener',c('platform-http'),D,'Base path, headers, timeout'],
+['HTTP Request',c('http'),A,'Camel raises an error outside 2xx by default; set '+c('okStatusCodeRange')],
+['APIkit','REST DSL with '+c('openApi'),A,'Statuses and bodies of validation errors'],
+['DataWeave',c('jsonata')+', '+c('xj'),A,'See the dedicated skill'],
+['Database',c('sql')+', '+c('jdbc'),A,'Parameter binding, batches, procedures'],
+['JMS, Kafka',c('jms')+', '+c('kafka'),D,'Acknowledgements, transactions, number of consumers'],
+['Anypoint MQ','Another broker, or its REST API through '+c('http'),W,'Architecture decision'],
+['VM',c('seda')+' or '+c('direct'),A,'A persistent queue needs a real broker'],
+['File, SFTP',c('file')+', '+c('sftp'),D,'Lock, move after reading'],
+['Object Store','Cache or idempotent repository on a database or Redis',W,'Time to live, sharing between instances'],
+['Batch',c('split')+' in streaming mode and '+c('aggregate'),W,'No complete equivalent for the phases and retries'],
+['Scatter-Gather','Parallel '+c('multicast'),A,'Aggregation of partial errors'],
+['Scheduler',c('timer')+' or '+c('quartz'),D,'Time zone, a single active instance'],
+['Web Service Consumer',c('cxf'),A,'WS-Security, SOAP errors'],
+['Salesforce',c('salesforce'),A,'Authentication and batch API'],
+['Secure Properties','Variables or a secrets vault',W,'The encrypted format of Mule is not kept'],
+['API Manager, autodiscovery','API gateway',W,'List the policies, which are absent from the code'],
+['In-house Java module','Java bean',A,'Remove the internal Mule APIs']]);
+rows('er',[
+[c('on-error-continue'),c('onException')+' with '+c('handled(true)'),'The chosen status, and the rest of the calling flow runs'],
+[c('on-error-propagate')+' in a called flow','The error goes up to the calling route','The rest of the calling flow does not run'],
+[c('on-error-propagate')+' at the HTTP edge','Error response written explicitly','Exact status and body, without a stack trace'],
+[c('try'),c('doTry')+' or a dedicated '+c('direct')+' route','Only the block is affected'],
+[c('raise-error')+' NS:TYPE','Exception carrying the namespace and the type','The right handler is chosen'],
+[c('until-successful'),c('maximumRedeliveries')+' and '+c('redeliveryDelay'),'Same number of calls and same final error']]);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=b.closest('.code').querySelector('pre');const ok=t=>{b.textContent=t;setTimeout(()=>b.textContent='Copy',1500)};navigator.clipboard.writeText(p.textContent).then(()=>ok('Copied'),()=>{getSelection().selectAllChildren(p);ok('Selected')})});
+}</script></body></html>

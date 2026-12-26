@@ -36,7 +36,7 @@ Never edit `pom.xml`. `scripts/pom.py` writes it as the examples' own `pom.js` d
 2. Follow `references/patterns.md`: each Mule construct has its Camel form there.
 3. Translate the error handlers **in the order** of `errors.json`.
 4. Transformations: **dataweave-to-jsonata** skill, in `src/main/resources/mapping/` (JSONata) and `xslt/`. No transformation inside the route YAML.
-5. Keep `camel/TRACE.yaml`: `Mule flow: Camel route`, or the reason why there is none. `check` requires it.
+5. Keep `camel/TRACE.md`, in English: a table `| Mule flow | Camel route | Remarks |` with each Mule flow name in backquotes, then its Camel route or the reason why there is none. `check` requires it.
 6. Properties: same names as in Mule. Secrets through environment variables only.
 
 ## Java is the last resort

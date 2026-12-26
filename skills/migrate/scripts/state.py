@@ -9,6 +9,7 @@ state.py next [project]                    what to do now: the current project, 
 state.py start <project> <stage>           open steps/<project>/<stage>.md
 state.py done <project> <stage>            close it: evidence on disk and report filled in
 state.py approve <project> <stage> --by <name>
+state.py redeliver <project>               refresh the documents (*.md) of a delivery after an edit in work/; refuses any other change
 state.py block <project> --reason <text>   set a project aside, the queue goes on;  unblock <project> puts it back
 
 Codes: 0 done, 1 refused, 3 nothing to do now (a person is awaited, or all is finished).
@@ -16,7 +17,7 @@ Codes: 0 done, 1 refused, 3 nothing to do now (a person is awaited, or all is fi
 import hashlib, re, shutil, sys, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'lib'))
-from m2c import load_json, save_json, fail
+from m2c import french, load_json, save_json, fail
 
 # stage: (skills, evidence expected in work/<project>, human approval required)
 STEPS = {
@@ -134,6 +135,8 @@ class Follow:
         if miss: fail(f'missing evidence: {", ".join(miss)}')
         empty = self.gaps(name, step)
         if empty: fail(f'steps/{name}/{step}.md: fill in {", ".join(empty)} (write None when there is nothing)')
+        docs = [self.report(name, step)] + ([w / 'REPORT.md', w / 'camel/TRACE.md'] if step == 'parity' else []); fr = [d.name for d in docs if d.exists() and french(d.read_text(encoding='utf-8'))]
+        if fr: fail(f'write in English: {", ".join(fr)}')
         if step == 'parity': self.deliver(name, w)
         x['done'] = now(); x.pop('by', None); self.save(); self.stamp(name, step); self.show(name)
 
@@ -145,6 +148,19 @@ class Follow:
         if out.exists() and digest(out) != p.get('delivered'): fail(f'output/{name} was not written by this tool, or was changed since: move it away first')
         if out.exists(): shutil.rmtree(out)
         shutil.copytree(w / 'camel', out, ignore=shutil.ignore_patterns('target')); shutil.copyfile(w / 'REPORT.md', out / 'REPORT.md'); p['delivered'] = digest(out); print(f'delivered in output/{name}')
+
+    def redeliver(self, name):
+        """Documents only: the approval given on the proven code stays valid."""
+        p = self.project(name); w = self.root / 'work' / name; out = self.root / 'output' / name
+        if not out.exists() or not p.get('delivered'): fail(f'{name} is not delivered yet')
+        docs = {'REPORT.md': w / 'REPORT.md', **{f.name: f for f in (w / 'camel').glob('*.md')}}
+        fr = [n for n, f in docs.items() if french(f.read_text(encoding='utf-8'))]
+        if fr: fail(f'write in English: {", ".join(fr)}')
+        files = lambda d: {f.relative_to(d).as_posix(): f.read_bytes() for f in d.rglob('*') if f.is_file() and 'target' not in f.relative_to(d).parts}
+        code = lambda d: {k: v for k, v in files(d).items() if '/' in k or not k.endswith('.md') and k != 'TRACE.yaml'}   # TRACE.yaml: the trace of older deliveries
+        a, b = code(w / 'camel'), code(out); other = sorted(k for k in a.keys() | b.keys() if a.get(k) != b.get(k))
+        if other: fail(f'not only documents changed: {", ".join(other[:5])}. Redo the stage camel')
+        self.deliver(name, w); self.save()
 
     def approve(self, name, step, by):
         x = self.project(name)['stages'].get(step, {})
@@ -181,7 +197,7 @@ def main():
     elif c in ('start', 'done') and len(r) == 2: getattr(f, c)(*r)
     elif c == 'approve' and len(r) == 2 and '--by' in opt: f.approve(*r, opt['--by'])
     elif c == 'block' and len(r) == 1 and '--reason' in opt: f.block(r[0], opt['--reason'])
-    elif c == 'unblock' and len(r) == 1: f.unblock(r[0])
+    elif c in ('unblock', 'redeliver') and len(r) == 1: getattr(f, c)(r[0])
     else: fail(__doc__)
 
 
