@@ -15,7 +15,7 @@ connectors:
 - {match: 'ibm-mq|mule-ibm-mq-connector', camel: [jms], type: adapt, edition: EE, note: 'IBM connection factory to provide'}
 - {match: 'amqp|mule-amqp-connector', camel: [spring-rabbitmq, amqp], type: adapt, edition: EE, note: 'AMQP 0.9.1: spring-rabbitmq; AMQP 1.0: amqp'}
 - {match: 'kafka|mule-kafka-connector', camel: [kafka], type: direct, edition: EE, note: 'manual offset commit, groups, serialisation'}
-- {match: 'anypoint-mq|anypoint-mq-connector', camel: [http, jms, aws2-sqs], type: workaround, edition: EE, note: 'no component: another broker, or the Anypoint MQ REST API'}
+- {match: 'anypoint-mq|anypoint-mq-connector', camel: [kafka], type: workaround, edition: EE, note: 'no component: replaced by Kafka (RMIA Event Streams on RMIA Platform); a queue becomes a topic read by one consumer group, an exchange one topic with a group per bound queue; ack is the offset commit; nack, redelivery and the dead-letter queue become a retry and a dead-letter topic written in the route; order holds inside a partition only, so choose the key; no time to live nor delivery delay per message'}
 - {match: 'vm|mule-vm-connector', camel: [direct, seda, disruptor], type: adapt, note: 'transient queue: seda; persistent: broker; publish-consume: InOut'}
 - {match: 'mqtt3?|mule4?-mqtt.*-connector', camel: [paho-mqtt5], type: adapt, edition: EE, note: 'the MQTT 3 component (paho) is deprecated: the broker must speak MQTT 5'}
 - {match: 'solace.*', camel: [jms, amqp], type: adapt, edition: EE, note: 'JMS or AMQP 1.0'}

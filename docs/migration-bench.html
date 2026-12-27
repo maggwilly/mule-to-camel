@@ -436,7 +436,7 @@ rows('dp',[
 ['DataWeave',c('jsonata')+', '+c('xj'),A,'See the dedicated skill'],
 ['Database',c('sql')+', '+c('jdbc'),A,'Parameter binding, batches, procedures'],
 ['JMS, Kafka',c('jms')+', '+c('kafka'),D,'Acknowledgements, transactions, number of consumers'],
-['Anypoint MQ','Another broker, or its REST API through '+c('http'),W,'Architecture decision'],
+['Anypoint MQ',c('kafka')+', RMIA Event Streams on RMIA Platform',W,'Queue to topic and consumer group; acknowledgement, redelivery and dead letters to rewrite'],
 ['VM',c('seda')+' or '+c('direct'),A,'A persistent queue needs a real broker'],
 ['File, SFTP',c('file')+', '+c('sftp'),D,'Lock, move after reading'],
 ['Object Store','Cache or idempotent repository on a database or Redis',W,'Time to live, sharing between instances'],
